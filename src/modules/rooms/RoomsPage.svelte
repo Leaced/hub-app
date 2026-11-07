@@ -20,8 +20,10 @@
   let loading = $state(false);
 
   const eventId = $derived(getEvent(settings.eventId).id);
+  // Nur laden, wenn für diese Veranstaltung noch nichts geladen wurde. Eine leere Liste ist
+  // ein gültiges Ergebnis (sonst lädt die Seite endlos neu, solange es keine Räume gibt).
   $effect(() => {
-    if (hubMeta.eventId !== eventId || !hubMeta.rooms.length) {
+    if (hubMeta.eventId !== eventId || !hubMeta.ready) {
       const id = eventId;
       untrack(() => {
         loading = true;

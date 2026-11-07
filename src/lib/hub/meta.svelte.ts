@@ -19,7 +19,12 @@ export const hubMeta = $state<{
   metanav: MetaNavItem[];
   rooms: Room[];
   tracks: Track[];
-}>({ eventId: "", conference: null, logoSvg: null, metanav: [], rooms: [], tracks: [] });
+  /** Erster Ladevorgang für eventId abgeschlossen (auch wenn Listen leer sind) */
+  ready: boolean;
+}>({ eventId: "", conference: null, logoSvg: null, metanav: [], rooms: [], tracks: [], ready: false });
+
+/** Laufende Ladevorgänge je Veranstaltung – mehrere Aufrufer teilen sich einen. */
+const inflight = new Map<string, Promise<void>>();
 
 /**
  * SVG-Quelltext als Bild-Adresse. Als <img> eingebunden kann SVG keine Skripte ausführen.
@@ -88,11 +93,21 @@ async function fetchLogo(urls: string[]): Promise<string> {
   throw last;
 }
 
-export async function loadHubMeta(eventId: string): Promise<void> {
+export function loadHubMeta(eventId: string): Promise<void> {
+  const id = getEvent(eventId).id;
+  let p = inflight.get(id);
+  if (!p) {
+    p = doLoad(id).finally(() => inflight.delete(id));
+    inflight.set(id, p);
+  }
+  return p;
+}
+
+async function doLoad(eventId: string): Promise<void> {
   const ev = getEvent(eventId);
   const id = ev.id;
   if (hubMeta.eventId !== id) {
-    Object.assign(hubMeta, { eventId: id, conference: null, logoSvg: null, metanav: [], rooms: [], tracks: [] });
+    Object.assign(hubMeta, { eventId: id, conference: null, logoSvg: null, metanav: [], rooms: [], tracks: [], ready: false });
   }
   const set = <K extends keyof typeof hubMeta>(k: K) => (v: (typeof hubMeta)[K]) => {
     if (hubMeta.eventId === id) hubMeta[k] = v;
@@ -115,6 +130,7 @@ export async function loadHubMeta(eventId: string): Promise<void> {
     cachedResource(`${id}:tracks`, DAY, listTracks, set("tracks")).then(set("tracks")),
   ];
   await Promise.allSettled(tasks);
+  if (hubMeta.eventId === id) hubMeta.ready = true;
 }
 
 export function roomByName(name: string): Room | undefined {

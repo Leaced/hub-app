@@ -10,6 +10,8 @@
   import Icon from "$lib/ui/Icon.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
   import BadgeTile from "../badges/BadgeTile.svelte";
+  import HubFavoriteButton from "$lib/ui/HubFavoriteButton.svelte";
+  import { hubLinks } from "$lib/hub/links";
 
   let { id }: { id: string } = $props();
 
@@ -21,7 +23,9 @@
 
 <Async {load}>
   {#snippet children({ assembly, badges })}
-    <PageHeader title={assembly.name} back={href("assemblies")} />
+    <PageHeader title={assembly.name} back={href("assemblies")}>
+      {#snippet actions()}<HubFavoriteButton kind="assemblies" id={assembly.id} title={assembly.name} favorited={assembly.favorited} />{/snippet}
+    </PageHeader>
     <div class="stack">
       {#if assembly.banner_image?.url}
         <img class="banner" src={assembly.banner_image.url} alt="" loading="lazy" />
@@ -49,7 +53,7 @@
         <Button
           variant="ghost"
           icon="globe"
-          onclick={() => openHubPage(`${getEvent(settings.eventId).hubBase}/${settings.lang}/assembly/${assembly.slug}/`)}
+          onclick={() => openHubPage(hubLinks(getEvent(settings.eventId), settings.lang).assembly(assembly.slug))}
         >
           {t({ de: "Im Hub öffnen", en: "Open in Hub" })}
         </Button>

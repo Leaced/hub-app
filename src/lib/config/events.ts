@@ -25,6 +25,10 @@ export interface EventConfig {
   apiV2Prefix: string;
   /** Fahrplan im schedule.json-Format (c3voc). Ohne Angabe: <apiBase>/schedule.json */
   scheduleUrl?: string;
+  /** Backoffice (Assembly/Projekt/Session anlegen). Ohne Angabe: <hubBase>/backoffice */
+  backofficeBase?: string;
+  /** Konto-Dienst (Login, API-Tokens). Ohne Angabe: <hubBase> */
+  authBase?: string;
   /** Design, das standardmäßig für diese Veranstaltung genutzt wird (Theme-ID). */
   defaultTheme: string;
   /** Erster und letzter Tag (ISO-Datum). */

@@ -27,5 +27,4 @@ export const modules: AppModule[] = [
   webModule({ id: "board", title: { de: "Brett", en: "Board" }, icon: "pin-angle", path: "board/", section: "community", order: 10 }),
   webModule({ id: "projects", title: { de: "Projekte", en: "Projects" }, icon: "lightbulb", path: "projects/", section: "congress", order: 30 }),
   webModule({ id: "wiki", title: { de: "Wiki", en: "Wiki" }, icon: "journal-text", path: "wiki/", section: "community", order: 20 }),
-  webModule({ id: "profile", title: { de: "Mein Hub-Profil", en: "My Hub profile" }, icon: "person-circle", path: "me/", section: "personal", order: 20 }),
 ];

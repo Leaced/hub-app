@@ -15,7 +15,6 @@ describe("parseRemoteConfig", () => {
   it("akzeptiert die Datei im Repo", () => {
     const cfg = parseRemoteConfig(fileConfig);
     expect(cfg?.events.map((e) => e.id)).toEqual(["40c3", "39c3"]);
-    expect(cfg?.menu[0].id).toBe("search");
   });
 
   it("übernimmt gültige Veranstaltungen und normalisiert URLs", () => {

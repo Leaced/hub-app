@@ -26,17 +26,5 @@
       "end": "2025-12-30"
     }
   ],
-  "menu": [
-    {
-      "id": "search",
-      "title": {
-        "de": "Suche im Hub",
-        "en": "Hub search"
-      },
-      "icon": "search",
-      "path": "search/",
-      "section": "congress",
-      "order": 90
-    }
-  ]
+  "menu": []
 }

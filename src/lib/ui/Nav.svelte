@@ -11,6 +11,7 @@
   import { settings } from "$lib/core/settings.svelte";
   import { openHubPage } from "$lib/hub/web";
   import Icon from "./Icon.svelte";
+  import HubTiles from "./HubTiles.svelte";
   import { tick } from "svelte";
 
   let { modules }: { modules: AppModule[] } = $props();
@@ -79,6 +80,7 @@
     <span class="event">{event.name}</span>
     {#if event.motto}<span class="motto">{event.motto}</span>{/if}
   </a>
+  <div class="hub-tiles"><HubTiles onaction={() => (open = false)} /></div>
   {#each sections as s (s.id)}
     <p class="category">{t(s.title)}</p>
     <ul>
@@ -189,6 +191,9 @@
   .brand .motto {
     color: var(--c-text-muted);
     font-size: var(--fs-small);
+  }
+  .hub-tiles {
+    margin-bottom: var(--space-3);
   }
   /* wie .hub-main-navbar__category */
   .category {

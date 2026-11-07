@@ -1,0 +1,25 @@
+/**
+ * Adressen von Hub-Seiten, an einer Stelle gesammelt (abgeleitet aus den URL-Mustern
+ * im Hub-Code: plainui/urls/i18n.py, backoffice/urls.py, hub/urls_auth.py).
+ * Backoffice- und Konto-Basis lassen sich pro Veranstaltung überschreiben.
+ */
+import type { EventConfig } from "$lib/config/events";
+
+export function hubLinks(ev: EventConfig, lang: "de" | "en") {
+  const ui = `${ev.hubBase}/${lang}`;
+  const bo = ev.backofficeBase ?? `${ev.hubBase}/backoffice`;
+  const auth = ev.authBase ?? ev.hubBase;
+  return {
+    profile: `${ui}/me/`,
+    manageBadges: `${ui}/me/manage_badges/`,
+    messages: `${ui}/pm/inbox/`,
+    search: (q: string) => `${ui}/search/?q=${encodeURIComponent(q)}`,
+    backoffice: `${bo}/`,
+    createAssembly: `${bo}/assembly/create`,
+    createProject: `${bo}/self-organized/projects/create`,
+    createSession: `${bo}/self-organized/sessions/new`,
+    account: `${auth}/accounts/profile/`,
+    apiTokens: `${auth}/accounts/api_tokens/`,
+    login: `${auth}/accounts/login/`,
+  };
+}

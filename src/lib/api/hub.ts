@@ -73,6 +73,13 @@ export async function countOf(path: string, query: Query = {}, base?: { apiBase:
   return r.pagination?.total ?? r.data?.length ?? 0;
 }
 
+/** ID eines Eintrags anhand seines Slugs (für Links aus Hub-Seiten). null = nicht gefunden. */
+export async function findIdBySlug(type: "assemblies" | "projects" | "events", slug: string): Promise<string | null> {
+  const r = await apiV2<Paginated<{ id: string; slug?: string }>>(`/${type}/`, { query: { slug, pageSize: 1, page: 1 } });
+  const hit = r.data?.find((x) => x.slug === slug) ?? r.data?.[0];
+  return hit?.id ?? null;
+}
+
 // --- Assemblies ---------------------------------------------------------------
 
 export const listAssemblies = () => fetchAll<Assembly>("/assemblies/", { sortBy: "name", sortOrder: "asc" });

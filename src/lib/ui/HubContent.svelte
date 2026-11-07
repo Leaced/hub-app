@@ -1,0 +1,113 @@
+<!--
+  Bereinigtes HTML aus dem Hub (siehe $lib/hub/wiki.ts) anzeigen. Links öffnen, wenn möglich,
+  die passende Seite der App; Slugs (z. B. /assembly/<slug>/) werden erst beim Antippen
+  über die API aufgelöst.
+-->
+<script lang="ts">
+  import { findIdBySlug } from "$lib/api/hub";
+  import { t } from "$lib/core/i18n";
+  import { navigate } from "$lib/core/router.svelte";
+  import type { LinkTarget } from "$lib/hub/wiki";
+  import { openExternal, openHubPage } from "$lib/hub/web";
+
+  let { html }: { html: string } = $props();
+  let busy = $state(false);
+
+  async function onclick(e: MouseEvent) {
+    const a = (e.target as Element | null)?.closest?.("a[data-target]");
+    if (!a) return;
+    let target: LinkTarget;
+    try {
+      target = JSON.parse(a.getAttribute("data-target") ?? "");
+    } catch {
+      return;
+    }
+    if (target.kind === "app") return; // href ist schon die App-Route
+    e.preventDefault();
+    const url = a.getAttribute("href") ?? "";
+    if (target.kind === "external") return void openExternal(target.url);
+    if (target.kind === "hub") return openHubPage(target.url);
+    busy = true;
+    try {
+      const id = await findIdBySlug(target.type, target.slug);
+      if (!id) return openHubPage(url);
+      if (target.type === "events") navigate("schedule", "s", id);
+      else navigate(target.type, id);
+    } catch {
+      openHubPage(url);
+    } finally {
+      busy = false;
+    }
+  }
+</script>
+
+<!-- Inhalt ist bereinigt (nur erlaubte Elemente/Attribute), siehe sanitize() -->
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+<div class="hub-content" {onclick} aria-busy={busy}>{@html html}</div>
+{#if busy}<p class="sr-only" aria-live="polite">{t({ de: "Wird geöffnet …", en: "Opening …" })}</p>{/if}
+
+<style>
+  .hub-content {
+    overflow-wrap: anywhere;
+    line-height: 1.55;
+  }
+  .hub-content :global(:is(h2, h3, h4, h5, h6)) {
+    margin: var(--space-4) 0 var(--space-2);
+    line-height: 1.2;
+  }
+  .hub-content :global(h2) {
+    font-family: var(--font-heading);
+    font-weight: var(--fw-heading);
+    font-size: 1.75rem;
+    color: var(--c-heading-1);
+  }
+  .hub-content :global(h3) {
+    color: var(--c-heading-2);
+  }
+  .hub-content :global(p),
+  .hub-content :global(ul),
+  .hub-content :global(ol),
+  .hub-content :global(blockquote),
+  .hub-content :global(pre),
+  .hub-content :global(table) {
+    margin: 0 0 var(--space-3);
+  }
+  /* Links im Fließtext nicht nur an der Farbe erkennbar */
+  .hub-content :global(a) {
+    text-decoration: underline;
+  }
+  .hub-content :global(img) {
+    max-width: 100%;
+    height: auto;
+  }
+  .hub-content :global(pre) {
+    overflow-x: auto;
+    padding: var(--space-2);
+    background: var(--c-surface);
+    font-family: var(--font-mono);
+  }
+  .hub-content :global(code) {
+    font-family: var(--font-mono);
+  }
+  .hub-content :global(blockquote) {
+    padding-left: var(--space-3);
+    border-left: 3px solid var(--c-secondary);
+  }
+  .hub-content :global(table) {
+    display: block;
+    overflow-x: auto;
+    border-collapse: collapse;
+  }
+  .hub-content :global(:is(th, td)) {
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--c-border);
+  }
+  .hub-content :global(li) {
+    margin-bottom: var(--space-1);
+  }
+  .hub-content :global(li a),
+  .hub-content :global(p a) {
+    display: inline-block;
+    min-height: 1.5rem;
+  }
+</style>

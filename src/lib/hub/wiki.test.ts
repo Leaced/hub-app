@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+import { linkTarget } from "./wiki";
+
+const ev = { hubBase: "https://events.ccc.de/congress/2026/hub" };
+const H = ev.hubBase;
+
+describe("linkTarget", () => {
+  it("Hub-Seiten, die es nativ gibt, öffnen die App", () => {
+    expect(linkTarget(`${H}/de/assemblies/`, ev)).toEqual({ kind: "app", route: ["assemblies"] });
+    expect(linkTarget(`${H}/en/schedule/`, ev)).toEqual({ kind: "app", route: ["schedule"] });
+    expect(linkTarget(`${H}/de/events/kind=sos/`, ev)).toEqual({ kind: "app", route: ["schedule", "sos"] });
+    expect(linkTarget(`${H}/de/me/`, ev)).toEqual({ kind: "app", route: ["profile"] });
+    expect(linkTarget(`${H}/de/user/ada/`, ev)).toEqual({ kind: "app", route: ["users", "ada"] });
+    expect(linkTarget(`${H}/de/pm/inbox/`, ev)).toEqual({ kind: "app", route: ["messages"] });
+  });
+  it("Slugs werden später aufgelöst, UUIDs direkt", () => {
+    expect(linkTarget(`${H}/de/assembly/chaos-west/`, ev)).toEqual({ kind: "resolve", type: "assemblies", slug: "chaos-west" });
+    const id = "0f7d0b92-1660-4734-bdc2-af95b62001b9";
+    expect(linkTarget(`${H}/de/event/${id}/`, ev)).toEqual({ kind: "app", route: ["schedule", "s", id] });
+  });
+  it("andere Hub-Seiten in der Webansicht, Fremdes im Browser", () => {
+    expect(linkTarget(`${H}/de/wiki/venue/`, ev)).toEqual({ kind: "hub", url: `${H}/de/wiki/venue/` });
+    expect(linkTarget(`${H}/de/me/manage_badges/`, ev)?.kind).toBe("hub");
+    expect(linkTarget("https://events.ccc.de/congress/2026/infos/", ev)?.kind).toBe("hub");
+    expect(linkTarget("https://events.ccc.de/congress/2025/hub/de/assemblies/", ev)?.kind).toBe("hub");
+    expect(linkTarget("https://example.org/", ev)).toEqual({ kind: "external", url: "https://example.org/" });
+    expect(linkTarget("http://events.ccc.de/", ev)?.kind).toBe("external");
+    expect(linkTarget("javascript:alert(1)", ev)).toBeNull();
+  });
+});

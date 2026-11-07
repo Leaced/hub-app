@@ -24,37 +24,39 @@ jobs:
       - run: npm run check
       - run: npm test
 
-  linux:
-    name: Linux (.deb + Binary)
-    needs: check
-    # 22.04 für ältere glibc → läuft auf mehr Distributionen
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v5
-      - name: Systempakete
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-          cache: npm
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
-      - run: npm ci
-      - name: Rust-Tests
-        run: cargo test --manifest-path src-tauri/Cargo.toml
-      - name: Bauen
-        run: npx tauri build --bundles deb
-      - uses: actions/upload-artifact@v4
-        with:
-          name: hub-companion-linux
-          path: |
-            src-tauri/target/release/hub-companion
-            src-tauri/target/release/bundle/deb/*.deb
-          if-no-files-found: error
+  # --- Linux: vorerst aus. Ziel ist später Flatpak (siehe Skizze am Ende). ---
+  # Der .deb-Build hat bereits funktioniert und kann zum Testen wieder einkommentiert werden.
+  # linux:
+  #   name: Linux (.deb + Binary)
+  #   needs: check
+  #   # 22.04 für ältere glibc → läuft auf mehr Distributionen
+  #   runs-on: ubuntu-22.04
+  #   steps:
+  #     - uses: actions/checkout@v5
+  #     - name: Systempakete
+  #       run: |
+  #         sudo apt-get update
+  #         sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+  #     - uses: actions/setup-node@v5
+  #       with:
+  #         node-version: 22
+  #         cache: npm
+  #     - uses: dtolnay/rust-toolchain@stable
+  #     - uses: Swatinem/rust-cache@v2
+  #       with:
+  #         workspaces: src-tauri
+  #     - run: npm ci
+  #     - name: Rust-Tests
+  #       run: cargo test --manifest-path src-tauri/Cargo.toml
+  #     - name: Bauen
+  #       run: npx tauri build --bundles deb
+  #     - uses: actions/upload-artifact@v4
+  #       with:
+  #         name: hub-companion-linux
+  #         path: |
+  #           src-tauri/target/release/hub-companion
+  #           src-tauri/target/release/bundle/deb/*.deb
+  #         if-no-files-found: error
 
   android:
     name: Android (APK)
@@ -109,3 +111,53 @@ jobs:
           name: hub-companion-android
           path: hub-companion-arm64.apk
           if-no-files-found: error
+
+  # --- Später: F-Droid-Repo über GitHub Pages (Repo wird öffentlich) ---------------
+  # Voraussetzungen:
+  #   - Secrets: ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASS (fester App-Schlüssel statt dev-release.jks)
+  #              FDROID_KEYSTORE_B64, FDROID_KEYSTORE_PASS (Schlüssel für den Repo-Index)
+  #   - Versionsnummer/versionCode aus semantic-release (conventional commits)
+  #   - GitHub Pages: Quelle "GitHub Actions"
+  #
+  # fdroid:
+  #   name: F-Droid-Repo
+  #   needs: android
+  #   if: github.ref == 'refs/heads/main'
+  #   runs-on: ubuntu-24.04
+  #   permissions: { pages: write, id-token: write }
+  #   environment: { name: github-pages }
+  #   steps:
+  #     - uses: actions/checkout@v5
+  #     - uses: actions/download-artifact@v4
+  #       with: { name: hub-companion-android, path: fdroid/repo }
+  #     - run: sudo apt-get update && sudo apt-get install -y fdroidserver
+  #     - name: Repo-Index erzeugen
+  #       working-directory: fdroid
+  #       run: |
+  #         echo "$FDROID_KEYSTORE_B64" | base64 -d > keystore.p12
+  #         # config.yml mit repo_url, repo_name, keystore, keystorepass, keypass, repo_keyalias
+  #         fdroid update --create-metadata --pretty
+  #       env:
+  #         FDROID_KEYSTORE_B64: ${{ secrets.FDROID_KEYSTORE_B64 }}
+  #     - uses: actions/upload-pages-artifact@v3
+  #       with: { path: fdroid/repo }
+  #     - uses: actions/deploy-pages@v4
+
+  # --- Später: Flatpak ---------------------------------------------------------
+  # Manifest unter flatpak/de.leaced.hubcompanion.yml (Runtime org.gnome.Platform, bringt WebKitGTK mit).
+  # Tauri-Binary in einem vorherigen Job bauen oder im Manifest aus den Quellen (cargo + npm, offline-Quellen
+  # per flatpak-builder-tools) – Letzteres ist für Flathub nötig.
+  #
+  # flatpak:
+  #   name: Flatpak
+  #   needs: check
+  #   runs-on: ubuntu-24.04
+  #   container:
+  #     image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-48
+  #     options: --privileged
+  #   steps:
+  #     - uses: actions/checkout@v5
+  #     - uses: flathub-infra/flatpak-github-actions/flatpak-builder@master
+  #       with:
+  #         bundle: hub-companion.flatpak
+  #         manifest-path: flatpak/de.leaced.hubcompanion.yml

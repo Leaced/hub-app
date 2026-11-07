@@ -12,8 +12,10 @@ Nicht vom CCC. Läuft auf **Android** und **Linux** (Tauri 2, Svelte 5).
 
 Jeder Push auf `main` baut automatisch (GitHub → Actions → letzter Lauf → *Artifacts*):
 
-- `hub-companion-android` → `hub-companion-arm64.apk` (Android 7+, 64-bit ARM)
-- `hub-companion-linux` → `.deb` und nacktes Binary (braucht `libwebkit2gtk-4.1`)
+- `hub-companion-android` → `hub-companion-arm64.apk` (64-bit ARM)
+
+Linux ist vorerst aus (Ziel: Flatpak), ein F-Droid-Repo über GitHub Pages ist geplant –
+beides ist im Workflow bereits skizziert.
 
 > Die APK ist mit einem **Entwickler-Schlüssel** aus diesem Repo signiert (`android/dev-release.jks`).
 > Für eine öffentliche Veröffentlichung einen eigenen Schlüssel als GitHub-Secret anlegen und diesen

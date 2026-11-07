@@ -1,9 +1,10 @@
 # Hinweise für die Arbeit an diesem Repo
 
-- Sprache in Code-Kommentaren, Texten und Commits: Deutsch. UI-Texte immer zweisprachig über `t({ de, en })`.
+- Sprache in Code-Kommentaren, Texten und Commits: Deutsch. Commits im Format Conventional Commits (`feat:`, `fix:`, `ci:` …), später semantic-release. UI-Texte immer zweisprachig über `t({ de, en })`.
 - Neue Seiten nur als Modul (`src/modules/…` + Eintrag in `src/modules/index.ts`), nie direkt in `App.svelte`.
 - Farben/Abstände/Schriften nur über CSS-Variablen aus `src/themes/base.css`. Keine festen Farbwerte in Komponenten.
 - Hub-API-Aufrufe nur über `src/lib/api/` (Endpunkte in `hub.ts`). Typen aus dem Hub-Code `src/apiv2/schemas` ableiten.
 - Neue Domains für API oder Webansicht: `src-tauri/capabilities/default.json` bzw. `src-tauri/src/navigation.rs` anpassen und begründen.
 - Vor dem Commit: `npm run check && npm test && npm run build`. Rust-Logik in `navigation.rs` hat Unit-Tests.
 - Gebaut wird in GitHub Actions (`.github/workflows/build.yml`); lokal fehlen meist Android-SDK und webkit2gtk.
+- Priorität: Android-APK. Linux-Build ist vorerst auskommentiert (Ziel: Flatpak), F-Droid-Repo und Flatpak sind im Workflow skizziert.

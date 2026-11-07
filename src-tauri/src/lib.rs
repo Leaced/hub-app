@@ -41,7 +41,13 @@ pub fn run() {
                 .on_navigation(move |url| match decide(url, &nav_origin) {
                     Decision::Allow => true,
                     Decision::External => {
-                        let _ = handle.opener().open_url(url.as_str(), None::<&str>);
+                        // Nicht im Navigations-Callback selbst öffnen: Unter Android läuft er auf
+                        // dem UI-Thread, das Opener-Plugin wartet ebenfalls auf ihn → App hängt.
+                        let handle = handle.clone();
+                        let target = url.to_string();
+                        tauri::async_runtime::spawn(async move {
+                            let _ = handle.opener().open_url(target, None::<&str>);
+                        });
                         false
                     }
                     Decision::Block => false,

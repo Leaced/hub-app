@@ -13,10 +13,13 @@
   import PageHeader from "$lib/ui/PageHeader.svelte";
   import SearchField from "$lib/ui/SearchField.svelte";
   import BadgeTile from "./BadgeTile.svelte";
-  import { scannerAvailable, scanQr } from "./scanner";
+  import QrScanner from "./QrScanner.svelte";
+  import { scannerAvailable } from "./scanner";
+  import Spinner from "$lib/ui/Spinner.svelte";
 
   let { params }: { params: string[] } = $props();
   let tab = $derived(params[0] === "all" ? "all" : "mine");
+  // #/badges/scan öffnet direkt den Scanner (z. B. von der Startseite)
   let query = $state("");
   let pasted = $state("");
   let message = $state<{ kind: "ok" | "error"; text: string } | null>(null);
@@ -70,22 +73,31 @@
     }
   }
 
-  async function scan() {
-    try {
-      const content = await scanQr();
-      if (content) await handleInput(content);
-    } catch (e) {
-      message = { kind: "error", text: e instanceof Error ? e.message : String(e) };
+  let scanning = $state(false);
+  $effect(() => {
+    if (params[0] === "scan" && canScan) {
+      scanning = true;
+      location.replace(href("badges"));
     }
-  }
+  });
 </script>
 
 <PageHeader title={t({ de: "Badges", en: "Badges" })} />
 
+{#if scanning}
+  <QrScanner
+    onclose={() => (scanning = false)}
+    onresult={(content) => {
+      scanning = false;
+      handleInput(content);
+    }}
+  />
+{/if}
+
 <div class="stack">
   <section class="redeem stack">
     {#if canScan}
-      <Button icon="qr-code-scan" onclick={scan} disabled={busy}>{t({ de: "QR-Code scannen", en: "Scan QR code" })}</Button>
+      <Button icon="qr-code-scan" onclick={() => ((message = null), (scanning = true))} disabled={busy}>{t({ de: "QR-Code scannen", en: "Scan QR code" })}</Button>
     {/if}
     <form
       class="row redeem-form"
@@ -102,6 +114,7 @@
       />
       <Button type="submit" variant="ghost" icon="check2" disabled={busy || !pasted.trim()}>{t({ de: "Einlösen", en: "Redeem" })}</Button>
     </form>
+    {#if busy}<Spinner label={t({ de: "Wird eingelöst …", en: "Redeeming …" })} />{/if}
     {#if message}<p class="msg {message.kind}" role="status">{message.text}</p>{/if}
     {#if !hasToken}
       <p class="small muted">

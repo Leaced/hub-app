@@ -5,7 +5,7 @@ export default nativeModule({
   id: "settings",
   title: { de: "Einstellungen", en: "Settings" },
   icon: "gear",
-  nav: "more",
-  order: 1000,
+  section: "personal",
+  order: 100,
   component: SettingsPage,
 });

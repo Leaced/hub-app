@@ -5,7 +5,7 @@ export default nativeModule({
   id: "badges",
   title: { de: "Badges", en: "Badges" },
   icon: "award",
-  nav: "main",
-  order: 30,
+  section: "personal",
+  order: 10,
   component: BadgesPage,
 });

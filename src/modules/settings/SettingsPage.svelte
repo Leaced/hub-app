@@ -1,7 +1,7 @@
 <script lang="ts">
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   let { params: _params }: { params: string[] } = $props();
-  import { getMe, type Me } from "$lib/api/hub";
+  import { clearCache, getMe, type Me } from "$lib/api/hub";
   import { EVENTS, getEvent } from "$lib/config/events";
   import { t } from "$lib/core/i18n";
   import { settings, updateSettings } from "$lib/core/settings.svelte";
@@ -18,6 +18,7 @@
 
   async function saveToken() {
     await updateSettings({ apiToken: tokenInput.trim() });
+    clearCache();
     check = null;
     if (!settings.apiToken) return;
     checking = true;

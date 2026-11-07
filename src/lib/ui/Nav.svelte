@@ -1,168 +1,220 @@
-<!-- Navigation: unten auf schmalen Bildschirmen, seitlich auf breiten. Wird komplett aus der Modul-Registry erzeugt. -->
+<!--
+  Navigation nach dem Vorbild des Hubs: oben eine Leiste mit Menü-Knopf und Seitentitel,
+  links ein Menü mit Abschnitten (schiebt sich auf schmalen Bildschirmen herein, ist auf
+  breiten dauerhaft sichtbar). Wird komplett aus der Modul-Registry erzeugt.
+-->
 <script lang="ts">
   import { getEvent } from "$lib/config/events";
   import { t } from "$lib/core/i18n";
-  import type { AppModule } from "$lib/core/modules";
+  import { SECTIONS, type AppModule } from "$lib/core/modules";
   import { href, route } from "$lib/core/router.svelte";
   import { settings } from "$lib/core/settings.svelte";
   import { openHubPage } from "$lib/hub/web";
   import Icon from "./Icon.svelte";
 
   let { modules }: { modules: AppModule[] } = $props();
-  let moreOpen = $state(false);
+  let open = $state(false);
 
-  const main = $derived(modules.filter((m) => m.nav === "main"));
-  const more = $derived(modules.filter((m) => m.nav === "more"));
+  const event = $derived(getEvent(settings.eventId));
+  const current = $derived(modules.find((m) => m.id === (route.module || "home")));
+  const sections = $derived(
+    SECTIONS.map((s) => ({ ...s, items: modules.filter((m) => m.section === s.id) })).filter((s) => s.items.length),
+  );
 
   function activate(m: AppModule, e: MouseEvent) {
-    moreOpen = false;
+    open = false;
     if (m.kind === "web") {
       e.preventDefault();
-      openHubPage(m.url(getEvent(settings.eventId), settings.lang));
+      openHubPage(m.url(event, settings.lang));
     }
+  }
+
+  // Menü schließen, wenn sich die Route ändert.
+  $effect(() => {
+    void route.module;
+    open = false;
+  });
+
+  function onkeydown(e: KeyboardEvent) {
+    if (e.key === "Escape") open = false;
   }
 </script>
 
-{#snippet item(m: AppModule)}
-  <a
-    href={m.kind === "native" ? href(m.id) : "#"}
-    class="item"
-    class:active={route.module === m.id || (!route.module && m.id === "home")}
-    onclick={(e) => activate(m, e)}
-  >
-    <Icon name={m.icon} />
-    <span>{t(m.title)}</span>
-    {#if m.kind === "web"}<span class="ext"><Icon name="box-arrow-up-right" /></span>{/if}
-  </a>
-{/snippet}
+<svelte:window {onkeydown} />
 
-<nav class="nav" aria-label="Hauptnavigation">
-  <div class="main">
-    {#each main as m (m.id)}{@render item(m)}{/each}
-    {#if more.length}
-      <button class="item more-btn" aria-expanded={moreOpen} onclick={() => (moreOpen = !moreOpen)}>
-        <Icon name="three-dots" /><span>{t({ de: "Mehr", en: "More" })}</span>
-      </button>
-    {/if}
-  </div>
-  <div class="more" class:open={moreOpen}>
-    {#each more as m (m.id)}{@render item(m)}{/each}
-  </div>
+<header class="topbar">
+  <button class="menu-btn" aria-label={t({ de: "Menü", en: "Menu" })} aria-expanded={open} aria-controls="side-menu" onclick={() => (open = !open)}>
+    <Icon name={open ? "x-lg" : "list"} />
+  </button>
+  <a class="title" href={href("home")}>{event.name}</a>
+</header>
+
+{#if open}
+  <button class="backdrop" aria-label={t({ de: "Menü schließen", en: "Close menu" })} onclick={() => (open = false)}></button>
+{/if}
+
+<nav id="side-menu" class="menu" class:open aria-label={t({ de: "Hauptmenü", en: "Main menu" })}>
+  <a class="brand" href={href("home")} onclick={() => (open = false)}>
+    <span class="event">{event.name}</span>
+    {#if event.motto}<span class="motto">{event.motto}</span>{/if}
+  </a>
+  {#each sections as s (s.id)}
+    <p class="category">{t(s.title)}</p>
+    <ul>
+      {#each s.items as m (m.id)}
+        <li>
+          <a
+            href={m.kind === "native" ? href(m.id) : "#"}
+            class="item"
+            class:active={current?.id === m.id}
+            aria-current={current?.id === m.id ? "page" : undefined}
+            onclick={(e) => activate(m, e)}
+          >
+            <Icon name={m.icon} />
+            <span class="grow">{t(m.title)}</span>
+            {#if m.kind === "web"}<span class="ext" title="Hub"><Icon name="box-arrow-up-right" /></span>{/if}
+          </a>
+        </li>
+      {/each}
+    </ul>
+  {/each}
 </nav>
 
 <style>
-  .nav {
+  .topbar {
     position: fixed;
-    z-index: 10;
-    background: var(--c-surface);
-    border-color: var(--c-border);
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: calc(var(--nav-height) + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) var(--space-2) 0;
+    background: var(--c-bg);
+    border-bottom: 1px solid var(--c-border);
   }
+  .menu-btn {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    background: none;
+    border: 0;
+    color: var(--c-text-strong);
+    font-size: 1.5rem;
+    cursor: pointer;
+  }
+  .title {
+    text-decoration: none;
+    font-family: var(--font-heading);
+    font-weight: var(--fw-heading);
+    font-size: 1.35rem;
+    color: var(--c-text-strong);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    border: 0;
+    background: rgba(0, 0, 0, 0.5);
+  }
+  .menu {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 50;
+    width: min(86vw, 300px);
+    overflow-y: auto;
+    padding: calc(var(--space-4) + env(safe-area-inset-top)) var(--space-4) var(--space-5);
+    background: var(--c-bg);
+    border-right: 1px solid var(--c-border);
+    transform: translateX(-105%);
+    transition: transform 150ms ease-out;
+  }
+  .menu.open {
+    transform: none;
+    box-shadow: var(--shadow);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .menu {
+      transition: none;
+    }
+  }
+  .brand {
+    display: grid;
+    margin-bottom: var(--space-4);
+    color: var(--c-text-strong);
+    text-decoration: none;
+  }
+  .brand .event {
+    font-family: var(--font-heading);
+    font-weight: var(--fw-heading);
+    font-size: 1.8rem;
+    line-height: 1.1;
+    color: var(--c-primary);
+  }
+  .brand .motto {
+    color: var(--c-text-muted);
+    font-size: var(--fs-small);
+  }
+  /* wie .hub-main-navbar__category */
+  .category {
+    margin: var(--space-3) 0 var(--space-1);
+    color: var(--c-text-muted);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  ul {
+    list-style: none;
+    margin: 0 0 var(--space-2);
+    padding: 0;
+  }
+  /* wie .hub-main-navbar__item */
   .item {
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    color: var(--c-text-muted);
-    background: none;
-    border: 0;
-    cursor: pointer;
+    min-height: 44px;
+    padding: 6px var(--space-2) 6px 0;
+    color: var(--c-text);
     text-decoration: none;
-    font-size: var(--fs-small);
   }
   .item:hover {
+    color: var(--c-secondary);
     text-decoration: none;
-    color: var(--c-text);
   }
   .item.active {
     color: var(--c-primary);
+    font-weight: 700;
   }
   .item :global(.bi) {
-    font-size: 1.3rem;
+    font-size: 1.2rem;
   }
   .ext :global(.bi) {
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     opacity: 0.6;
   }
 
-  /* Schmal: Leiste unten, "Mehr" klappt darüber auf */
-  @media (max-width: 899px) {
-    .nav {
-      left: 0;
-      right: 0;
-      bottom: 0;
-      border-top: 1px solid var(--c-border);
-      padding-bottom: env(safe-area-inset-bottom);
-    }
-    .main {
-      display: flex;
-      height: var(--nav-height);
-    }
-    .main .item {
-      flex: 1;
-      flex-direction: column;
-      justify-content: center;
-      gap: 2px;
-      font-size: 0.7rem;
-      min-width: 0;
-    }
-    .main .item span {
-      max-width: 100%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .main .ext {
-      display: none;
-    }
-    .more {
-      display: none;
-      position: absolute;
-      bottom: 100%;
-      right: 0;
-      left: 0;
-      background: var(--c-surface);
-      border-top: 1px solid var(--c-border);
-      box-shadow: var(--shadow);
-      padding: var(--space-2);
-    }
-    .more.open {
-      display: grid;
-    }
-    .more .item {
-      padding: var(--space-3);
-      font-size: 1rem;
-    }
-  }
-
-  /* Breit: Seitenleiste mit allen Einträgen */
+  /* Breit: Menü dauerhaft links, kein Menü-Knopf */
   @media (min-width: 900px) {
-    .nav {
-      top: 0;
-      bottom: 0;
-      left: 0;
-      width: 220px;
-      border-right: 1px solid var(--c-border);
-      padding: var(--space-4) var(--space-2);
-      overflow-y: auto;
+    .menu {
+      transform: none;
+      transition: none;
+      width: 260px;
+      box-shadow: none;
     }
-    .main,
-    .more {
-      display: grid;
-      gap: 2px;
+    .backdrop,
+    .menu-btn {
+      display: none;
     }
-    .more {
-      margin-top: var(--space-4);
-      padding-top: var(--space-3);
-      border-top: 1px solid var(--c-border);
-    }
-    .item {
-      padding: var(--space-2) var(--space-3);
-      border-radius: var(--radius);
-      font-size: 1rem;
-    }
-    .item.active {
-      background: var(--c-surface-2);
-    }
-    .more-btn {
+    .topbar {
       display: none;
     }
   }

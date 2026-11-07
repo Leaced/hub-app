@@ -5,7 +5,7 @@ export default nativeModule({
   id: "assemblies",
   title: { de: "Assemblies", en: "Assemblies" },
   icon: "people",
-  nav: "main",
+  section: "congress",
   order: 20,
   component: AssembliesPage,
 });

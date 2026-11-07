@@ -4,9 +4,10 @@ Inoffizielle App für den [Hub](https://events.ccc.de/congress/2026/hub) des Cha
 Nicht vom CCC. Läuft auf **Android** und **Linux** (Tauri 2, Svelte 5).
 
 - **Assemblies** durchsuchen, mit Ort, Beschreibung und Badges (Hub-API v2)
-- **Badges**: eigene Sammlung, alle Badges, **QR-Scanner** zum Einlösen (Android), Link einfügen (überall)
+- **Badges**: eigene Sammlung, alle Badges, **QR-Scanner** zum Einlösen (ohne Google-Dienste, jsQR), Link einfügen (überall)
 - **Fahrplan, Brett, Projekte, Wiki, Profil**: Hub-Seiten in der eingebauten Webansicht, Anmeldung bleibt erhalten
-- **Designs**: Hub dunkel/hell/hoher Kontrast, 39C3, 40C3 (Platzhalter bis zum Styleguide)
+- **Designs**: 40C3 dunkel/hell (nach offiziellem Styleguide), Hub dunkel/hell/hoher Kontrast, 39C3
+- **Seitenmenü** links mit Abschnitten wie im Hub
 
 ## Installieren (Testversion)
 
@@ -64,8 +65,8 @@ webModule({ id: "map", title: { de: "Karte", en: "Map" }, icon: "map", path: "ma
 ```
 
 **Native Seite**: Ordner `src/modules/<name>/` mit `module.ts` + Svelte-Komponente anlegen
-(Vorlage: `assemblies/`) und in `src/modules/index.ts` eintragen. Navigation und Startseite
-erscheinen automatisch. Icons: Namen von [Bootstrap Icons](https://icons.getbootstrap.com).
+(Vorlage: `assemblies/`) und in `src/modules/index.ts` eintragen. Mit `section`
+(`congress`, `community`, `personal`) erscheint sie automatisch im Seitenmenü. Icons: Namen von [Bootstrap Icons](https://icons.getbootstrap.com).
 
 ### Neues Design
 
@@ -78,8 +79,10 @@ erscheinen automatisch. Icons: Namen von [Bootstrap Icons](https://icons.getboot
 
 Komponenten benutzen nur die Variablen, nie feste Farben – so wirkt jedes Design überall.
 
-**40C3:** Sobald der Styleguide veröffentlicht ist, Farben in `src/themes/40c3.css` eintragen.
-Schriften nur mitliefern, wenn ihre Lizenz das erlaubt (Kario war z. B. nur für die 39C3 freigegeben).
+**40C3:** umgesetzt nach dem [Styleguide](https://events.ccc.de/congress/2026/infos/styleguide/)
+(Design: mcgraw, CC0). Schriften Jersey 10 (OFL) und Hack (MIT/Bitstream Vera) liegen mit Lizenz
+in `src/themes/fonts/40c3/`. Schriften nur mitliefern, wenn ihre Lizenz das erlaubt
+(Kario war z. B. nur für die 39C3 freigegeben).
 
 ### Neue Veranstaltung
 
@@ -107,4 +110,4 @@ npm run tauri android dev   # braucht Android SDK/NDK
 ## Lizenz & Quellen
 
 MIT. Farbwerte der Hub-Designs aus dem [Hub-Quellcode](https://git.cccv.de/hub/hub) (MIT).
-39C3-Design: Nina Bender und Bernd Volmer. Icons: [Bootstrap Icons](https://icons.getbootstrap.com) (MIT).
+40C3-Design: mcgraw (CC0). 39C3-Design: Nina Bender und Bernd Volmer. QR-Erkennung: jsQR (Apache-2.0). Icons: [Bootstrap Icons](https://icons.getbootstrap.com) (MIT).

@@ -6,6 +6,7 @@
   import type { Snippet } from "svelte";
   import { t } from "$lib/core/i18n";
   import Button from "./Button.svelte";
+  import Spinner from "./Spinner.svelte";
 
   let { load, children }: { load: () => Promise<T>; children: Snippet<[T]> } = $props();
 
@@ -28,7 +29,7 @@
 </script>
 
 {#if state.status === "loading"}
-  <p class="muted" aria-live="polite">{t({ de: "Lädt …", en: "Loading …" })}</p>
+  <div class="loading"><Spinner label={t({ de: "Lädt …", en: "Loading …" })} /></div>
 {:else if state.status === "error"}
   <div class="stack" role="alert">
     <p>{t({ de: "Konnte nicht geladen werden:", en: "Could not load:" })} <span class="muted">{state.error}</span></p>
@@ -37,3 +38,11 @@
 {:else}
   {@render children(state.data)}
 {/if}
+
+<style>
+  .loading {
+    display: flex;
+    justify-content: center;
+    padding: var(--space-5) 0;
+  }
+</style>

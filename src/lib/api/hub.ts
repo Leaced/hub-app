@@ -2,6 +2,7 @@
  * Endpunkte der Hub-API v2, die die App nutzt.
  * Neue Endpunkte einfach hier ergänzen.
  */
+import { settings } from "$lib/core/settings.svelte";
 import { apiV2 } from "./client";
 import type { Assembly, Badge, DataWrapper, Paginated, Project } from "./types";
 
@@ -12,20 +13,46 @@ export interface ListQuery {
   sortOrder?: "asc" | "desc";
 }
 
-/** Holt alle Seiten einer paginierten Liste (mit Obergrenze). */
-export async function fetchAll<T>(
-  path: string,
-  query: Record<string, string | number | undefined> = {},
-  maxPages = 40,
-): Promise<T[]> {
-  const out: T[] = [];
-  for (let page = 1; page <= maxPages; page++) {
-    const res = await apiV2<Paginated<T>>(path, { query: { pageSize: 100, ...query, page } });
-    out.push(...res.data);
-    const { page_size, total } = res.pagination;
-    if (page * page_size >= total || res.data.length === 0) break;
-  }
-  return out;
+type Query = Record<string, string | number | undefined>;
+
+/** Kurzzeit-Cache, damit Hin- und Herwechseln zwischen Seiten nicht jedes Mal neu lädt. */
+const CACHE_TTL_MS = 5 * 60 * 1000;
+const cache = new Map<string, { at: number; value: Promise<unknown> }>();
+
+export function clearCache(): void {
+  cache.clear();
+}
+
+function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.value as Promise<T>;
+  const value = load();
+  cache.set(key, { at: Date.now(), value });
+  value.catch(() => cache.delete(key)); // Fehler nicht cachen
+  return value;
+}
+
+/**
+ * Holt alle Seiten einer paginierten Liste: erst Seite 1, dann den Rest parallel
+ * (höchstens 4 gleichzeitig).
+ */
+export function fetchAll<T>(path: string, query: Query = {}, maxPages = 40): Promise<T[]> {
+  const key = `${settings.eventId}|${settings.apiToken ? "auth" : "anon"}|${path}|${JSON.stringify(query)}`;
+  return cached(key, async () => {
+    const pageSize = 100;
+    const get = (page: number) => apiV2<Paginated<T>>(path, { query: { pageSize, ...query, page } });
+    const first = await get(1);
+    const pages = Math.min(maxPages, Math.ceil(first.pagination.total / (first.pagination.page_size || pageSize)));
+    const rest: T[][] = [];
+    const todo = Array.from({ length: Math.max(0, pages - 1) }, (_, i) => i + 2);
+    const worker = async () => {
+      for (let p = todo.shift(); p !== undefined; p = todo.shift()) {
+        rest[p] = (await get(p)).data;
+      }
+    };
+    await Promise.all(Array.from({ length: 4 }, worker));
+    return [...first.data, ...rest.flat()];
+  });
 }
 
 // --- Assemblies ---------------------------------------------------------------
@@ -48,6 +75,7 @@ export const listMyBadges = () => fetchAll<Badge>("/badges/", { awarded: "true",
 
 /** Löst ein Badge ein. Braucht Token mit Scope "interact". Gibt zurück, ob es neu verliehen wurde. */
 export async function redeemBadge(token: string): Promise<boolean> {
+  clearCache();
   const res = await apiV2<DataWrapper<{ awarded: boolean }>>("/badges/redeem/", {
     method: "POST",
     body: { token },

@@ -8,14 +8,21 @@
  *    Dafür reicht ein Einzeiler mit webModule(), siehe src/modules/index.ts.
  *
  * Neue Seite = neues Modul anlegen und in src/modules/index.ts eintragen.
+ * Das Seitenmenü baut sich automatisch aus `section` und `order` auf.
  */
 import type { Component } from "svelte";
 import type { EventConfig } from "$lib/config/events";
 import type { Platform } from "./platform";
 import type { Text } from "./i18n";
 
-/** Wo das Modul in der Navigation erscheint. */
-export type NavSlot = "main" | "more" | "hidden";
+/** Abschnitte im Seitenmenü (angelehnt an das Hub-Menü). Reihenfolge = Anzeige. */
+export const SECTIONS = [
+  { id: "congress", title: { de: "Congress", en: "Congress" } },
+  { id: "community", title: { de: "Mitmachen", en: "Participate" } },
+  { id: "personal", title: { de: "Persönlich", en: "Personal" } },
+] as const;
+
+export type SectionId = (typeof SECTIONS)[number]["id"];
 
 interface ModuleBase {
   /** Eindeutige ID, wird auch als Route benutzt (#/<id>). */
@@ -23,8 +30,9 @@ interface ModuleBase {
   title: Text;
   /** Name eines Bootstrap-Icons, siehe https://icons.getbootstrap.com */
   icon: string;
-  nav?: NavSlot;
-  /** Sortierung in der Navigation, kleiner = weiter vorne. */
+  /** Abschnitt im Seitenmenü. Ohne Abschnitt erscheint das Modul nicht im Menü (z. B. Start). */
+  section?: SectionId;
+  /** Sortierung innerhalb des Abschnitts, kleiner = weiter oben. */
   order?: number;
   /** Nur auf diesen Plattformen anzeigen. Leer/undefiniert = überall. */
   platforms?: Platform[];

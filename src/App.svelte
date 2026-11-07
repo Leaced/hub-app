@@ -50,12 +50,12 @@
   .content {
     max-width: 960px;
     margin: 0 auto;
-    padding: calc(var(--space-4) + env(safe-area-inset-top)) var(--space-3)
-      calc(var(--nav-height) + var(--space-5) + env(safe-area-inset-bottom));
+    padding: calc(var(--nav-height) + var(--space-4) + env(safe-area-inset-top)) var(--space-3)
+      calc(var(--space-5) + env(safe-area-inset-bottom));
   }
   @media (min-width: 900px) {
     .content {
-      margin-left: 220px;
+      margin-left: 260px;
       padding: var(--space-5);
     }
   }

@@ -1,22 +1,98 @@
 /*
- * 40C3 "Model Citizens" – PLATZHALTER
+ * 40C3 "Model Citizens"
+ * Nach dem offiziellen Styleguide (v1, 06.11.2026), Design: mcgraw.
+ * https://events.ccc.de/congress/2026/infos/styleguide/
+ * Design-Konzept und Assets: CC0 1.0.
  *
- * Stand 07.11.2026: Der 40C3-Styleguide ist noch nicht veröffentlicht und der
- * Hub-Code (develop) enthält noch kein 40C3-Theme. Bis dahin entspricht dieses
- * Design dem Hub-Standard (hub-dark).
- *
- * Sobald der Styleguide da ist (üblicherweise unter
- * https://events.ccc.de/congress/2026/infos/styleguide.html):
- *   1. Farben unten eintragen (oder aus dem 40C3-Theme im Hub-Code übernehmen).
- *   2. Schriften nur einbinden, wenn deren Lizenz das Weitergeben erlaubt.
- *   3. Optional --bg-decoration für ein Hintergrundmotiv setzen.
+ * Farben (Styleguide-Variablen):
+ *   --color-dark #001300, --color-neutral #ebedf0, --color-primary #75b44b,
+ *   additional-01..07: #15ada3 #9fa4e8 #c892d6 #ee5da2 #ea6f82 #f88a30 #ffbc40
+ * Schriften: Überschriften Jersey 10 (OFL-1.1), Text Hack (MIT/Bitstream Vera),
+ *   Zwischenüberschriften Hack Bold unterstrichen. Lizenzen: fonts/40c3/.
+ * Motive: einfache Formen und Linien, manchmal in einer Box → eckige Karten.
  */
+@font-face {
+  font-family: "Jersey 10";
+  src: url("./fonts/40c3/jersey-10-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Hack";
+  src: url("./fonts/40c3/hack-regular-subset.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Hack";
+  src: url("./fonts/40c3/hack-bold-subset.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+[data-theme="40c3"],
+[data-theme="40c3-light"] {
+  --font-body: "Hack", ui-monospace, monospace;
+  --font-heading: "Jersey 10", "Hack", monospace;
+  --fw-heading: 400;
+  --fs-base: 0.95rem;
+  --fs-h1: 2.4rem;
+  --fs-h2: 1.1rem;
+  --radius: 0;
+  --radius-lg: 0;
+  --c-success: #75b44b;
+  --c-warning: #ffbc40;
+  --c-danger: #ee5da2;
+}
+
+/* Zwischenüberschriften: Hack Bold, unterstrichen */
+[data-theme="40c3"] h2,
+[data-theme="40c3-light"] h2 {
+  font-family: var(--font-body);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+[data-theme="40c3"] h1,
+[data-theme="40c3-light"] h1 {
+  letter-spacing: 0.02em;
+}
+
 [data-theme="40c3"] {
-  /* --c-bg: ;            */
-  /* --c-surface: ;       */
-  /* --c-text: ;          */
-  /* --c-primary: ;       */
-  /* --c-on-primary: ;    */
-  /* --c-secondary: ;     */
-  /* --font-heading: ;    */
+  --c-bg: #001300;
+  --c-surface: #072007;
+  --c-surface-2: #0e2d0e;
+  --c-text: #ebedf0;
+  --c-text-strong: #ffffff;
+  --c-text-muted: #a9b3a9;
+  --c-border: #2c4a2c;
+  --c-primary: #75b44b;
+  --c-on-primary: #001300;
+  --c-secondary: #15ada3;
+  --c-on-secondary: #001300;
+  --c-focus: #ffbc40;
+  color-scheme: dark;
+}
+
+[data-theme="40c3-light"] {
+  --c-bg: #ebedf0;
+  --c-surface: #ffffff;
+  --c-surface-2: #dfe3e8;
+  --c-text: #001300;
+  --c-text-strong: #001300;
+  --c-text-muted: #3f4a3f;
+  --c-border: #b9c2b9;
+  --c-primary: #75b44b;
+  --c-on-primary: #001300;
+  --c-secondary: #2f6a1a; /* abgedunkeltes Grün für ausreichenden Kontrast auf Hell */
+  --c-on-secondary: #ffffff;
+  --c-success: #2f6a1a;
+  --c-warning: #8a5a00;
+  --c-danger: #b0245f;
+  --c-focus: #001300;
+  --shadow: 0 2px 8px rgba(0, 19, 0, 0.15);
+  color-scheme: light;
 }

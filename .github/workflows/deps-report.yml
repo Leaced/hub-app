@@ -1,0 +1,35 @@
+name: Abhängigkeiten prüfen
+
+# Listet verfügbare Updates aller Abhängigkeiten (npm, Cargo, Gradle/Android, Actions)
+# ohne etwas zu ändern. Nützlich, wenn man Versionen von Quellen braucht, die nur aus
+# der CI erreichbar sind (z. B. Googles Maven-Repository).
+on:
+  workflow_dispatch:
+
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Renovate (nur nachsehen)
+        run: npx -y renovate@latest --platform=local --dry-run=lookup --report-type=file --report-path=renovate-report.json
+        env:
+          RENOVATE_GITHUB_COM_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RENOVATE_CONFIG_FILE: renovate.json
+          LOG_LEVEL: warn
+      - name: Zusammenfassung
+        run: |
+          jq -r '
+            .repositories[].packageFiles | to_entries[] | .value[] as $f | $f.deps[]?
+            | select((.updates // []) | length > 0)
+            | "\($f.packageFile)\t\(.depName)\t\(.currentValue // .currentVersion)\t→ \([.updates[] | .newValue // .newVersion] | join(", "))"
+          ' renovate-report.json | sort -u | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: renovate-report
+          path: renovate-report.json

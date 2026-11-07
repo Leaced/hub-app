@@ -4,9 +4,9 @@ on:
   push:
     branches: [main]
     # Reine Doku-/Konfig-Änderungen brauchen keinen App-Build (remote.json lädt die App selbst).
-    paths-ignore: ["**.md", "config/**", "renovate.json", ".github/workflows/renovate.yml"]
+    paths-ignore: ["**.md", "config/**", "renovate.json", ".github/workflows/renovate.yml", ".github/workflows/deps-report.yml"]
   pull_request:
-    paths-ignore: ["**.md", "config/**", "renovate.json", ".github/workflows/renovate.yml"]
+    paths-ignore: ["**.md", "config/**", "renovate.json", ".github/workflows/renovate.yml", ".github/workflows/deps-report.yml"]
   workflow_dispatch:
 
 concurrency:

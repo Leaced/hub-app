@@ -90,6 +90,7 @@ function parseEvent(raw: any): EventConfig | null {
     hubBase,
     apiBase,
     apiV2Prefix: prefix,
+    scheduleUrl: safeHttpsCccUrl(raw.scheduleUrl) ?? undefined,
     defaultTheme: typeof raw.defaultTheme === "string" && ID_RE.test(raw.defaultTheme) ? raw.defaultTheme : "hub-dark",
     start: raw.start,
     end: raw.end,

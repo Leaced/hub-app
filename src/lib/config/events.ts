@@ -23,6 +23,8 @@ export interface EventConfig {
    * 39C3 lief unter ".../v2", im aktuellen Hub-Code liegt v2 direkt unter der Wurzel ("").
    */
   apiV2Prefix: string;
+  /** Fahrplan im schedule.json-Format (c3voc). Ohne Angabe: <apiBase>/schedule.json */
+  scheduleUrl?: string;
   /** Design, das standardmäßig für diese Veranstaltung genutzt wird (Theme-ID). */
   defaultTheme: string;
   /** Erster und letzter Tag (ISO-Datum). */
@@ -49,6 +51,7 @@ export const BUILTIN_EVENTS: EventConfig[] = [
     hubBase: "https://events.ccc.de/congress/2025/hub",
     apiBase: "https://api.events.ccc.de/congress/2025",
     apiV2Prefix: "/v2",
+    scheduleUrl: "https://fahrplan.events.ccc.de/congress/2025/fahrplan/schedules/schedule.json",
     defaultTheme: "39c3",
     start: "2025-12-27",
     end: "2025-12-30",

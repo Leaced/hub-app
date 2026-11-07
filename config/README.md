@@ -10,6 +10,7 @@ sobald das Repo öffentlich ist. Bis dahin nutzt die App die eingebauten Werte.
 - `defaultEvent`: Veranstaltung für die Einstellung „Automatisch“
 - `events[]`: `id` (a-z, 0-9, -), `name`, `motto`, `hubBase`, `apiBase`
   (nur `https://…ccc.de`), `apiV2Prefix` (`""` oder z. B. `"/v2"`),
+  `scheduleUrl` (optional, schedule.json; sonst `<apiBase>/schedule.json`),
   `defaultTheme` (ID eines eingebauten Designs), `start`/`end` (`JJJJ-MM-TT`)
 - `menu[]`: Hub-Webseiten im Seitenmenü
   - `id`, `title` `{de, en}`, `icon` (Bootstrap-Icon-Name), `path` (relativ zum Hub der

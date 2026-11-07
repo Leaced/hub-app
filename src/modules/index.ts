@@ -14,15 +14,16 @@ import home from "./home/module";
 import assemblies from "./assemblies/module";
 import badges from "./badges/module";
 import settings from "./settings/module";
+import schedule from "./schedule/module";
 
 export const modules: AppModule[] = [
   home,
+  schedule,
   assemblies,
   badges,
   settings,
 
   // Hub-Seiten in der eingebauten Webansicht
-  webModule({ id: "schedule", title: { de: "Fahrplan", en: "Schedule" }, icon: "calendar-week", path: "schedule/", section: "congress", order: 10 }),
   webModule({ id: "board", title: { de: "Brett", en: "Board" }, icon: "pin-angle", path: "board/", section: "community", order: 10 }),
   webModule({ id: "projects", title: { de: "Projekte", en: "Projects" }, icon: "lightbulb", path: "projects/", section: "congress", order: 30 }),
   webModule({ id: "wiki", title: { de: "Wiki", en: "Wiki" }, icon: "journal-text", path: "wiki/", section: "community", order: 20 }),

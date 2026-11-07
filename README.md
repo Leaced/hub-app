@@ -5,7 +5,8 @@ Nicht vom CCC. Läuft auf **Android** und **Linux** (Tauri 2, Svelte 5).
 
 - **Assemblies** durchsuchen, mit Ort, Beschreibung und Badges (Hub-API v2)
 - **Badges**: eigene Sammlung, alle Badges, **QR-Scanner** zum Einlösen (ohne Google-Dienste, jsQR), Link einfügen (überall)
-- **Fahrplan, Brett, Projekte, Wiki, Profil**: Hub-Seiten in der eingebauten Webansicht, Anmeldung bleibt erhalten
+- **Fahrplan** nativ und offline: schedule.json des Hubs, Tage, Räume, Suche, Favoriten, „Jetzt“
+- **Brett, Projekte, Wiki, Profil**: Hub-Seiten in der eingebauten Webansicht, Anmeldung bleibt erhalten
 - **Designs**: 40C3 dunkel/hell (nach offiziellem Styleguide), Hub dunkel/hell/hoher Kontrast, 39C3
 - **Seitenmenü** links mit Abschnitten wie im Hub
 
@@ -50,7 +51,10 @@ src/
     base.css              Design-Tokens (CSS-Variablen) + Grundstile
     hub.css 39c3.css 40c3.css
     index.ts              ← Liste aller Designs
+    schedule/             Fahrplan: Parser (schedule.json), Offline-Speicher, Favoriten
+    storage/idb.ts        IndexedDB für Offline-Daten
 src-tauri/
+  gen/android/            Android-Projekt (im Repo; MainActivity.kt: System-Schriftgröße)
   src/lib.rs              Fenster, Plugins
   src/navigation.rs       Welche URLs in der App laden dürfen, "← App"-Knopf
   capabilities/           Rechte (nur für die App-Oberfläche, nicht für Hub-Seiten)
@@ -108,7 +112,7 @@ npm run tauri android dev   # braucht Android SDK/NDK
 - Screenreader: beschriftete Bedienelemente, Seitenwechsel wird angesagt und fokussiert,
   „Zum Inhalt springen“, Menü mit Fokusführung (Escape schließt)
 - Designs „Hub hoher Kontrast“ und hell/dunkel; Animationen respektieren „Bewegung reduzieren“
-- Offen: Android-Systemschriftgröße automatisch übernehmen (braucht `gen/android` im Repo)
+- Android-Systemschriftgröße wird übernommen (App und Hub-Seiten), die App-Einstellung kommt obendrauf
 
 ## Abhängigkeiten
 

@@ -1,0 +1,58 @@
+<script lang="ts">
+  import type { Session } from "$lib/schedule/types";
+  import { t } from "$lib/core/i18n";
+  import { href } from "$lib/core/router.svelte";
+  import FavoriteButton from "./FavoriteButton.svelte";
+  import { time } from "./format";
+
+  let { s, tz, now, trackColor }: { s: Session; tz: string; now: number; trackColor?: string } = $props();
+  const running = $derived(now >= s.startMs && now < s.endMs);
+  const past = $derived(now >= s.endMs);
+</script>
+
+<li class="item" class:past style:--track={trackColor || "transparent"}>
+  <a class="body" href={href("schedule", "s", s.guid)}>
+    <span class="title">{s.title}</span>
+    {#if s.subtitle}<span class="subtitle small">{s.subtitle}</span>{/if}
+    <span class="meta small muted">
+      {time(s.startMs, tz)}–{time(s.endMs, tz)} · {s.room}{s.language ? ` · ${s.language.toUpperCase()}` : ""}
+      {#if running}<strong class="live">· {t({ de: "läuft", en: "now" })}</strong>{/if}
+    </span>
+    {#if s.persons.length}<span class="persons small">{s.persons.join(", ")}</span>{/if}
+  </a>
+  <FavoriteButton guid={s.guid} title={s.title} />
+</li>
+
+<style>
+  .item {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-1);
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    border-left: 4px solid var(--track);
+    border-radius: var(--radius);
+  }
+  .item.past {
+    opacity: 0.6;
+  }
+  .body {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: 2px;
+    padding: var(--space-2) var(--space-3);
+    color: var(--c-text);
+    text-decoration: none;
+  }
+  .body:hover .title {
+    text-decoration: underline;
+  }
+  .title {
+    font-weight: 700;
+    color: var(--c-text-strong);
+  }
+  .live {
+    color: var(--c-primary);
+  }
+</style>

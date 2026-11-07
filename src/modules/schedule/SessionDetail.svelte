@@ -1,0 +1,120 @@
+<script lang="ts">
+  import { t } from "$lib/core/i18n";
+  import { href } from "$lib/core/router.svelte";
+  import { scheduleState } from "$lib/schedule/sync.svelte";
+  import { openExternal, openHubPage } from "$lib/hub/web";
+  import Button from "$lib/ui/Button.svelte";
+  import Icon from "$lib/ui/Icon.svelte";
+  import PageHeader from "$lib/ui/PageHeader.svelte";
+  import Spinner from "$lib/ui/Spinner.svelte";
+  import FavoriteButton from "./FavoriteButton.svelte";
+  import { longDate, time } from "./format";
+
+  let { guid }: { guid: string } = $props();
+
+  const s = $derived(scheduleState.schedule?.sessions.find((x) => x.guid === guid));
+  const tz = $derived(scheduleState.schedule?.timeZone ?? "Europe/Berlin");
+
+  function open(url: string) {
+    try {
+      const h = new URL(url).hostname;
+      if (h === "ccc.de" || h.endsWith(".ccc.de")) return openHubPage(url);
+    } catch {
+      return;
+    }
+    openExternal(url);
+  }
+</script>
+
+{#if !s}
+  <PageHeader title={t({ de: "Fahrplan", en: "Schedule" })} back={href("schedule")} />
+  {#if scheduleState.loading}
+    <Spinner label={t({ de: "Fahrplan wird geladen …", en: "Loading schedule …" })} />
+  {:else}
+    <p class="muted">{t({ de: "Eintrag nicht gefunden.", en: "Entry not found." })}</p>
+  {/if}
+{:else}
+  <PageHeader title={s.title} back={href("schedule")}>
+    {#snippet actions()}<FavoriteButton guid={s.guid} title={s.title} />{/snippet}
+  </PageHeader>
+  <article class="stack">
+    {#if s.subtitle}<p class="subtitle">{s.subtitle}</p>{/if}
+
+    <dl class="facts">
+      <dt><Icon name="calendar-event" label={t({ de: "Zeit", en: "Time" })} /></dt>
+      <dd>{longDate(s.startMs, tz)}, {time(s.startMs, tz)}–{time(s.endMs, tz)} ({s.durationMin} min)</dd>
+      <dt><Icon name="geo-alt" label={t({ de: "Raum", en: "Room" })} /></dt>
+      <dd>{s.room}</dd>
+      {#if s.persons.length}
+        <dt><Icon name="person" label={t({ de: "Personen", en: "Speakers" })} /></dt>
+        <dd>{s.persons.join(", ")}</dd>
+      {/if}
+      {#if s.track}
+        <dt><Icon name="tag" label="Track" /></dt>
+        <dd>{s.track}{s.type ? ` · ${s.type}` : ""}</dd>
+      {/if}
+      {#if s.language}
+        <dt><Icon name="translate" label={t({ de: "Sprache", en: "Language" })} /></dt>
+        <dd>{s.language.toUpperCase()}</dd>
+      {/if}
+    </dl>
+
+    {#if s.abstract}<p class="text abstract">{s.abstract}</p>{/if}
+    {#if s.description && s.description !== s.abstract}<p class="text">{s.description}</p>{/if}
+
+    {#if s.links.length}
+      <h2>{t({ de: "Links", en: "Links" })}</h2>
+      <ul class="links">
+        {#each s.links as l}
+          <li><button class="linkbtn" onclick={() => open(l.url)}><Icon name="box-arrow-up-right" /> {l.title || l.url}</button></li>
+        {/each}
+      </ul>
+    {/if}
+
+    {#if s.url}
+      <div>
+        <Button variant="ghost" icon="globe" onclick={() => open(s.url)}>{t({ de: "Im Hub öffnen", en: "Open in Hub" })}</Button>
+      </div>
+    {/if}
+  </article>
+{/if}
+
+<style>
+  .subtitle {
+    margin: 0;
+    color: var(--c-text-muted);
+  }
+  .facts {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--space-2) var(--space-3);
+    margin: 0;
+  }
+  dt {
+    color: var(--c-secondary);
+  }
+  dd {
+    margin: 0;
+  }
+  .text {
+    white-space: pre-wrap;
+    margin: 0;
+  }
+  .abstract {
+    font-weight: 700;
+  }
+  .links {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .linkbtn {
+    min-height: 44px;
+    background: none;
+    border: 0;
+    padding: var(--space-1) 0;
+    color: var(--c-secondary);
+    cursor: pointer;
+    text-align: left;
+  }
+</style>

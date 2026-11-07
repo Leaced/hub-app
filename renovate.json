@@ -1,29 +1,55 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", ":semanticCommits", ":dependencyDashboard"],
+  "extends": [
+    "config:recommended",
+    ":semanticCommits",
+    ":dependencyDashboard"
+  ],
   "timezone": "Europe/Berlin",
-  "labels": ["dependencies"],
+  "labels": [
+    "dependencies"
+  ],
   "prConcurrentLimit": 5,
-  "lockFileMaintenance": { "enabled": true, "schedule": ["before 6am on monday"] },
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": [
+      "before 6am on monday"
+    ]
+  },
   "packageRules": [
     {
       "description": "Tauri (npm + Cargo) immer gemeinsam aktualisieren",
       "groupName": "tauri",
-      "matchPackageNames": ["/^@tauri-apps//", "/^tauri($|-)/", "/^wry$/"]
+      "matchPackageNames": [
+        "/^@tauri-apps//",
+        "/^tauri($|-)/",
+        "/^wry$/"
+      ]
     },
     {
       "description": "Svelte/Vite-Werkzeuge bündeln",
       "groupName": "svelte & vite",
-      "matchPackageNames": ["svelte", "svelte-check", "/^@sveltejs//", "vite", "vitest", "/^@tsconfig//"]
+      "matchPackageNames": [
+        "svelte",
+        "svelte-check",
+        "/^@sveltejs//",
+        "vite",
+        "vitest",
+        "/^@tsconfig//"
+      ]
     },
     {
       "description": "GitHub Actions bündeln",
       "groupName": "github actions",
-      "matchManagers": ["github-actions"]
+      "matchManagers": [
+        "github-actions"
+      ]
     },
     {
-      "description": "TypeScript 7 erst, wenn svelte-check es unterstützt",
-      "matchPackageNames": ["typescript"],
+      "description": "svelte-check braucht TS 6 neben TS 7: typescript bleibt 6, TS 7 kommt als @typescript/native (npm-Alias)",
+      "matchPackageNames": [
+        "typescript"
+      ],
       "allowedVersions": "<7"
     }
   ]

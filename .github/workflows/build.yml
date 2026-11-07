@@ -18,10 +18,10 @@ jobs:
     name: Frontend prüfen
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
           cache: npm
       - run: npm ci
       - run: npm run check
@@ -35,17 +35,17 @@ jobs:
   #   # 22.04 für ältere glibc → läuft auf mehr Distributionen
   #   runs-on: ubuntu-22.04
   #   steps:
-  #     - uses: actions/checkout@v5
+  #     - uses: actions/checkout@v7
   #     - name: Systempakete
   #       run: |
   #         sudo apt-get update
   #         sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
-  #     - uses: actions/setup-node@v5
+  #     - uses: actions/setup-node@v7
   #       with:
-  #         node-version: 22
+  #         node-version: 26
   #         cache: npm
   #     - uses: dtolnay/rust-toolchain@stable
-  #     - uses: Swatinem/rust-cache@v2
+  #     - uses: Swatinem/rust-cache@v2.9.3
   #       with:
   #         workspaces: src-tauri
   #     - run: npm ci
@@ -53,7 +53,7 @@ jobs:
   #       run: cargo test --manifest-path src-tauri/Cargo.toml
   #     - name: Bauen
   #       run: npx tauri build --bundles deb
-  #     - uses: actions/upload-artifact@v4
+  #     - uses: actions/upload-artifact@v7
   #       with:
   #         name: hub-companion-linux
   #         path: |
@@ -74,15 +74,15 @@ jobs:
       # R8 in Test-Builds aus (siehe app/build.gradle.kts), in Releases an.
       ORG_GRADLE_PROJECT_hubTestBuild: "true"
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
           cache: npm
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 27
       # Cacht Gradle-Abhängigkeiten und den Wrapper (spart das Herunterladen bei jedem Lauf).
       - uses: gradle/actions/setup-gradle@v6
         with:
@@ -101,7 +101,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@v2.9.3
         with:
           workspaces: src-tauri
           shared-key: android
@@ -118,7 +118,7 @@ jobs:
             --key-pass pass:hubcompanion-dev --ks-key-alias dev --out hub-companion-arm64.apk aligned.apk
           "$BT/apksigner" verify hub-companion-arm64.apk
           ls -lh hub-companion-arm64.apk
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: hub-companion-android
           path: hub-companion-arm64.apk
@@ -139,8 +139,8 @@ jobs:
   #   permissions: { pages: write, id-token: write }
   #   environment: { name: github-pages }
   #   steps:
-  #     - uses: actions/checkout@v5
-  #     - uses: actions/download-artifact@v4
+  #     - uses: actions/checkout@v7
+  #     - uses: actions/download-artifact@v8
   #       with: { name: hub-companion-android, path: fdroid/repo }
   #     - run: sudo apt-get update && sudo apt-get install -y fdroidserver
   #     - name: Repo-Index erzeugen
@@ -151,9 +151,9 @@ jobs:
   #         fdroid update --create-metadata --pretty
   #       env:
   #         FDROID_KEYSTORE_B64: ${{ secrets.FDROID_KEYSTORE_B64 }}
-  #     - uses: actions/upload-pages-artifact@v3
+  #     - uses: actions/upload-pages-artifact@v5
   #       with: { path: fdroid/repo }
-  #     - uses: actions/deploy-pages@v4
+  #     - uses: actions/deploy-pages@v5
 
   # --- Später: Flatpak ---------------------------------------------------------
   # Manifest unter flatpak/de.leaced.hubcompanion.yml (Runtime org.gnome.Platform, bringt WebKitGTK mit).
@@ -168,7 +168,7 @@ jobs:
   #     image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-48
   #     options: --privileged
   #   steps:
-  #     - uses: actions/checkout@v5
+  #     - uses: actions/checkout@v7
   #     - uses: flathub-infra/flatpak-github-actions/flatpak-builder@master
   #       with:
   #         bundle: hub-companion.flatpak

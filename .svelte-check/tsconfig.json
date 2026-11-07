@@ -1,0 +1,62 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDirs": [
+      "..",
+      "svelte"
+    ],
+    "allowArbitraryExtensions": true,
+    "noEmit": true,
+    "incremental": false,
+    "tsBuildInfoFile": "tsbuildinfo.json",
+    "paths": {
+      "$lib/*": [
+        "../src/lib/*",
+        "./svelte/src/lib/*"
+      ],
+      "$modules/*": [
+        "../src/modules/*",
+        "./svelte/src/modules/*"
+      ],
+      "$themes/*": [
+        "../src/themes/*",
+        "./svelte/src/themes/*"
+      ]
+    }
+  },
+  "files": [
+    "../node_modules/svelte-check/dist/src/svelte-shims-v4.d.ts",
+    "../node_modules/svelte/svelte-html.d.ts"
+  ],
+  "include": [
+    "../src/**/*.ts",
+    "../src/**/*.svelte",
+    "svelte/src/**/*.ts",
+    "svelte/src/**/*.d.svelte.ts"
+  ],
+  "exclude": [
+    "../src/App.svelte",
+    "../src/lib/ui/Async.svelte",
+    "../src/lib/ui/Button.svelte",
+    "../src/lib/ui/Card.svelte",
+    "../src/lib/ui/HubTiles.svelte",
+    "../src/lib/ui/Icon.svelte",
+    "../src/lib/ui/Nav.svelte",
+    "../src/lib/ui/PageHeader.svelte",
+    "../src/lib/ui/SearchField.svelte",
+    "../src/lib/ui/SetupDialog.svelte",
+    "../src/lib/ui/Spinner.svelte",
+    "../src/lib/ui/TokenForm.svelte",
+    "../src/modules/assemblies/AssembliesPage.svelte",
+    "../src/modules/assemblies/AssemblyDetail.svelte",
+    "../src/modules/badges/BadgeTile.svelte",
+    "../src/modules/badges/BadgesPage.svelte",
+    "../src/modules/badges/QrScanner.svelte",
+    "../src/modules/home/HomePage.svelte",
+    "../src/modules/schedule/FavoriteButton.svelte",
+    "../src/modules/schedule/SchedulePage.svelte",
+    "../src/modules/schedule/SessionDetail.svelte",
+    "../src/modules/schedule/SessionItem.svelte",
+    "../src/modules/settings/SettingsPage.svelte"
+  ]
+}

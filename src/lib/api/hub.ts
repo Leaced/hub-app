@@ -5,7 +5,7 @@
 import { getEvent } from "$lib/config/events";
 import { currentToken, settings } from "$lib/core/settings.svelte";
 import { apiV2 } from "./client";
-import type { Assembly, Badge, Conference, DataWrapper, HubEvent, HubUser, Message, MetaNavItem, Paginated, Project, Room, Track } from "./types";
+import type { Assembly, Badge, Conference, DataWrapper, HubEvent, HubUser, Image, Message, MetaNavItem, Paginated, Project, Room, Track, Translated } from "./types";
 
 export interface ListQuery {
   page?: number;
@@ -52,7 +52,16 @@ export function fetchAll<T>(path: string, query: Query = {}, maxPages = 40, useC
       }
     };
     await Promise.all(Array.from({ length: 4 }, worker));
-    return [...first.data, ...rest.flat()];
+    // Doppelte Einträge entfernen: Ändern sich Daten während des Blätterns, können Einträge
+    // auf zwei Seiten landen – Listen mit Schlüsseln ({#each … (id)}) würden sonst abstürzen.
+    const seen = new Set<unknown>();
+    return [...first.data, ...rest.flat()].filter((item) => {
+      const id = (item as { id?: unknown } | null)?.id;
+      if (id === undefined) return item != null;
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    });
   };
   return useCache ? cached(key, load) : load();
 }
@@ -73,6 +82,12 @@ export const getAssembly = async (id: string) => (await apiV2<DataWrapper<Assemb
 // --- Projekte -----------------------------------------------------------------
 
 export const listProjects = () => fetchAll<Project>("/projects/", { sortBy: "name", sortOrder: "asc" });
+
+// --- Favoriten des Kontos (für das eigene Profil, wie „Meine Favoriten“ im Hub) ---------
+
+export const listFavoriteAssemblies = () => fetchAll<Assembly>("/assemblies/", { favorited: "true", sortBy: "name", sortOrder: "asc" }, 10, false);
+export const listFavoriteProjects = () => fetchAll<Project>("/projects/", { favorited: "true", sortBy: "name", sortOrder: "asc" }, 10, false);
+export const listFavoriteEvents = () => fetchAll<HubEvent>("/events/", { favorited: "true" }, 10, false);
 
 // --- Badges -------------------------------------------------------------------
 
@@ -171,9 +186,19 @@ export const getUser = async (username: string) => (await apiV2<DataWrapper<HubU
 
 // --- Auth ---------------------------------------------------------------------
 
+/** /auth/me/ (apiv2/schemas/auth.py: IntrospectionOut). Profilfelder nur mit Scope "profile". */
 export interface Me {
-  user: { username?: string | null; display_name?: string | null };
-  token?: { scopes?: string[]; name?: string } | null;
+  user: {
+    username?: string | null;
+    display_name?: string | null;
+    description?: Translated | null;
+    slug?: string | null;
+    pronouns?: string | null;
+    status?: string | null;
+    avatar?: Image | null;
+    dect?: string[] | null;
+  };
+  token?: { scopes?: string[]; name?: string; valid_until?: string | null } | null;
 }
 
 export const getMe = async (token?: string) => (await apiV2<DataWrapper<Me>>("/auth/me/", { token })).data;

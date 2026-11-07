@@ -18,7 +18,7 @@
 
   let { onsaved, compact = false }: { onsaved?: (ok: boolean) => void; compact?: boolean } = $props();
 
-  const NEEDED_SCOPES = ["read_private", "interact", "read_favorites", "write_favorites", "messages"];
+  const NEEDED_SCOPES = ["profile", "read_private", "interact", "read_favorites", "write_favorites", "messages"];
 
   const event = $derived(getEvent(settings.eventId));
   const hasToken = $derived(!!currentToken());

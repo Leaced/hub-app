@@ -8,7 +8,10 @@
   import { AUTO_EVENT, getEvent, getEvents } from "$lib/config/events";
   import { t, type Text } from "$lib/core/i18n";
   import { navigate } from "$lib/core/router.svelte";
-  import { loggedIn, settings, updateSettings } from "$lib/core/settings.svelte";
+  import { loggedIn, setToken, settings, updateSettings } from "$lib/core/settings.svelte";
+  import { clearCache } from "$lib/api/hub";
+  import { resetFavorites } from "$lib/schedule/sync.svelte";
+  import { applyNotificationSettings } from "$lib/notify/manager";
   import { hubLinks } from "$lib/hub/links";
   import { openHubPage } from "$lib/hub/web";
   import { THEMES } from "$themes/index";
@@ -39,6 +42,15 @@
   function web(url: string) {
     onaction?.();
     openHubPage(url);
+  }
+  /** Abmelden = Token dieser Veranstaltung entfernen (danach nur noch die Anmeldung) */
+  async function logout() {
+    onaction?.();
+    await setToken(getEvent(settings.eventId).id, "");
+    clearCache();
+    void resetFavorites(getEvent(settings.eventId).id);
+    void applyNotificationSettings();
+    navigate("login");
   }
   function go(module: string) {
     onaction?.();
@@ -82,8 +94,8 @@
           selected: settings.eventId === ev.id,
           run: () => updateSettings({ eventId: ev.id }),
         })),
+        // Backoffice steht schon als „Maschinenraum“ im Menü (gleicher Eintrag im Hub)
         { label: t({ de: "Veranstaltung hinzufügen …", en: "Add event …" }), icon: "plus-circle", run: () => go("events") },
-        ...(loggedIn() ? [{ label: "Backoffice", icon: "tools", external: true, run: () => web(links.backoffice) }] : []),
       ],
     },
     {
@@ -101,10 +113,14 @@
       label: { de: "Konto", en: "Account" },
       icon: "person-circle",
       options: () => [
-        { label: t({ de: "Mein Hub-Profil", en: "My Hub profile" }), icon: "person", external: true, run: () => web(links.profile) },
-        { label: t({ de: "Meine Badges", en: "My badges" }), icon: "award", run: () => go("badges") },
-        { label: t({ de: "App-Einstellungen", en: "App settings" }), icon: "gear", run: () => go("settings") },
-        { label: t({ de: "Konto & API-Tokens", en: "Account & API tokens" }), icon: "key", external: true, run: () => web(links.apiTokens) },
+        // wie das Kontomenü im Hub (components/nav.html.j2)
+        { label: t({ de: "Profil", en: "Profile" }), icon: "person", run: () => go("profile") },
+        { label: t({ de: "Dein Profil bearbeiten", en: "Edit your profile" }), icon: "pencil", external: true, run: () => web(links.profile) },
+        { label: t({ de: "Badge-Verwaltung", en: "Manage Badges" }), icon: "award", external: true, run: () => web(links.manageBadges) },
+        { label: t({ de: "Kontoeinstellungen", en: "Account settings" }), icon: "gear", external: true, run: () => web(links.account) },
+        { label: t({ de: "Passwort ändern", en: "Change password" }), icon: "shield-lock", external: true, run: () => web(links.changePassword) },
+        { label: t({ de: "API Tokens verwalten", en: "Manage API tokens" }), icon: "key", external: true, run: () => web(links.apiTokens) },
+        { label: t({ de: "Abmelden", en: "Log out" }), icon: "box-arrow-right", run: logout },
       ],
     },
   ];

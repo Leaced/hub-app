@@ -14,5 +14,3 @@ function fmt(tz: string, opts: Intl.DateTimeFormatOptions): Intl.DateTimeFormat 
 export const time = (ms: number, tz: string) => fmt(tz, { hour: "2-digit", minute: "2-digit" }).format(ms);
 export const dayLabel = (ms: number, tz: string) => fmt(tz, { weekday: "short", day: "numeric", month: "numeric" }).format(ms);
 export const longDate = (ms: number, tz: string) => fmt(tz, { weekday: "long", day: "numeric", month: "long" }).format(ms);
-export const dateTime = (ms: number) =>
-  new Intl.DateTimeFormat(settings.lang === "de" ? "de-DE" : "en-GB", { dateStyle: "short", timeStyle: "short" }).format(ms);

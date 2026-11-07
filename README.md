@@ -7,8 +7,8 @@ Nicht vom CCC. Läuft auf **Android** und **Linux** (Tauri 2, Svelte 5).
 - **Willkommen** mit Logo, Daten und der Meta-Navigation des Hubs (`/metanav/`, mit Grafiken)
 - **Assemblies** und **Projekte** nativ, mit Favoriten (Hub-Konto)
 - **Räume** nativ (`/rooms/`): Typ, Plätze, Aufzeichnung, Beschreibung, nächste Einträge
-- **Nachrichten** nativ (`/messages/`): Posteingang/-ausgang, lesen, antworten, löschen, neue DN, Zähler für ungelesene
-- **Profile** (`/users/`)
+- **Nachrichten** nativ (`/messages/`): Posteingang/-ausgang, lesen, antworten, löschen, neue DN mit Empfänger-Vorschlägen, Zähler für ungelesene
+- **Profile** (`/users/`) und **eigenes Profil** nativ (`/auth/me/`: Angaben, Badges, Favoriten; Bearbeiten im Hub)
 - **Badges**: eigene Sammlung, alle Badges, **QR-Scanner** zum Einlösen (ohne Google-Dienste, jsQR), Link einfügen (überall)
 - **Fahrplan** nativ und offline: schedule.json + Events-API (Self-organized Sessions, Events ohne Raum), Filter nach Tag/Raum/Art, Suche, Favoriten, „Jetzt“
 - **Anmeldung per API-Token**: Die App ist nur angemeldet nutzbar. Ohne Token zeigt das Menü nur „Anmelden“
@@ -43,7 +43,7 @@ beides ist im Workflow bereits skizziert.
 ## API-Token
 
 Pro Veranstaltung ein Token aus dem jeweiligen Hub (Konto → API-Tokens) mit den Scopes
-`read_private`, `interact`, `read_favorites`, `write_favorites`, `messages`. Ohne Token gibt es nur die
+`profile`, `read_private`, `interact`, `read_favorites`, `write_favorites`, `messages`. Ohne Token gibt es nur die
 Anmeldeseite (Menüeintrag „Anmelden“), die das Schritt für Schritt erklärt. Abmelden: Einstellungen → Konto.
 
 ## Aufbau

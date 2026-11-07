@@ -19,6 +19,7 @@ export function hubLinks(ev: EventConfig, lang: "de" | "en") {
     createProject: `${bo}/self-organized/projects/create`,
     createSession: `${bo}/self-organized/sessions/new`,
     account: `${auth}/accounts/profile/`,
+    changePassword: `${auth}/accounts/password/change/`,
     apiTokens: `${auth}/accounts/api_tokens/`,
     login: `${auth}/accounts/login/`,
     assembly: (slug: string) => `${ui}/assembly/${encodeURIComponent(slug)}/`,

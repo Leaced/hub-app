@@ -4,14 +4,13 @@
   import { t } from "$lib/core/i18n";
   import { settings } from "$lib/core/settings.svelte";
   import { favorites, favoritesEnabled, loadFavorites, loadSchedule, scheduleState } from "$lib/schedule/sync.svelte";
-  import { href } from "$lib/core/router.svelte";
   import type { Session } from "$lib/schedule/types";
   import Button from "$lib/ui/Button.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
   import SearchField from "$lib/ui/SearchField.svelte";
   import Spinner from "$lib/ui/Spinner.svelte";
-  import { dateTime, dayLabel, time } from "./format";
+  import { dayLabel, time } from "./format";
   import SessionDetail from "./SessionDetail.svelte";
   import SessionItem from "./SessionItem.svelte";
   import { NO_ROOM, view } from "./view.svelte";
@@ -124,29 +123,17 @@
     {/snippet}
   </PageHeader>
 
-  <p class="status small muted" aria-live="polite">
-    {#if scheduleState.fetchedAt}
-      <Icon name="cloud-check" />
-      {t({ de: "Offline verfügbar · Stand", en: "Available offline · as of" })}
-      {dateTime(scheduleState.fetchedAt)}
-    {/if}
-    {#if !favoritesEnabled()}
-      <span>· <a href={href("settings")}>{t({ de: "Favoriten mit Hub-Token", en: "Favourites need a Hub token" })}</a></span>
-    {:else}
-      <span>
-        {#if favorites.syncing}
-          · {t({ de: "Favoriten werden abgeglichen …", en: "Syncing favourites …" })}
-        {:else if favorites.syncError}
-          · <span class="err">{t({ de: "Favoriten-Abgleich:", en: "Favourite sync:" })} {favorites.syncError}</span>
-        {:else if favorites.syncedAt}
-          · <Icon name="arrow-left-right" /> {t({ de: "Favoriten mit Hub abgeglichen", en: "Favourites synced with Hub" })}
-        {/if}
-      </span>
-    {/if}
-    {#if scheduleState.error}
-      <span class="err">{t({ de: "Aktualisieren fehlgeschlagen:", en: "Update failed:" })} {scheduleState.error}</span>
-    {/if}
-  </p>
+  <!-- Nur Fehler anzeigen; Stand/Abgleich sind Technik-Details -->
+  {#if scheduleState.error || favorites.syncError}
+    <p class="status small" role="alert">
+      {#if scheduleState.error}
+        <span class="err">{t({ de: "Aktualisieren fehlgeschlagen:", en: "Update failed:" })} {scheduleState.error}</span>
+      {/if}
+      {#if favorites.syncError}
+        <span class="err">{t({ de: "Favoriten-Abgleich:", en: "Favourite sync:" })} {favorites.syncError}</span>
+      {/if}
+    </p>
+  {/if}
 
   {#if !sched}
     {#if scheduleState.loading}

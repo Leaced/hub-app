@@ -30,6 +30,7 @@ import settings from "./settings/module";
 import login from "./login/module";
 import events from "./events/module";
 import crash from "./crash/module";
+import profile from "./profile/module";
 
 /** Seiten, die auch ohne Token erreichbar sind (alles andere braucht eine Anmeldung). */
 export const PUBLIC_MODULES = ["login", "events", "crash"];
@@ -65,6 +66,7 @@ export const modules: AppModule[] = [
 
   // ohne Menüeintrag
   users,
+  profile,
   events,
   crash,
   // nur ohne Token

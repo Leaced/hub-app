@@ -11,8 +11,10 @@
 
   // Hinweis: Das Skript läuft beim Seitenstart, wenn es <html> evtl. noch nicht gibt –
   // alles, was das Dokument braucht, passiert deshalb erst in start().
+  // Sprache: die der App (bei der Einrichtung mitgegeben), sonst die der Seite
+  var appLang = "";
   function tr(de, en) {
-    var lang = (document.documentElement && document.documentElement.lang) || navigator.language || "";
+    var lang = appLang || (document.documentElement && document.documentElement.lang) || navigator.language || "";
     return lang.toLowerCase().indexOf("de") === 0 ? de : en;
   }
 
@@ -65,13 +67,19 @@
   // --- Einrichtung: Token anlegen und übernehmen ---------------------------------------
   var FLAG = "hub-companion-setup";
   var SCOPES = ["profile", "read_private", "interact", "read_favorites", "write_favorites", "messages"];
+  // Kennzeichen von der App: #hub-companion-setup-<sprache>; bleibt für die Anmeldung im Tab
   var setup = false;
   try {
-    if (location.hash === "#" + FLAG) {
-      sessionStorage.setItem(FLAG, "1");
+    var m0 = location.hash.match(/^#hub-companion-setup(?:-(de|en))?$/);
+    if (m0) {
+      sessionStorage.setItem(FLAG, m0[1] || "en");
       history.replaceState(null, "", location.pathname + location.search);
     }
-    setup = sessionStorage.getItem(FLAG) === "1";
+    var stored = sessionStorage.getItem(FLAG);
+    if (stored) {
+      setup = true;
+      appLang = stored === "1" ? "" : stored;
+    }
   } catch (e) {}
 
   function endSetup() {
@@ -89,7 +97,9 @@
     box.style.cssText =
       BASE +
       "left:max(.75rem,env(safe-area-inset-left));right:max(.75rem,env(safe-area-inset-right));" +
-      "bottom:calc(4.25rem + env(safe-area-inset-bottom));padding:.75rem 1rem;flex-wrap:wrap;line-height:1.4;font-weight:400;cursor:default";
+      "bottom:calc(4.25rem + env(safe-area-inset-bottom));padding:.75rem 1rem;flex-wrap:wrap;line-height:1.4;font-weight:400;cursor:default;" +
+      // Der Hinweis darf nichts verdecken, das man antippen muss: Klicks gehen durch ihn hindurch
+      "pointer-events:none";
     var p = document.createElement("span");
     p.textContent = text;
     p.style.cssText = "all:inherit;display:block;flex:1 1 12rem;padding:0;border:0;box-shadow:none;position:static;min-height:0;cursor:default";
@@ -98,11 +108,13 @@
       var c = document.createElement("a");
       c.href = APP + "/#/login";
       c.textContent = tr("Abbrechen", "Cancel");
-      c.style.cssText = "all:inherit;display:inline-flex;align-items:center;min-height:2.75rem;padding:0 .5rem;border:0;box-shadow:none;position:static;text-decoration:underline;cursor:pointer";
+      c.style.cssText = "all:inherit;display:inline-flex;align-items:center;min-height:2.75rem;padding:0 .5rem;border:0;box-shadow:none;position:static;text-decoration:underline;cursor:pointer;pointer-events:auto";
       c.addEventListener("click", endSetup);
       box.appendChild(c);
     }
     document.documentElement.appendChild(box);
+    // Platz am Seitenende, damit sich alles über den Hinweis hinaus scrollen lässt
+    if (document.body) document.body.style.paddingBottom = "16rem";
   }
 
   function onTokenPage() {
@@ -140,11 +152,6 @@
     var boxes = form.querySelectorAll('input[name="scopes"]');
     for (var i = 0; i < boxes.length; i++) boxes[i].checked = SCOPES.indexOf(boxes[i].value) >= 0;
     var submit = form.querySelector('button[type="submit"],input[type="submit"]') || form.querySelector("button");
-    if (submit) {
-      submit.style.outline = "4px solid var(--bs-primary,#fff)";
-      submit.style.outlineOffset = "4px";
-      submit.scrollIntoView({ block: "center" });
-    }
     banner(
       tr(
         "Alles ist ausgefüllt. Tippe auf den markierten Knopf, um den Schlüssel zu erstellen – die App übernimmt ihn dann von selbst.",
@@ -152,6 +159,14 @@
       ),
       true,
     );
+    if (submit) {
+      submit.style.outline = "4px solid var(--bs-primary,#fff)";
+      submit.style.outlineOffset = "4px";
+      // Erst nach dem Hinweis (der Platz am Seitenende schafft): Knopf ins obere Drittel holen,
+      // weit weg vom Hinweis unten
+      var top = submit.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.3;
+      window.scrollTo(0, Math.max(0, top));
+    }
   }
 
   function start() {

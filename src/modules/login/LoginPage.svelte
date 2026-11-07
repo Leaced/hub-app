@@ -11,7 +11,7 @@
   import { tick, untrack } from "svelte";
   import { ApiError } from "$lib/api/client";
   import { getMe, type Me } from "$lib/api/hub";
-  import { SETUP_MARK, storeToken } from "$lib/core/account";
+  import { setupMark, storeToken } from "$lib/core/account";
   import { getEvent } from "$lib/config/events";
   import { t } from "$lib/core/i18n";
   import { navigate, replaceRoute } from "$lib/core/router.svelte";
@@ -135,7 +135,7 @@
       <li>{t({ de: "Fertig: Die App übernimmt den Schlüssel von selbst.", en: "Done: the app takes over the key by itself." })}</li>
     </ol>
     <div class="actions">
-      <Button icon="link-45deg" onclick={() => openHubPage(links.apiTokens + SETUP_MARK)}>{t({ de: "Mit Hub verbinden", en: "Connect to Hub" })}</Button>
+      <Button icon="link-45deg" onclick={() => openHubPage(links.apiTokens + setupMark(settings.lang))}>{t({ de: "Mit Hub verbinden", en: "Connect to Hub" })}</Button>
       <Button variant="ghost" icon="key" onclick={() => go("manual")}>{t({ de: "Schlüssel selbst einfügen", en: "Paste key yourself" })}</Button>
       <Button variant="ghost" icon="arrow-left" onclick={() => go("welcome")}>{t({ de: "Zurück", en: "Back" })}</Button>
     </div>

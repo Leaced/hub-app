@@ -3,7 +3,10 @@ name: Build
 on:
   push:
     branches: [main]
+    # Reine Doku-/Konfig-Änderungen brauchen keinen App-Build (remote.json lädt die App selbst).
+    paths-ignore: ["**.md", "config/**", "renovate.json", ".github/workflows/renovate.yml"]
   pull_request:
+    paths-ignore: ["**.md", "config/**", "renovate.json", ".github/workflows/renovate.yml"]
   workflow_dispatch:
 
 concurrency:
@@ -62,6 +65,12 @@ jobs:
     name: Android (APK)
     needs: check
     runs-on: ubuntu-24.04
+    env:
+      # Test-Builds: schneller kompilieren statt maximal klein (Fat-LTO + 1 Codegen-Unit dauert lange).
+      # Für echte Releases diese Zeilen weglassen → Profil aus Cargo.toml.
+      CARGO_PROFILE_RELEASE_LTO: "thin"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+      CARGO_INCREMENTAL: "0"
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -72,6 +81,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      # Cacht Gradle-Abhängigkeiten und den Wrapper (spart das Herunterladen bei jedem Lauf).
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       # Android SDK ist auf den GitHub-Runnern vorinstalliert ($ANDROID_HOME).
       - name: NDK finden
         run: |
@@ -89,6 +102,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+          shared-key: android
       - run: npm ci
       - name: Android-Projekt erzeugen
         run: |

@@ -104,15 +104,6 @@ jobs:
           workspaces: src-tauri
           shared-key: android
       - run: npm ci
-      - name: Android-Projekt erzeugen
-        run: |
-          npx tauri android init --ci
-          npx tauri icon assets/icon.svg
-          # Kamera für den QR-Scanner (getUserMedia in der Webansicht).
-          # TODO: gen/android ins Repo aufnehmen, dann entfällt dieser Patch.
-          MANIFEST=src-tauri/gen/android/app/src/main/AndroidManifest.xml
-          sed -i 's#<application#<uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <application#' "$MANIFEST"
-          grep -n "CAMERA\|camera" "$MANIFEST"
       - name: Bauen (arm64)
         run: npx tauri android build --apk --target aarch64
       - name: Signieren (Entwickler-Schlüssel)

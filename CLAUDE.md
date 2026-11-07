@@ -7,6 +7,8 @@
 - Neue Domains für API oder Webansicht: `src-tauri/capabilities/default.json` bzw. `src-tauri/src/navigation.rs` anpassen und begründen.
 - Vor dem Commit: `npm run check && npm test && npm run build`. Rust-Logik in `navigation.rs` hat Unit-Tests.
 - Gebaut wird in GitHub Actions (`.github/workflows/build.yml`); lokal fehlen meist Android-SDK und webkit2gtk.
+- `src-tauri/gen/android` liegt im Repo und wird von Hand gepflegt (Manifest-Rechte, MainActivity.kt, ProGuard-Regeln). Nicht mit `tauri android init` überschreiben.
+- Offline-Daten (Fahrplan, Favoriten) über `src/lib/storage/idb.ts`.
 - Priorität: Android-APK. Linux-Build ist vorerst auskommentiert (Ziel: Flatpak), F-Droid-Repo und Flatpak sind im Workflow skizziert.
 - Barrierefreiheit ist Pflicht: semantisches HTML, alle Bedienelemente beschriftet (auch Icon-Knöpfe), Größen nur in rem (Schriftgröße ist einstellbar), Touch-Ziele ≥ 44 px, Fokus sichtbar, `prefers-reduced-motion` beachten, neue Dialoge mit Fokusführung und Escape.
 - Abhängigkeiten aktualisiert Renovate (täglich, `.github/workflows/renovate.yml`, Secret `RENOVATE_TOKEN`).

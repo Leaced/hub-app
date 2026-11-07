@@ -2,7 +2,7 @@
 <script lang="ts">
   import { getEvent } from "$lib/config/events";
   import { t } from "$lib/core/i18n";
-  import { registry } from "$lib/core/registry";
+  import { getModules } from "$lib/core/registry";
   import { navigate } from "$lib/core/router.svelte";
   import { settings } from "$lib/core/settings.svelte";
   import { openHubPage } from "$lib/hub/web";
@@ -12,7 +12,7 @@
   let { params: _params }: { params: string[] } = $props();
 
   const event = $derived(getEvent(settings.eventId));
-  const schedule = $derived(registry.find((m) => m.id === "schedule"));
+  const schedule = $derived(getModules(event.id).find((m) => m.id === "schedule"));
 
   const fmt = (d: string) =>
     new Date(d + "T12:00:00").toLocaleDateString(settings.lang === "de" ? "de-DE" : "en-GB", { day: "numeric", month: "long" });

@@ -2,7 +2,8 @@
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   let { params: _params }: { params: string[] } = $props();
   import { clearCache, getMe, type Me } from "$lib/api/hub";
-  import { EVENTS, getEvent } from "$lib/config/events";
+  import { AUTO_EVENT, getEvent, getEvents } from "$lib/config/events";
+  import { refreshRemoteConfig, remote } from "$lib/config/remote.svelte";
   import { t } from "$lib/core/i18n";
   import { settings, updateSettings } from "$lib/core/settings.svelte";
   import { openHubPage } from "$lib/hub/web";
@@ -31,6 +32,17 @@
     }
   }
 
+  let refreshing = $state(false);
+  let refreshMsg = $state("");
+  async function refresh() {
+    refreshing = true;
+    const ok = await refreshRemoteConfig();
+    refreshMsg = ok
+      ? t({ de: "Konfiguration aktualisiert.", en: "Configuration updated." })
+      : t({ de: "Konnte nicht geladen werden – eingebaute bzw. gespeicherte Werte bleiben aktiv.", en: "Could not load – built-in or cached values stay active." });
+    refreshing = false;
+  }
+
   const missingScopes = $derived.by(() => {
     if (!check || !check.ok) return [];
     const scopes = check.me.token?.scopes;
@@ -44,7 +56,8 @@
   <label class="field">
     <span>{t({ de: "Veranstaltung", en: "Event" })}</span>
     <select value={settings.eventId} onchange={(e) => updateSettings({ eventId: e.currentTarget.value })}>
-      {#each EVENTS as ev}<option value={ev.id}>{ev.name}{ev.motto ? ` – ${ev.motto}` : ""}</option>{/each}
+      <option value={AUTO_EVENT}>{t({ de: "Automatisch", en: "Automatic" })} ({getEvent(AUTO_EVENT).name})</option>
+      {#each getEvents() as ev (ev.id)}<option value={ev.id}>{ev.name}{ev.motto ? ` – ${ev.motto}` : ""}</option>{/each}
     </select>
   </label>
 
@@ -105,6 +118,22 @@
         en: "The token is stored unencrypted in the app data folder.",
       })}
     </p>
+  </section>
+
+  <section class="stack card">
+    <h2>{t({ de: "Konfiguration", en: "Configuration" })}</h2>
+    <p class="small muted">
+      {t({ de: "Veranstaltungen und Menüeinträge werden nachgeladen. Stand:", en: "Events and menu entries are loaded remotely. Status:" })}
+      {remote.source === "builtin"
+        ? t({ de: "eingebaut", en: "built-in" })
+        : `${remote.source === "network" ? t({ de: "aktuell", en: "current" }) : t({ de: "zwischengespeichert", en: "cached" })}, ${new Date(remote.updatedAt ?? "").toLocaleString(settings.lang)}`}
+    </p>
+    <div>
+      <Button variant="ghost" icon="arrow-clockwise" disabled={refreshing} onclick={refresh}>
+        {t({ de: "Jetzt aktualisieren", en: "Refresh now" })}
+      </Button>
+    </div>
+    {#if refreshMsg}<p class="small">{refreshMsg}</p>{/if}
   </section>
 
   <p class="small muted">

@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "defaultEvent": "40c3",
+  "events": [
+    {
+      "id": "40c3",
+      "name": "40C3",
+      "motto": "Model Citizens",
+      "hubBase": "https://events.ccc.de/congress/2026/hub",
+      "apiBase": "https://api.events.ccc.de/congress/2026",
+      "apiV2Prefix": "",
+      "defaultTheme": "40c3",
+      "start": "2026-12-27",
+      "end": "2026-12-30"
+    },
+    {
+      "id": "39c3",
+      "name": "39C3",
+      "motto": "Power Cycles",
+      "hubBase": "https://events.ccc.de/congress/2025/hub",
+      "apiBase": "https://api.events.ccc.de/congress/2025",
+      "apiV2Prefix": "/v2",
+      "defaultTheme": "39c3",
+      "start": "2025-12-27",
+      "end": "2025-12-30"
+    }
+  ],
+  "menu": [
+    {
+      "id": "search",
+      "title": { "de": "Suche im Hub", "en": "Hub search" },
+      "icon": "search",
+      "path": "search/",
+      "section": "congress",
+      "order": 90
+    }
+  ]
+}

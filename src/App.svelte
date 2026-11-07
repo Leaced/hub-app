@@ -1,7 +1,8 @@
 <script lang="ts">
   import { sortModules, type AppModule } from "$lib/core/modules";
   import { platform, type Platform } from "$lib/core/platform";
-  import { registry } from "$lib/core/registry";
+  import { getModules } from "$lib/core/registry";
+  import { getEvent } from "$lib/config/events";
   import { navigate, route } from "$lib/core/router.svelte";
   import { settings } from "$lib/core/settings.svelte";
   import { t } from "$lib/core/i18n";
@@ -11,7 +12,7 @@
   let currentPlatform = $state<Platform>("web");
   platform().then((p) => (currentPlatform = p));
 
-  const modules = $derived<AppModule[]>(sortModules(registry, currentPlatform));
+  const modules = $derived<AppModule[]>(sortModules(getModules(getEvent(settings.eventId).id), currentPlatform));
   const active = $derived(modules.find((m) => m.id === (route.module || "home")));
 
   $effect(() => {

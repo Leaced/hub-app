@@ -1,9 +1,11 @@
 /**
  * Veranstaltungen, die die App kennt.
  *
- * Neue Veranstaltung = neuer Eintrag hier. Alles andere (API, Links, Standard-Design)
- * leitet sich daraus ab.
+ * Eingebaut sind die Einträge unten. Weitere kommen aus der nachladbaren Konfiguration
+ * (config/remote.json im Repo, siehe remote.svelte.ts) und überschreiben eingebaute
+ * Einträge mit gleicher ID. Neue Congresse brauchen also kein App-Update.
  */
+import { remote } from "./remote.svelte";
 
 export interface EventConfig {
   /** Kurzname, z. B. "40c3". Wird intern als Schlüssel benutzt. */
@@ -28,7 +30,7 @@ export interface EventConfig {
   end: string;
 }
 
-export const EVENTS: EventConfig[] = [
+export const BUILTIN_EVENTS: EventConfig[] = [
   {
     id: "40c3",
     name: "40C3",
@@ -53,16 +55,36 @@ export const EVENTS: EventConfig[] = [
   },
 ];
 
-export const DEFAULT_EVENT_ID = "40c3";
+export const BUILTIN_DEFAULT_EVENT_ID = "40c3";
+/** Einstellungswert für "immer die aktuelle Veranstaltung". */
+export const AUTO_EVENT = "auto";
 
-export function getEvent(id: string | undefined | null): EventConfig {
-  return EVENTS.find((e) => e.id === id) ?? EVENTS.find((e) => e.id === DEFAULT_EVENT_ID)!;
+/** Alle Veranstaltungen, neueste zuerst. */
+export function getEvents(): EventConfig[] {
+  const byId = new Map<string, EventConfig>();
+  for (const e of BUILTIN_EVENTS) byId.set(e.id, e);
+  for (const e of remote.config?.events ?? []) byId.set(e.id, e);
+  return [...byId.values()].sort((a, b) => b.start.localeCompare(a.start));
 }
 
-/** Alle Hosts, die die eingebaute Webansicht öffnen darf. */
+/** Die Veranstaltung, die "Automatisch" bedeutet. */
+export function defaultEventId(): string {
+  const events = getEvents();
+  const wanted = remote.config?.defaultEvent;
+  if (wanted && events.some((e) => e.id === wanted)) return wanted;
+  return events.some((e) => e.id === BUILTIN_DEFAULT_EVENT_ID) ? BUILTIN_DEFAULT_EVENT_ID : events[0].id;
+}
+
+export function getEvent(id: string | undefined | null): EventConfig {
+  const events = getEvents();
+  const wanted = !id || id === AUTO_EVENT ? defaultEventId() : id;
+  return events.find((e) => e.id === wanted) ?? events.find((e) => e.id === defaultEventId())!;
+}
+
+/** Alle Hosts der bekannten Veranstaltungen (z. B. für QR-Codes). */
 export function allowedHubHosts(): string[] {
   const hosts = new Set<string>();
-  for (const e of EVENTS) {
+  for (const e of getEvents()) {
     hosts.add(new URL(e.hubBase).host);
     hosts.add(new URL(e.apiBase).host);
   }

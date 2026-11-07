@@ -3,11 +3,14 @@ import "bootstrap-icons/font/bootstrap-icons.min.css";
 import "$themes/index";
 import { loadSettings } from "$lib/core/settings.svelte";
 import { registerModules } from "$lib/core/registry";
+import { loadCachedRemoteConfig, refreshRemoteConfig } from "$lib/config/remote.svelte";
 import { modules } from "$modules/index";
 import App from "./App.svelte";
 
 async function start() {
-  await loadSettings();
+  await Promise.all([loadSettings(), loadCachedRemoteConfig()]);
+  // Im Hintergrund aktualisieren, Start nicht blockieren.
+  void refreshRemoteConfig();
   registerModules(modules);
 
   // Rückkehr aus einer Hub-Seite: vorherige Route wiederherstellen.

@@ -7,10 +7,11 @@
  * Hinweis: Der API-Token liegt unverschlüsselt im App-Datenordner. Andere Apps
  * kommen unter Android dort nicht heran, unter Linux aber jeder Prozess deines Benutzers.
  */
-import { DEFAULT_EVENT_ID } from "$lib/config/events";
+import { AUTO_EVENT } from "$lib/config/events";
 import { isTauri } from "./platform";
 
 export interface Settings {
+  /** ID der Veranstaltung oder "auto" (= aktuelle laut Konfiguration). */
   eventId: string;
   /** Theme-ID oder "event" (= Standard-Design der Veranstaltung) oder "auto" (hell/dunkel nach System). */
   theme: string;
@@ -19,7 +20,7 @@ export interface Settings {
 }
 
 const DEFAULTS: Settings = {
-  eventId: DEFAULT_EVENT_ID,
+  eventId: AUTO_EVENT,
   theme: "event",
   lang: navigator.language?.startsWith("de") ? "de" : "en",
   apiToken: "",

@@ -84,10 +84,12 @@ Komponenten benutzen nur die Variablen, nie feste Farben – so wirkt jedes Desi
 in `src/themes/fonts/40c3/`. Schriften nur mitliefern, wenn ihre Lizenz das erlaubt
 (Kario war z. B. nur für die 39C3 freigegeben).
 
-### Neue Veranstaltung
+### Neue Veranstaltung / neuer Menüeintrag (ohne App-Update)
 
-Eintrag in `src/lib/config/events.ts`. Der Pfad der API v2 kann sich ändern
-(39C3: `…/congress/2025/v2`, aktueller Hub-Code: direkt unter `…/congress/<jahr>`).
+In `config/remote.json` eintragen und auf `main` pushen – die App lädt die Datei beim Start nach
+(Details: `config/README.md`). Die Einstellung „Automatisch“ folgt `defaultEvent`.
+Eingebaute Fallback-Werte stehen in `src/lib/config/events.ts` und `src/modules/index.ts`.
+Der Pfad der API v2 kann sich ändern (39C3: `…/congress/2025/v2`, aktueller Hub-Code: direkt unter `…/congress/<jahr>`).
 
 ## Entwickeln
 
@@ -104,7 +106,8 @@ npm run tauri android dev   # braucht Android SDK/NDK
 
 - Hub-Seiten laufen in derselben Webansicht, haben aber **keinen** Zugriff auf App-Funktionen.
 - Nur `https://*.ccc.de` und `https://*.cccv.de` laden in der App, alles andere im System-Browser.
-- API-Anfragen nur an `api.events.ccc.de` / `events.ccc.de` (siehe `capabilities/default.json`).
+- API-Anfragen nur an `https://*.ccc.de` und die Konfigurationsdatei im Repo (siehe `capabilities/default.json`).
+- Nachgeladene Konfiguration wird streng geprüft: nur `https://*.ccc.de`, Menüpfade nur innerhalb des Hubs.
 - Der API-Token liegt unverschlüsselt im App-Datenordner.
 
 ## Lizenz & Quellen

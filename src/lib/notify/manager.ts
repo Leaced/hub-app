@@ -18,6 +18,7 @@ import type { Schedule } from "$lib/schedule/types";
 import { diffFavorites, favoriteFingerprints, notificationId, type FavoriteChange } from "./diff";
 import { ensurePermission, notifyNow, replaceReminders } from "./notify";
 import { readWatch, writeWatch } from "./watch";
+import { onNewMessages, refreshInbox } from "$lib/messages/store.svelte";
 
 const REFRESH_MS = 15 * 60 * 1000;
 const ASKED_KEY = "hub-companion-notify-asked";
@@ -123,11 +124,21 @@ export function initNotifications(): void {
   started = true;
   onScheduleUpdated((id, s, meta) => void handleScheduleUpdate(id, s, meta));
   onFavoritesChanged((id, ids) => void handleFavoritesChanged(id, ids));
+  onNewMessages((msgs) => {
+    for (const m of msgs) {
+      void notifyNow(
+        notificationId("msg:" + m.id),
+        t({ de: `Neue Nachricht von ${m.from}`, en: `New message from ${m.from}` }),
+        m.subject,
+      );
+    }
+  });
 
   const refresh = () => {
     const id = getEvent(settings.eventId).id;
     if (favorites.eventId !== id) void loadFavorites(id);
     void loadSchedule(id);
+    void refreshInbox();
   };
   refresh();
   setInterval(refresh, REFRESH_MS);

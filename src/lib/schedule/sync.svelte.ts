@@ -1,7 +1,17 @@
 /**
  * Fahrplan offline: zuerst aus dem Speicher anzeigen, dann im Hintergrund aktualisieren
  * (höchstens alle 15 Minuten, mit ETag – unverändert = kaum Datenverkehr).
+ *
+ * Der angezeigte Fahrplan = schedule.json + Events aus der Hub-API (/events/, alle 30 Min.),
+ * damit auch Self-organized Sessions und Events ohne Raum enthalten sind (merge.ts).
  */
+import { listHubEvents } from "$lib/api/hub";
+import type { HubEvent } from "$lib/api/types";
+import { pickTranslated } from "$lib/core/i18n";
+import { settings } from "$lib/core/settings.svelte";
+import { hubMeta } from "$lib/hub/meta.svelte";
+import { cachedResource } from "$lib/storage/idb";
+import { mergeSchedule } from "./merge";
 import { getEvent, type EventConfig } from "$lib/config/events";
 import { isTauri } from "$lib/core/platform";
 import { currentToken } from "$lib/core/settings.svelte";
@@ -21,11 +31,48 @@ interface Stored {
 
 export const scheduleState = $state<{
   eventId: string;
+  /** zusammengeführter Fahrplan (schedule.json + Hub-Events) */
   schedule: Schedule | null;
+  /** nur schedule.json */
+  json: Schedule | null;
+  hubEvents: HubEvent[];
   fetchedAt: number | null;
   loading: boolean;
   error: string;
-}>({ eventId: "", schedule: null, fetchedAt: null, loading: false, error: "" });
+}>({ eventId: "", schedule: null, json: null, hubEvents: [], fetchedAt: null, loading: false, error: "" });
+
+const EVENTS_MAX_AGE_MS = 30 * 60 * 1000;
+
+/** Setzt den angezeigten Fahrplan aus schedule.json + Hub-Events neu zusammen. */
+function rebuild(): void {
+  const ev = getEvent(scheduleState.eventId);
+  scheduleState.schedule = mergeSchedule(scheduleState.json, scheduleState.hubEvents, {
+    rooms: hubMeta.eventId === ev.id ? hubMeta.rooms : [],
+    tracks: hubMeta.eventId === ev.id ? hubMeta.tracks : [],
+    hubUi: `${ev.hubBase}/${settings.lang}`,
+    pick: (t) => pickTranslated(t),
+    fallback: { title: ev.name, acronym: ev.id, start: ev.start, end: ev.end, timeZone: "Europe/Berlin" },
+  });
+}
+
+/** Hub-Events laden (Cache, alle 30 Min. neu) und einmischen. */
+async function loadHubEvents(eventId: string): Promise<void> {
+  const apply = (events: HubEvent[]) => {
+    if (scheduleState.eventId !== eventId) return;
+    scheduleState.hubEvents = events;
+    rebuild();
+  };
+  try {
+    apply(await cachedResource(`${eventId}:events`, EVENTS_MAX_AGE_MS, listHubEvents, apply));
+  } catch {
+    /* offline und kein Cache: nur schedule.json */
+  }
+}
+
+/** Nach dem Laden von Räumen/Tracks die Namen im Fahrplan aktualisieren. */
+export function refreshMergedSchedule(): void {
+  if (scheduleState.eventId) rebuild();
+}
 
 type ScheduleListener = (eventId: string, schedule: Schedule, meta: { etag: string | null; url: string }) => void;
 const scheduleListeners = new Set<ScheduleListener>();
@@ -61,9 +108,12 @@ export async function loadSchedule(eventId: string, force = false): Promise<void
   if (scheduleState.eventId !== ev.id) {
     scheduleState.eventId = ev.id;
     scheduleState.schedule = null;
+    scheduleState.json = null;
+    scheduleState.hubEvents = [];
     scheduleState.fetchedAt = null;
     scheduleState.error = "";
   }
+  void loadHubEvents(ev.id);
 
   let stored: Stored | undefined;
   try {
@@ -71,9 +121,10 @@ export async function loadSchedule(eventId: string, force = false): Promise<void
   } catch {
     /* Speicher nicht verfügbar → nur online */
   }
-  if (stored && scheduleState.eventId === ev.id && !scheduleState.schedule) {
-    scheduleState.schedule = stored.schedule;
+  if (stored && scheduleState.eventId === ev.id && !scheduleState.json) {
+    scheduleState.json = stored.schedule;
     scheduleState.fetchedAt = stored.fetchedAt;
+    rebuild();
   }
 
   const fresh = stored && Date.now() - stored.fetchedAt < MAX_AGE_MS;
@@ -106,10 +157,11 @@ export async function loadSchedule(eventId: string, force = false): Promise<void
         const next: Stored = { schedule, etag: res.headers.get("ETag"), fetchedAt: Date.now(), url };
         await idbSet("schedules", ev.id, $state.snapshot(next) as Stored).catch(() => {});
         if (scheduleState.eventId === ev.id) {
-          scheduleState.schedule = schedule;
+          scheduleState.json = schedule;
           scheduleState.fetchedAt = next.fetchedAt;
+          rebuild();
         }
-        for (const fn of scheduleListeners) fn(ev.id, schedule, { etag: next.etag, url });
+        for (const fn of scheduleListeners) fn(ev.id, scheduleState.schedule ?? schedule, { etag: next.etag, url });
         return;
       } catch (e) {
         lastError = e instanceof Error ? (e.name === "AbortError" ? "Zeitüberschreitung" : e.message) : String(e);

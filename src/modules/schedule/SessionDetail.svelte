@@ -8,12 +8,15 @@
   import PageHeader from "$lib/ui/PageHeader.svelte";
   import Spinner from "$lib/ui/Spinner.svelte";
   import FavoriteButton from "./FavoriteButton.svelte";
+  import { hubMeta, roomByName } from "$lib/hub/meta.svelte";
+  import { EVENT_KIND, ROOM_RECORDING, ROOM_RECORDING_ICON } from "$lib/hub/labels";
   import { longDate, time } from "./format";
 
   let { guid }: { guid: string } = $props();
 
   const s = $derived(scheduleState.schedule?.sessions.find((x) => x.guid === guid));
   const tz = $derived(scheduleState.schedule?.timeZone ?? "Europe/Berlin");
+  const room = $derived(s ? (s.roomId ? hubMeta.rooms.find((r) => r.id === s.roomId) : s.room ? roomByName(s.room) : undefined) : undefined);
 
   function open(url: string) {
     try {
@@ -43,8 +46,23 @@
     <dl class="facts">
       <dt><Icon name="calendar-event" label={t({ de: "Zeit", en: "Time" })} /></dt>
       <dd>{longDate(s.startMs, tz)}, {time(s.startMs, tz)}–{time(s.endMs, tz)} ({s.durationMin} min)</dd>
-      <dt><Icon name="geo-alt" label={t({ de: "Raum", en: "Room" })} /></dt>
-      <dd>{s.room}</dd>
+      <dt><Icon name="geo-alt" label={t({ de: "Ort", en: "Location" })} /></dt>
+      <dd>
+        {#if room}
+          <a href={href("rooms", room.id)}>{room.name}</a>
+        {:else}
+          {s.room || s.location || t({ de: "ohne Raum", en: "no room" })}
+        {/if}
+        {#if s.location && s.room}<span class="muted"> · {s.location}</span>{/if}
+      </dd>
+      {#if room}
+        <dt><Icon name={ROOM_RECORDING_ICON[room.recording_state] ?? "question-circle"} label={t({ de: "Aufzeichnung", en: "Recording" })} /></dt>
+        <dd>{t(ROOM_RECORDING[room.recording_state] ?? ROOM_RECORDING.unknown)}</dd>
+      {/if}
+      {#if s.kind}
+        <dt><Icon name="people" label={t({ de: "Art", en: "Kind" })} /></dt>
+        <dd>{t(EVENT_KIND[s.kind] ?? s.kind)}</dd>
+      {/if}
       {#if s.persons.length}
         <dt><Icon name="person" label={t({ de: "Personen", en: "Speakers" })} /></dt>
         <dd>{s.persons.join(", ")}</dd>

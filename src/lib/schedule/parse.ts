@@ -46,6 +46,7 @@ function parseEvent(e: Json, day: number, fallbackRoom: string): Session | null 
     persons,
     url: /^https?:\/\//.test(str(e.url)) ? str(e.url) : "",
     links,
+    source: "schedule",
   };
 }
 

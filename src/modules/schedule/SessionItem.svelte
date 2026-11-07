@@ -4,6 +4,7 @@
   import { href } from "$lib/core/router.svelte";
   import FavoriteButton from "./FavoriteButton.svelte";
   import { favoritesEnabled } from "$lib/schedule/sync.svelte";
+  import { EVENT_KIND_SHORT } from "$lib/hub/labels";
   import { time } from "./format";
 
   let { s, tz, now }: { s: Session; tz: string; now: number } = $props();
@@ -16,11 +17,15 @@
     <span class="title">{s.title}</span>
     {#if s.subtitle}<span class="subtitle small">{s.subtitle}</span>{/if}
     <span class="meta small muted">
-      {time(s.startMs, tz)}–{time(s.endMs, tz)} · {s.room}{s.language ? ` · ${s.language.toUpperCase()}` : ""}
+      {time(s.startMs, tz)}–{time(s.endMs, tz)} · {s.room || s.location || t({ de: "ohne Raum", en: "no room" })}{s.language
+        ? ` · ${s.language.toUpperCase()}`
+        : ""}
       {#if running}<strong class="live">· {t({ de: "läuft", en: "now" })}</strong>{/if}
     </span>
     {#if s.persons.length}<span class="persons small">{s.persons.join(", ")}</span>{/if}
-    {#if s.track}<span class="track small muted">{s.track}</span>{/if}
+    {#if s.track || (s.kind && s.kind !== "official")}
+      <span class="track small muted">{[s.track, s.kind && s.kind !== "official" ? t(EVENT_KIND_SHORT[s.kind] ?? s.kind) : ""].filter(Boolean).join(" · ")}</span>
+    {/if}
   </a>
   {#if favoritesEnabled()}<FavoriteButton guid={s.guid} title={s.title} />{/if}
 </li>

@@ -4,4 +4,9 @@ export const view = $state({
   room: "",
   query: "",
   onlyFavorites: false,
+  /** "" = alle, sonst official | assembly | sos | lightning */
+  kind: "",
 });
+
+/** Wert für "ohne Raum" im Raum-Filter */
+export const NO_ROOM = "__none__";

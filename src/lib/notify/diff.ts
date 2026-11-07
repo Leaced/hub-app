@@ -21,7 +21,8 @@ export interface FavoriteChange {
 export function favoriteFingerprints(schedule: Schedule, favIds: string[]): Record<string, string> {
   const fav = new Set(favIds);
   const out: Record<string, string> = {};
-  for (const s of schedule.sessions) if (fav.has(s.guid)) out[s.guid] = fingerprint(s);
+  // Nur Einträge aus schedule.json: Der Android-Hintergrunddienst kennt nur diese Quelle.
+  for (const s of schedule.sessions) if (fav.has(s.guid) && s.source !== "hub") out[s.guid] = fingerprint(s);
   return out;
 }
 

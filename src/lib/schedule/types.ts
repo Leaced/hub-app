@@ -21,6 +21,14 @@ export interface Session {
   persons: string[];
   url: string;
   links: { url: string; title: string }[];
+  /** Herkunft: schedule.json oder nur aus der Events-API des Hubs */
+  source?: "schedule" | "hub";
+  /** Art laut Hub: official, assembly, sos, lightning (leer = unbekannt) */
+  kind?: string;
+  /** Freitext-Ort (Events ohne Raum) */
+  location?: string;
+  /** Raum-ID im Hub */
+  roomId?: string;
 }
 
 export interface ScheduleDay {

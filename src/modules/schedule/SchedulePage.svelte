@@ -14,9 +14,36 @@
   import { dateTime, dayLabel, time } from "./format";
   import SessionDetail from "./SessionDetail.svelte";
   import SessionItem from "./SessionItem.svelte";
-  import { view } from "./view.svelte";
+  import { NO_ROOM, view } from "./view.svelte";
+  import { EVENT_KIND_SHORT } from "$lib/hub/labels";
 
   let { params }: { params: string[] } = $props();
+
+  // Einstiege aus dem Menü (wie im Hub): #/schedule/now, /sos, /my
+  let pendingNow = $state(false);
+  $effect(() => {
+    const p = params[0];
+    if (p === "sos") {
+      view.kind = "sos";
+      view.onlyFavorites = false;
+    } else if (p === "my") {
+      view.onlyFavorites = true;
+      view.kind = "";
+    } else if (p === "now") {
+      view.kind = "";
+      view.onlyFavorites = false;
+      pendingNow = true;
+    } else if (!p) {
+      view.kind = "";
+      view.onlyFavorites = false;
+    }
+  });
+  $effect(() => {
+    if (pendingNow && sched) {
+      pendingNow = false;
+      jumpToNow();
+    }
+  });
 
   const eventId = $derived(getEvent(settings.eventId).id);
   $effect(() => {
@@ -41,7 +68,8 @@
 
   function matches(s: Session): boolean {
     if (s.day !== view.day) return false;
-    if (view.room && s.room !== view.room) return false;
+    if (view.room === NO_ROOM ? !!s.room : view.room && s.room !== view.room) return false;
+    if (view.kind && s.kind !== view.kind) return false;
     if (view.onlyFavorites && favoritesEnabled() && !favorites.ids.includes(s.guid)) return false;
     const q = view.query.trim().toLowerCase();
     if (!q) return true;
@@ -143,6 +171,7 @@
             <select bind:value={view.room}>
               <option value="">{t({ de: "Alle Räume", en: "All rooms" })}</option>
               {#each sched.rooms as r}<option value={r}>{r}</option>{/each}
+              <option value={NO_ROOM}>{t({ de: "Ohne Raum", en: "No room" })}</option>
             </select>
           </label>
           {#if favoritesEnabled()}
@@ -154,6 +183,13 @@
             <button class="chip" onclick={jumpToNow}><Icon name="clock" /> {t({ de: "Jetzt", en: "Now" })}</button>
           {/if}
         </div>
+      </div>
+
+      <div class="kinds" role="group" aria-label={t({ de: "Art", en: "Kind" })}>
+        <button class="chip" aria-pressed={view.kind === ""} onclick={() => (view.kind = "")}>{t({ de: "Alle", en: "All" })}</button>
+        {#each Object.entries(EVENT_KIND_SHORT) as [k, label]}
+          <button class="chip" aria-pressed={view.kind === k} onclick={() => (view.kind = view.kind === k ? "" : k)}>{t(label)}</button>
+        {/each}
       </div>
 
       <p class="small muted">{count} {t({ de: "Einträge", en: "entries" })}</p>
@@ -201,6 +237,12 @@
     display: flex;
     justify-content: center;
     padding: var(--space-5) 0;
+  }
+  .kinds {
+    display: flex;
+    gap: var(--space-2);
+    overflow-x: auto;
+    padding-bottom: var(--space-1);
   }
   .days {
     display: flex;

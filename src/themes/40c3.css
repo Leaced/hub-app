@@ -7,8 +7,7 @@
  * Farben (Styleguide-Variablen):
  *   --color-dark #001300, --color-neutral #ebedf0, --color-primary #75b44b,
  *   additional-01..07: #15ada3 #9fa4e8 #c892d6 #ee5da2 #ea6f82 #f88a30 #ffbc40
- * Schriften: Überschriften Jersey 10 (OFL-1.1), Text Hack (MIT/Bitstream Vera),
- *   Zwischenüberschriften Hack Bold unterstrichen. Lizenzen: fonts/40c3/.
+ * Schriften: Jersey 10 (OFL-1.1), Hack (MIT/Bitstream Vera). Lizenzen: fonts/40c3/.
  * Motive: einfache Formen und Linien, manchmal in einer Box → eckige Karten.
  */
 @font-face {
@@ -33,66 +32,66 @@
   font-display: swap;
 }
 
+/*
+ * Umsetzung wie die Hub-Themes (39c3.scss, easterhegg): Das Design steckt in wenigen
+ * Variablen – Hintergrund, Text, EINE Akzentfarbe – und die Display-Schrift nur in
+ * Seitenköpfen. Fließtext bleibt in einer gut lesbaren serifenlosen Schrift, Hack (laut
+ * Styleguide für Text) nutzen wir für Zwischenüberschriften und kurze Metadaten.
+ * Keine Unterstreichungen, keine Zusatzfarben in der Fläche.
+ */
 [data-theme="40c3"],
 [data-theme="40c3-light"] {
-  --font-body: "Hack", ui-monospace, monospace;
   --font-heading: "Jersey 10", "Hack", monospace;
+  --font-mono: "Hack", ui-monospace, monospace;
   --fw-heading: 400;
-  --fs-base: 0.95rem;
   --fs-h1: 2.4rem;
-  --fs-h2: 1.1rem;
   --radius: 0;
   --radius-lg: 0;
-  --c-success: #75b44b;
-  --c-warning: #ffbc40;
-  --c-danger: #ee5da2;
 }
 
-/* Zwischenüberschriften: Hack Bold, unterstrichen */
 [data-theme="40c3"] h2,
 [data-theme="40c3-light"] h2 {
-  font-family: var(--font-body);
+  font-family: var(--font-mono);
   font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-[data-theme="40c3"] h1,
-[data-theme="40c3-light"] h1 {
-  letter-spacing: 0.02em;
+  font-size: 1.05rem;
 }
 
 [data-theme="40c3"] {
   --c-bg: #001300;
-  --c-surface: #072007;
-  --c-surface-2: #0e2d0e;
+  --c-surface: #061b06;
+  --c-surface-2: #0c240c;
   --c-text: #ebedf0;
   --c-text-strong: #ffffff;
-  --c-text-muted: #a9b3a9;
-  --c-border: #2c4a2c;
+  --c-text-muted: #a3aca3;
+  --c-border: #1e351e;
   --c-primary: #75b44b;
   --c-on-primary: #001300;
-  --c-secondary: #15ada3;
+  /* Links/Icons ebenfalls im Primärgrün – eine Akzentfarbe */
+  --c-secondary: #75b44b;
   --c-on-secondary: #001300;
-  --c-focus: #ffbc40;
+  --c-success: #75b44b;
+  --c-warning: #ffbc40;
+  --c-danger: #ea6f82;
+  --c-focus: #ebedf0;
   color-scheme: dark;
 }
 
 [data-theme="40c3-light"] {
   --c-bg: #ebedf0;
-  --c-surface: #ffffff;
+  --c-surface: #f6f7f8;
   --c-surface-2: #dfe3e8;
   --c-text: #001300;
   --c-text-strong: #001300;
-  --c-text-muted: #3f4a3f;
-  --c-border: #b9c2b9;
+  --c-text-muted: #4a554a;
+  --c-border: #c4cbc4;
   --c-primary: #75b44b;
   --c-on-primary: #001300;
-  --c-secondary: #2f6a1a; /* abgedunkeltes Grün für ausreichenden Kontrast auf Hell */
+  --c-secondary: #2f6a1a; /* abgedunkeltes Grün für Text-Kontrast auf Hell */
   --c-on-secondary: #ffffff;
   --c-success: #2f6a1a;
   --c-warning: #8a5a00;
-  --c-danger: #b0245f;
+  --c-danger: #a3244f;
   --c-focus: #001300;
-  --shadow: 0 2px 8px rgba(0, 19, 0, 0.15);
+  --shadow: 0 2px 8px rgba(0, 19, 0, 0.12);
   color-scheme: light;
 }

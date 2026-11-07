@@ -2,7 +2,7 @@
   import { onDestroy } from "svelte";
   import { getEvent } from "$lib/config/events";
   import { t } from "$lib/core/i18n";
-  import { settings } from "$lib/core/settings.svelte";
+  import { currentToken, settings } from "$lib/core/settings.svelte";
   import { favorites, loadFavorites, loadSchedule, scheduleState } from "$lib/schedule/sync.svelte";
   import type { Session } from "$lib/schedule/types";
   import Button from "$lib/ui/Button.svelte";
@@ -30,7 +30,6 @@
 
   const sched = $derived(scheduleState.eventId === eventId ? scheduleState.schedule : null);
   const tz = $derived(sched?.timeZone ?? "Europe/Berlin");
-  const trackColors = $derived(new Map((sched?.tracks ?? []).map((tr) => [tr.name, tr.color])));
 
   // Standard-Tag: heute, falls Congress läuft, sonst Tag 1
   $effect(() => {
@@ -97,7 +96,7 @@
       {t({ de: "Offline verfügbar · Stand", en: "Available offline · as of" })}
       {dateTime(scheduleState.fetchedAt)}
     {/if}
-    {#if settings.apiToken}
+    {#if currentToken()}
       <span>
         {#if favorites.syncing}
           · {t({ de: "Favoriten werden abgeglichen …", en: "Syncing favourites …" })}
@@ -159,7 +158,7 @@
           <h2 class="time" id="t-{g.ms}" tabindex="-1">{g.label}</h2>
           <ul class="list">
             {#each g.items as s (s.guid)}
-              <SessionItem {s} {tz} {now} trackColor={trackColors.get(s.track)} />
+              <SessionItem {s} {tz} {now} />
             {/each}
           </ul>
         </section>
@@ -248,9 +247,8 @@
     margin: var(--space-3) 0 var(--space-2);
     padding: var(--space-1) 0;
     background: var(--c-bg);
-    font-family: var(--font-heading);
-    font-size: 1.3rem;
-    text-decoration: none;
+    font-family: var(--font-mono);
+    font-size: 1rem;
   }
   @media (min-width: 900px) {
     .time {

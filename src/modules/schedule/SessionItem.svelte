@@ -5,12 +5,12 @@
   import FavoriteButton from "./FavoriteButton.svelte";
   import { time } from "./format";
 
-  let { s, tz, now, trackColor }: { s: Session; tz: string; now: number; trackColor?: string } = $props();
+  let { s, tz, now }: { s: Session; tz: string; now: number } = $props();
   const running = $derived(now >= s.startMs && now < s.endMs);
   const past = $derived(now >= s.endMs);
 </script>
 
-<li class="item" class:past style:--track={trackColor || "transparent"}>
+<li class="item" class:past class:running>
   <a class="body" href={href("schedule", "s", s.guid)}>
     <span class="title">{s.title}</span>
     {#if s.subtitle}<span class="subtitle small">{s.subtitle}</span>{/if}
@@ -19,6 +19,7 @@
       {#if running}<strong class="live">· {t({ de: "läuft", en: "now" })}</strong>{/if}
     </span>
     {#if s.persons.length}<span class="persons small">{s.persons.join(", ")}</span>{/if}
+    {#if s.track}<span class="track small muted">{s.track}</span>{/if}
   </a>
   <FavoriteButton guid={s.guid} title={s.title} />
 </li>
@@ -30,8 +31,10 @@
     gap: var(--space-1);
     background: var(--c-surface);
     border: 1px solid var(--c-border);
-    border-left: 4px solid var(--track);
     border-radius: var(--radius);
+  }
+  .item.running {
+    border-color: var(--c-primary);
   }
   .item.past {
     opacity: 0.6;
@@ -51,6 +54,10 @@
   .title {
     font-weight: 700;
     color: var(--c-text-strong);
+  }
+  .meta,
+  .track {
+    font-family: var(--font-mono);
   }
   .live {
     color: var(--c-primary);

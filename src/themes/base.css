@@ -149,8 +149,10 @@ textarea {
 .skip-link:focus {
   transform: none;
 }
-/* Programmatisch fokussierte Überschriften (Seitenwechsel) ohne Rahmen */
-[tabindex="-1"]:focus:not(:focus-visible) {
+/* Programmatisch fokussierte Überschriften (Seitenwechsel, Dialoge) – nicht bedienbar, daher ohne Rahmen */
+h1[tabindex="-1"]:focus,
+h2[tabindex="-1"]:focus,
+main[tabindex="-1"]:focus {
   outline: none;
 }
 .sr-only {

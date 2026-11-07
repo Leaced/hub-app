@@ -31,6 +31,7 @@ import login from "./login/module";
 import events from "./events/module";
 import crash from "./crash/module";
 import profile from "./profile/module";
+import streams from "./streams/module";
 
 /** Seiten, die auch ohne Token erreichbar sind (alles andere braucht eine Anmeldung). */
 export const PUBLIC_MODULES = ["login", "events", "crash"];
@@ -42,7 +43,7 @@ export const modules: AppModule[] = [
   schedule, // Fahrplan (20)
   routeModule({ id: "sos", title: { de: "Self-organized Sessions", en: "Self-organized Sessions" }, icon: "person-video3", section: "conference", order: 21, target: "schedule", params: ["sos"] }),
   linkModule({ id: "lightning", title: { de: "Lightning Talks", en: "Lightning Talks" }, icon: "lightning", section: "conference", order: 22, href: "https://c3lt.de/" }),
-  linkModule({ id: "streams", title: { de: "Streams", en: "Streams" }, icon: "camera-reels", section: "conference", order: 50, href: "https://streaming.media.ccc.de/{slug}/" }),
+  streams, // 50 – nativ (streaming.media.ccc.de + media.ccc.de)
   webModule({ id: "wiki", title: { de: "Wiki", en: "Wiki" }, icon: "book", section: "conference", order: 110, path: "wiki/start" }),
   webModule({ id: "wiki-history", title: { de: "Letzte Änderungen (Wiki)", en: "Recent changes (Wiki)" }, icon: "book", section: "conference", order: 111, path: "wiki/history/" }),
   webModule({ id: "exchanges", title: { de: "Tauschbörsen", en: "Exchanges" }, icon: "shop", section: "conference", order: 113, path: "exchanges/" }),

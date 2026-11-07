@@ -1,6 +1,6 @@
 <script lang="ts">
   import { t } from "$lib/core/i18n";
-  import { href } from "$lib/core/router.svelte";
+  import { href, navigate } from "$lib/core/router.svelte";
   import { favoritesEnabled, scheduleState } from "$lib/schedule/sync.svelte";
   import { openExternal, openHubPage } from "$lib/hub/web";
   import Button from "$lib/ui/Button.svelte";
@@ -11,12 +11,39 @@
   import { hubMeta, roomByName } from "$lib/hub/meta.svelte";
   import { EVENT_KIND, ROOM_RECORDING, ROOM_RECORDING_ICON } from "$lib/hub/labels";
   import { longDate, time } from "./format";
+  import { untrack } from "svelte";
+  import { loadLiveConference, loadRecording, roomForSchedule, type LiveRoom } from "$lib/media/media";
+  import { getEvent } from "$lib/config/events";
+  import { settings } from "$lib/core/settings.svelte";
 
   let { guid }: { guid: string } = $props();
 
   const s = $derived(scheduleState.schedule?.sessions.find((x) => x.guid === guid));
   const tz = $derived(scheduleState.schedule?.timeZone ?? "Europe/Berlin");
   const room = $derived(s ? (s.roomId ? hubMeta.rooms.find((r) => r.id === s.roomId) : s.room ? roomByName(s.room) : undefined) : undefined);
+
+  // Aufzeichnung (media.ccc.de, gleiche GUID) bzw. Livestream des Raums, solange es läuft
+  let hasRecording = $state(false);
+  let liveRoom = $state<LiveRoom | undefined>(undefined);
+  const present = $derived(!!s);
+  $effect(() => {
+    const id = guid;
+    if (!present) return;
+    untrack(() => {
+      hasRecording = false;
+      liveRoom = undefined;
+      const session = s;
+      if (!session) return;
+      const now = Date.now();
+      if (session.endMs < now) {
+        loadRecording(id).then((r) => guid === id && (hasRecording = !!r?.recordings.length));
+      } else if (session.startMs - 15 * 60_000 <= now) {
+        loadLiveConference(getEvent(settings.eventId).id)
+          .then((c) => guid === id && (liveRoom = roomForSchedule(c, session.room)))
+          .catch(() => {});
+      }
+    });
+  });
 
   function open(url: string) {
     try {
@@ -76,6 +103,17 @@
         <dd>{s.language.toUpperCase()}</dd>
       {/if}
     </dl>
+
+    {#if liveRoom || hasRecording}
+      <div class="row">
+        {#if liveRoom}
+          <Button icon="broadcast" onclick={() => navigate("streams", "live", liveRoom!.slug)}>{t({ de: "Live ansehen", en: "Watch live" })}</Button>
+        {/if}
+        {#if hasRecording}
+          <Button icon="play-circle" onclick={() => navigate("streams", "rec", guid)}>{t({ de: "Aufzeichnung ansehen", en: "Watch recording" })}</Button>
+        {/if}
+      </div>
+    {/if}
 
     {#if s.abstract}<p class="text abstract">{s.abstract}</p>{/if}
     {#if s.description && s.description !== s.abstract}<p class="text">{s.description}</p>{/if}

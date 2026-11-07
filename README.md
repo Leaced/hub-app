@@ -4,15 +4,19 @@ Inoffizielle App für den [Hub](https://events.ccc.de/congress/2026/hub) des Cha
 Nicht vom CCC. Läuft auf **Android** und **Linux** (Tauri 2, Svelte 5).
 
 - Aufbau, Menü und Bezeichnungen wie im Hub: Kategorien Konferenz / Besucher / Mein Congress, sechs Kacheln, Logo der Veranstaltung aus `/conference/`
-- **Willkommen** mit Logo, Daten und der Meta-Navigation des Hubs (`/metanav/`, mit Grafiken)
+- **Willkommen** mit Logo, Daten, dem Inhalt der Hub-Startseite (Wiki-Seite `hub/start`, bereinigt; Links öffnen
+  möglichst die passende App-Seite) und der Meta-Navigation des Hubs (`/metanav/`, mit Grafiken)
+- **Streams** nativ: Livestreams (streaming.media.ccc.de, HLS über die Webansicht bzw. hls.js, Audio-only,
+  Übersetzung) und Aufzeichnungen (media.ccc.de); im Fahrplan „Live ansehen“ / „Aufzeichnung ansehen“
 - **Assemblies** und **Projekte** nativ, mit Favoriten (Hub-Konto)
 - **Räume** nativ (`/rooms/`): Typ, Plätze, Aufzeichnung, Beschreibung, nächste Einträge
 - **Nachrichten** nativ (`/messages/`): Posteingang/-ausgang, lesen, antworten, löschen, neue DN mit Empfänger-Vorschlägen, Zähler für ungelesene
 - **Profile** (`/users/`) und **eigenes Profil** nativ (`/auth/me/`: Angaben, Badges, Favoriten; Bearbeiten im Hub)
 - **Badges**: eigene Sammlung, alle Badges, **QR-Scanner** zum Einlösen (ohne Google-Dienste, jsQR), Link einfügen (überall)
 - **Fahrplan** nativ und offline: schedule.json + Events-API (Self-organized Sessions, Events ohne Raum), Filter nach Tag/Raum/Art, Suche, Favoriten, „Jetzt“
-- **Anmeldung per API-Token**: Die App ist nur angemeldet nutzbar. Ohne Token zeigt das Menü nur „Anmelden“
-  (mit Anleitung); der Token wird vor dem Speichern beim Hub geprüft. Token gelten pro Veranstaltung
+- **Einrichtung in drei Schritten** (einfache Sprache): Konto vorhanden oder neu anlegen → „Mit Hub verbinden“
+  (der Hub öffnet die Token-Seite, die App füllt sie aus, nach „Erstellen“ übernimmt sie den Schlüssel selbst)
+  → bestätigen. Schlüssel von Hand einfügen geht weiterhin. Ohne Konto zeigt das Menü nur „Anmelden“
 - **Favoriten** gehören zum Hub-Konto (Hub ist führend, Änderungen offline per Warteschlange)
 - **Menü nur mit dem, was es gibt**: Wiki, Brett, Tauschbörsen (Hub-Funktionen) sowie Assemblies, Projekte,
   Räume, Badges, Fahrplan (Inhalte der API) werden je Veranstaltung geprüft; Fehlendes wird ausgeblendet
@@ -42,7 +46,9 @@ beides ist im Workflow bereits skizziert.
 
 ## API-Token
 
-Pro Veranstaltung ein Token aus dem jeweiligen Hub (Konto → API-Tokens) mit den Scopes
+Die Einrichtung legt den Token im Hub selbst an (Skript `src-tauri/src/hub_page.js` auf der Token-Seite:
+Formular ausfüllen, nach dem Erstellen den einmalig angezeigten Token an die App übergeben; die App zeigt
+vor dem Speichern, zu welchem Konto er gehört). Von Hand: pro Veranstaltung ein Token aus dem Hub mit den Scopes
 `profile`, `read_private`, `interact`, `read_favorites`, `write_favorites`, `messages`. Ohne Token gibt es nur die
 Anmeldeseite (Menüeintrag „Anmelden“), die das Schritt für Schritt erklärt. Abmelden: Einstellungen → Konto.
 
@@ -104,7 +110,7 @@ webModule({ id: "map", title: { de: "Karte", en: "Map" }, icon: "map", path: "ma
 Komponenten benutzen nur die Variablen, nie feste Farben – so wirkt jedes Design überall.
 
 **40C3:** umgesetzt nach dem [Styleguide](https://events.ccc.de/congress/2026/infos/styleguide/) und wie die Hub-Themes:
-schwarzer Hintergrund, zwei Akzentfarben (Primärgrün, Lavendel) im Wechsel wie Grün/Lila bei 39C3,
+schwarzer Hintergrund, zwei Akzentfarben (Primärgrün, Orange wie im Logo) im Wechsel wie Grün/Lila bei 39C3,
 Jersey 10 nur für Seitenköpfe, Hack für Zwischenüberschriften/Metadaten, Fließtext serifenlos.
 Das Logo kommt vom Hub (`/conference/` → `logo`)
 (Design: mcgraw, CC0). Schriften Jersey 10 (OFL) und Hack (MIT/Bitstream Vera) liegen mit Lizenz
@@ -153,6 +159,9 @@ Contents, Pull requests, Issues, Workflows: Read and write).
 - Hub-Seiten laufen in derselben Webansicht, haben aber **keinen** Zugriff auf App-Funktionen.
 - Nur `https://*.ccc.de` und `https://*.cccv.de` laden in der App, alles andere im System-Browser.
 - API-Anfragen nur an `https://*.ccc.de` und die Konfigurationsdatei im Repo (siehe `capabilities/default.json`).
+- Videos: `media-src https:` (Aufzeichnungen kommen von wechselnden Spiegelservern), hls.js lädt Streams von
+  `https://*.c3voc.de` (`connect-src`). Inhalte aus dem Hub-Wiki werden vor der Anzeige bereinigt (nur Text,
+  Links und Bilder; keine Skripte, Stile, Formulare).
 - Nachgeladene Konfiguration wird streng geprüft: nur `https://*.ccc.de`, Menüpfade nur innerhalb des Hubs.
 - Der API-Token liegt unverschlüsselt im App-Datenordner.
 

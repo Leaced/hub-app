@@ -32,3 +32,10 @@ export function href(module: string, ...params: string[]): string {
 export function navigate(module: string, ...params: string[]): void {
   location.hash = href(module, ...params);
 }
+
+/** Adresse ersetzen, ohne Verlaufseintrag (z. B. um einen Token aus der Adresse zu entfernen). */
+export function replaceRoute(module: string, ...params: string[]): void {
+  history.replaceState(history.state, "", href(module, ...params));
+  route.module = module;
+  route.params = params;
+}

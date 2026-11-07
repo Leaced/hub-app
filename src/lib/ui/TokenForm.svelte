@@ -6,19 +6,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { ApiError } from "$lib/api/client";
-  import { clearCache, getMe, type Me } from "$lib/api/hub";
+  import { getMe, type Me } from "$lib/api/hub";
+  import { NEEDED_SCOPES, storeToken } from "$lib/core/account";
   import { getEvent } from "$lib/config/events";
   import { t } from "$lib/core/i18n";
-  import { currentToken, setToken, settings } from "$lib/core/settings.svelte";
+  import { currentToken, settings } from "$lib/core/settings.svelte";
   import { hubLinks } from "$lib/hub/links";
   import { openHubPage } from "$lib/hub/web";
-  import { resetFavorites } from "$lib/schedule/sync.svelte";
-  import { applyNotificationSettings } from "$lib/notify/manager";
   import Button from "./Button.svelte";
 
   let { onsaved, compact = false }: { onsaved?: (ok: boolean) => void; compact?: boolean } = $props();
 
-  const NEEDED_SCOPES = ["profile", "read_private", "interact", "read_favorites", "write_favorites", "messages"];
 
   const event = $derived(getEvent(settings.eventId));
   const hasToken = $derived(!!currentToken());
@@ -42,12 +40,7 @@
     });
   });
 
-  async function store(token: string) {
-    await setToken(event.id, token);
-    clearCache();
-    void resetFavorites(event.id);
-    void applyNotificationSettings();
-  }
+  const store = storeToken;
 
   async function login(e?: SubmitEvent) {
     e?.preventDefault();

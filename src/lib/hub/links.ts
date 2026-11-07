@@ -22,6 +22,7 @@ export function hubLinks(ev: EventConfig, lang: "de" | "en") {
     changePassword: `${auth}/accounts/password/change/`,
     apiTokens: `${auth}/accounts/api_tokens/`,
     login: `${auth}/accounts/login/`,
+    signup: `${auth}/accounts/signup/`,
     assembly: (slug: string) => `${ui}/assembly/${encodeURIComponent(slug)}/`,
     project: (slug: string) => `${ui}/project/${encodeURIComponent(slug)}/`,
     user: (slug: string) => `${ui}/user/${encodeURIComponent(slug)}/`,

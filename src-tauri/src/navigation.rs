@@ -45,34 +45,14 @@ pub fn decide(url: &Url, app_origin: &Url) -> Decision {
     }
 }
 
-/// Wird in jede Seite eingefügt. Auf Hub-Seiten erscheint ein Knopf "Zurück zur App"
-/// und die System-Schriftgröße (Android) wird übernommen.
+/// Wird in jede Seite eingefügt (Quelltext: hub_page.js). Auf Hub-Seiten erscheint ein
+/// Knopf „App“ zurück zur App, die System-Schriftgröße (Android) wird übernommen und bei
+/// der Einrichtung wird der neu angelegte Token an die App übergeben.
 pub fn init_script(app_origin: &str) -> String {
-    format!(
-        r#"(function () {{
-  var APP = {origin};
-  // location.origin ist bei eigenen Schemes (tauri://) teils "null", daher selbst zusammensetzen.
-  if (location.protocol + "//" + location.host === APP || window.top !== window) return;
-  // Android: System-Schriftgröße auch auf Hub-Seiten anwenden (Bridge aus MainActivity.kt).
-  try {{
-    var fs = window.HubCompanionSystem && window.HubCompanionSystem.fontScale();
-    if (fs && Math.abs(fs - 1) > 0.01) document.documentElement.style.fontSize = Math.round(fs * 100) + "%";
-  }} catch (e) {{}}
-  function add() {{
-    if (document.getElementById("hub-companion-back")) return;
-    var a = document.createElement("a");
-    a.id = "hub-companion-back";
-    a.href = APP + "/";
-    a.textContent = "← App";
-    a.setAttribute("aria-label", "Zurück zur App");
-    a.style.cssText = "position:fixed;z-index:2147483647;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));" +
-      "padding:10px 16px;border-radius:999px;background:#111;color:#fff;font:600 15px system-ui,sans-serif;" +
-      "text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.5);border:1px solid #444";
-    document.body.appendChild(a);
-  }}
-  if (document.body) add(); else document.addEventListener("DOMContentLoaded", add);
-}})();"#,
-        origin = serde_json::to_string(app_origin.trim_end_matches('/')).unwrap()
+    const SCRIPT: &str = include_str!("hub_page.js");
+    SCRIPT.replace(
+        "__APP__",
+        &serde_json::to_string(app_origin.trim_end_matches('/')).unwrap(),
     )
 }
 
@@ -90,6 +70,13 @@ mod tests {
         assert_eq!(decide(&u("tauri://localhost/index.html#/badges"), &app), Decision::Allow);
         let app = u("http://tauri.localhost");
         assert_eq!(decide(&u("http://tauri.localhost/"), &app), Decision::Allow);
+    }
+
+    #[test]
+    fn init_script_has_origin() {
+        let s = init_script("http://tauri.localhost/");
+        assert!(s.contains(r#"var APP = "http://tauri.localhost";"#));
+        assert!(!s.contains("__APP__"));
     }
 
     #[test]

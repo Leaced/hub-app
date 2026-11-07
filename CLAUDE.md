@@ -19,3 +19,5 @@
 - Ohne API-Token ist nur `login`, `events`, `crash` erreichbar (`PUBLIC_MODULES` in `src/modules/index.ts`). Neue Menüeinträge, die eine Hub-Funktion oder Inhalte brauchen, in `MODULE_REQUIREMENTS` (`src/lib/hub/features.svelte.ts`) eintragen.
 - In `$effect` keine Ladefunktionen direkt aufrufen, die selbst Zustand lesen und schreiben – mit `untrack` kapseln (sonst `effect_update_depth_exceeded`). API-Felder in der Oberfläche nie ungeprüft als String behandeln (ältere Hub-Versionen liefern andere Formate).
 - Absturzberichte: `src/lib/crash/reports.svelte.ts` (Oberfläche), `src-tauri/src/crash.rs` (Rust), `CrashReporter.kt` (Android). Nichts automatisch versenden, Tokens entfernen.
+- Skript für Hub-Seiten in der Webansicht (Zurück-Knopf, Schriftgröße, Token-Übernahme bei der Einrichtung): `src-tauri/src/hub_page.js`, eingebunden über `navigation.rs`. Läuft beim Seitenstart – DOM erst in `start()` anfassen. Alles Sichtbare über die Bootstrap-Variablen des Hubs (`--bs-*`) gestalten.
+- HTML aus dem Hub (Wiki) nur über `sanitize()` in `src/lib/hub/wiki.ts` anzeigen; Links über `linkTarget()` in App-Routen umschreiben.

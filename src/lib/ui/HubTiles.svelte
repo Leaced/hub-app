@@ -8,10 +8,8 @@
   import { AUTO_EVENT, getEvent, getEvents } from "$lib/config/events";
   import { t, type Text } from "$lib/core/i18n";
   import { navigate } from "$lib/core/router.svelte";
-  import { loggedIn, setToken, settings, updateSettings } from "$lib/core/settings.svelte";
-  import { clearCache } from "$lib/api/hub";
-  import { resetFavorites } from "$lib/schedule/sync.svelte";
-  import { applyNotificationSettings } from "$lib/notify/manager";
+  import { loggedIn, settings, updateSettings } from "$lib/core/settings.svelte";
+  import { logout as removeToken } from "$lib/core/account";
   import { hubLinks } from "$lib/hub/links";
   import { openHubPage } from "$lib/hub/web";
   import { THEMES } from "$themes/index";
@@ -46,10 +44,7 @@
   /** Abmelden = Token dieser Veranstaltung entfernen (danach nur noch die Anmeldung) */
   async function logout() {
     onaction?.();
-    await setToken(getEvent(settings.eventId).id, "");
-    clearCache();
-    void resetFavorites(getEvent(settings.eventId).id);
-    void applyNotificationSettings();
+    await removeToken();
     navigate("login");
   }
   function go(module: string) {

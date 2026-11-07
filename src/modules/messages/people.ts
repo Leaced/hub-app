@@ -4,7 +4,7 @@
  * Die Hub-API hat keine Personensuche (/users/ liefert nur einzelne Profile per Benutzername,
  * die Hub-Suche findet keine Personen). Deshalb Vorschläge nur aus bisherigen
  * Nachrichtenkontakten. Eingetippte Namen werden einzeln über /users/{name} geprüft –
- * erst nach einer Tipp-Pause, mit Zwischenspeicher, laufende Anfragen werden verworfen.
+ * erst nach einer Tipp-Pause, kurz zwischengespeichert, veraltete Antworten werden verworfen.
  */
 import { getUser, listMessages } from "$lib/api/hub";
 
@@ -56,20 +56,32 @@ export function matchPeople(people: Person[], query: string, limit = 8): Person[
 
 /** Pause nach dem letzten Tastendruck, bevor im Hub nachgeschlagen wird */
 export const LOOKUP_DELAY_MS = 1200;
-const lookups = new Map<string, Promise<Person | null>>();
+/**
+ * Zwischenspeicher nur im Arbeitsspeicher (weg beim Neustart der App):
+ * gefunden → 1 Stunde, nicht gefunden → 1 Minute (neue Registrierungen tauchen so schnell auf).
+ */
+const FOUND_MS = 60 * 60 * 1000;
+const MISSING_MS = 60 * 1000;
+const lookups = new Map<string, { at: number; result: Promise<Person | null> }>();
 
-/** Genau diesen Benutzernamen im Hub nachschlagen (null = gibt es nicht/nicht öffentlich). Zwischengespeichert. */
-export function lookupPerson(username: string): Promise<Person | null> {
+/** Genau diesen Benutzernamen im Hub nachschlagen (null = gibt es nicht/nicht öffentlich). */
+export function lookupPerson(username: string, now = Date.now()): Promise<Person | null> {
   const name = username.trim().replace(/^@/, "");
   if (!/^[\w.@+-]{3,150}$/.test(name)) return Promise.resolve(null);
   const key = name.toLowerCase();
-  let p = lookups.get(key);
-  if (!p) {
-    p = getUser(name).then(
+  const hit = lookups.get(key);
+  if (hit) {
+    const fresh = hit.result.then((p) => now - hit.at < (p ? FOUND_MS : MISSING_MS));
+    return fresh.then((ok) => (ok ? hit.result : refresh()));
+  }
+  return refresh();
+
+  function refresh(): Promise<Person | null> {
+    const result = getUser(name).then(
       (u) => ({ username: name, name: u.display_name || "", source: "lookup" as const }),
       () => null,
     );
-    lookups.set(key, p);
+    lookups.set(key, { at: Date.now(), result });
+    return result;
   }
-  return p;
 }

@@ -6,7 +6,9 @@ Nicht vom CCC. Läuft auf **Android** und **Linux** (Tauri 2, Svelte 5).
 - **Assemblies** durchsuchen, mit Ort, Beschreibung und Badges (Hub-API v2)
 - **Badges**: eigene Sammlung, alle Badges, **QR-Scanner** zum Einlösen (ohne Google-Dienste, jsQR), Link einfügen (überall)
 - **Fahrplan** nativ und offline: schedule.json des Hubs, Tage, Räume, Suche, Favoriten, „Jetzt“
-- **Favoriten** mit dem Hub-Konto abgeglichen (Token mit `read_favorites`/`write_favorites`), offline mit Warteschlange
+- **Favoriten**: ohne Token lokal, mit Token ist der Hub führend (Änderungen offline per Warteschlange)
+- **Einrichtung je Veranstaltung**: Dialog fragt nach dem API-Token (mit Anleitung, überspringbar); Token gelten pro Congress
+- **Sprache** folgt dem System (änderbar)
 - **Benachrichtigungen**: Erinnerung vor Favoriten, Meldung bei Änderungen an Favoriten und bei neuen Fahrplan-Versionen;
   Android prüft auch bei geschlossener App (WorkManager, ca. alle 30 Min.)
 - **Brett, Projekte, Wiki, Profil**: Hub-Seiten in der eingebauten Webansicht, Anmeldung bleibt erhalten
@@ -28,8 +30,9 @@ beides ist im Workflow bereits skizziert.
 
 ## API-Token
 
-Für „Meine Badges“ und das Einlösen direkt in der App: im Hub-Profil einen API-Token mit den Scopes
-`read_private` und `interact` anlegen und in der App unter *Einstellungen* eintragen.
+Pro Veranstaltung ein Token aus dem jeweiligen Hub (Konto → API-Tokens) mit den Scopes
+`read_private`, `interact`, `read_favorites`, `write_favorites`. Der Einrichtungsdialog erklärt das
+beim ersten Start und bei jedem Wechsel zu einer neuen Veranstaltung.
 Ohne Token öffnet der Scanner den Einlöse-Link im Hub (dort angemeldet sein).
 
 ## Aufbau
@@ -89,7 +92,9 @@ webModule({ id: "map", title: { de: "Karte", en: "Map" }, icon: "map", path: "ma
 
 Komponenten benutzen nur die Variablen, nie feste Farben – so wirkt jedes Design überall.
 
-**40C3:** umgesetzt nach dem [Styleguide](https://events.ccc.de/congress/2026/infos/styleguide/)
+**40C3:** umgesetzt nach dem [Styleguide](https://events.ccc.de/congress/2026/infos/styleguide/), aber zurückhaltend wie die
+Hub-Themes: Jersey 10 nur für Seitenköpfe, Hack für Zwischenüberschriften/Metadaten, Fließtext serifenlos,
+Grün als einzige Akzentfarbe
 (Design: mcgraw, CC0). Schriften Jersey 10 (OFL) und Hack (MIT/Bitstream Vera) liegen mit Lizenz
 in `src/themes/fonts/40c3/`. Schriften nur mitliefern, wenn ihre Lizenz das erlaubt
 (Kario war z. B. nur für die 39C3 freigegeben).

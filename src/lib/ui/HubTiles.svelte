@@ -89,8 +89,9 @@
       label: { de: "Sprache", en: "Language" },
       icon: "translate",
       options: () => [
-        { label: "Deutsch", selected: settings.lang === "de", run: () => updateSettings({ lang: "de" }) },
-        { label: "English", selected: settings.lang === "en", run: () => updateSettings({ lang: "en" }) },
+        { label: t({ de: "Wie System", en: "System default" }), selected: settings.language === "auto", run: () => updateSettings({ language: "auto" }) },
+        { label: "Deutsch", selected: settings.language === "de", run: () => updateSettings({ language: "de" }) },
+        { label: "English", selected: settings.language === "en", run: () => updateSettings({ language: "en" }) },
       ],
     },
     {

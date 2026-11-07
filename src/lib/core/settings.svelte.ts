@@ -4,18 +4,23 @@
  * In der App über das Tauri-Store-Plugin (JSON-Datei im App-Datenordner),
  * im Browser (npm run dev) über localStorage.
  *
- * Hinweis: Der API-Token liegt unverschlüsselt im App-Datenordner. Andere Apps
+ * Hinweis: API-Tokens liegen unverschlüsselt im App-Datenordner. Andere Apps
  * kommen unter Android dort nicht heran, unter Linux aber jeder Prozess deines Benutzers.
  */
-import { AUTO_EVENT } from "$lib/config/events";
+import { AUTO_EVENT, getEvent } from "$lib/config/events";
 import { isTauri } from "./platform";
+
+export type Lang = "de" | "en";
 
 export interface Settings {
   /** ID der Veranstaltung oder "auto" (= aktuelle laut Konfiguration). */
   eventId: string;
   /** Theme-ID oder "event" (= Standard-Design der Veranstaltung) oder "auto" (hell/dunkel nach System). */
   theme: string;
-  lang: "de" | "en";
+  /** Gewählte Sprache; "auto" = Systemsprache */
+  language: "auto" | Lang;
+  /** Tatsächlich benutzte Sprache (aus `language` abgeleitet, nicht selbst setzen). */
+  lang: Lang;
   /** Schriftgröße relativ zur Standardgröße (1 = 100 %). */
   fontScale: number;
   /** Erinnerung so viele Minuten vor favorisierten Einträgen, 0 = aus. */
@@ -24,30 +29,62 @@ export interface Settings {
   notifyFavoriteChanges: boolean;
   /** Benachrichtigen, wenn eine neue Fahrplan-Version erscheint. */
   notifyScheduleChanges: boolean;
-  apiToken: string;
+  /** API-Token je Veranstaltung (jeder Congress hat seinen eigenen Hub). */
+  apiTokens: Record<string, string>;
+  /** Veranstaltungen, für die der Einrichtungsdialog schon gezeigt wurde. */
+  setupSeen: string[];
 }
 
 const DEFAULTS: Settings = {
   eventId: AUTO_EVENT,
   theme: "event",
-  lang: navigator.language?.startsWith("de") ? "de" : "en",
+  language: "auto",
+  lang: "en",
   fontScale: 1,
   reminderMinutes: 10,
   notifyFavoriteChanges: true,
   notifyScheduleChanges: true,
-  apiToken: "",
+  apiTokens: {},
+  setupSeen: [],
 };
 
-const STORE_FILE = "settings.json";
-const LS_KEY = "hub-companion-settings";
+// v2: Format ohne Migration geändert (Token je Veranstaltung, Sprache "auto").
+const STORE_FILE = "settings-v2.json";
+const LS_KEY = "hub-companion-settings-v2";
 
 export const settings = $state<Settings>({ ...DEFAULTS });
+
+let systemLang: Lang = "en";
+
+/** Systemsprache: Tauri-OS-Plugin (zuverlässig auf Android/Linux), sonst Browser. */
+async function detectSystemLang(): Promise<Lang> {
+  let locales: string[] = [...(navigator.languages ?? []), navigator.language].filter(Boolean);
+  if (isTauri()) {
+    try {
+      const os = await import("@tauri-apps/plugin-os");
+      const loc = await os.locale();
+      if (loc) locales = [loc, ...locales];
+    } catch {
+      /* Browser-Werte nehmen */
+    }
+  }
+  for (const l of locales) {
+    const code = l.toLowerCase().slice(0, 2);
+    if (code === "de" || code === "en") return code;
+  }
+  return "en";
+}
+
+function resolveLang(): void {
+  settings.lang = settings.language === "auto" ? systemLang : settings.language;
+}
 
 type StoreLike = { get<T>(k: string): Promise<T | undefined>; set(k: string, v: unknown): Promise<void>; save(): Promise<void> };
 let store: StoreLike | null = null;
 
 export async function loadSettings(): Promise<void> {
   let loaded: Partial<Settings> = {};
+  systemLang = await detectSystemLang();
   if (isTauri()) {
     const { load } = await import("@tauri-apps/plugin-store");
     store = (await load(STORE_FILE, { defaults: {}, autoSave: false })) as unknown as StoreLike;
@@ -60,6 +97,7 @@ export async function loadSettings(): Promise<void> {
     }
   }
   Object.assign(settings, DEFAULTS, loaded);
+  resolveLang();
 }
 
 export async function saveSettings(): Promise<void> {
@@ -72,7 +110,24 @@ export async function saveSettings(): Promise<void> {
   }
 }
 
-export async function updateSettings(patch: Partial<Settings>): Promise<void> {
+export async function updateSettings(patch: Partial<Omit<Settings, "lang">>): Promise<void> {
   Object.assign(settings, patch);
+  resolveLang();
   await saveSettings();
+}
+
+/** API-Token der aktuell gewählten Veranstaltung (leer = keiner). */
+export function currentToken(): string {
+  return settings.apiTokens[getEvent(settings.eventId).id] ?? "";
+}
+
+export async function setToken(eventId: string, token: string): Promise<void> {
+  const next = { ...settings.apiTokens };
+  if (token.trim()) next[eventId] = token.trim();
+  else delete next[eventId];
+  await updateSettings({ apiTokens: next });
+}
+
+export async function markSetupSeen(eventId: string): Promise<void> {
+  if (!settings.setupSeen.includes(eventId)) await updateSettings({ setupSeen: [...settings.setupSeen, eventId] });
 }

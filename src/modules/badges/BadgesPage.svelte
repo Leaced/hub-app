@@ -5,7 +5,7 @@
   import { allowedHubHosts, getEvent } from "$lib/config/events";
   import { t } from "$lib/core/i18n";
   import { href } from "$lib/core/router.svelte";
-  import { settings } from "$lib/core/settings.svelte";
+  import { currentToken, settings } from "$lib/core/settings.svelte";
   import { extractRedeemToken } from "$lib/hub/redeem";
   import { openHubPage } from "$lib/hub/web";
   import Async from "$lib/ui/Async.svelte";
@@ -28,7 +28,7 @@
   let canScan = $state(false);
   scannerAvailable().then((v) => (canScan = v));
 
-  const hasToken = $derived(!!settings.apiToken);
+  const hasToken = $derived(!!currentToken());
 
   function filter(list: Badge[]): Badge[] {
     const q = query.trim().toLowerCase();

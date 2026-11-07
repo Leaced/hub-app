@@ -3,7 +3,7 @@
  * Neue Endpunkte einfach hier ergänzen.
  */
 import { getEvent } from "$lib/config/events";
-import { settings } from "$lib/core/settings.svelte";
+import { currentToken, settings } from "$lib/core/settings.svelte";
 import { apiV2 } from "./client";
 import type { Assembly, Badge, DataWrapper, Paginated, Project } from "./types";
 
@@ -38,7 +38,7 @@ function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
  * (höchstens 4 gleichzeitig).
  */
 export function fetchAll<T>(path: string, query: Query = {}, maxPages = 40, useCache = true): Promise<T[]> {
-  const key = `${getEvent(settings.eventId).id}|${settings.apiToken ? "auth" : "anon"}|${path}|${JSON.stringify(query)}`;
+  const key = `${getEvent(settings.eventId).id}|${currentToken() ? "auth" : "anon"}|${path}|${JSON.stringify(query)}`;
   const load = async () => {
     const pageSize = 100;
     const get = (page: number) => apiV2<Paginated<T>>(path, { query: { pageSize, ...query, page } });

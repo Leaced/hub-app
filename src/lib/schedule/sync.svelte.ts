@@ -123,15 +123,14 @@ export async function loadSchedule(eventId: string, force = false): Promise<void
 }
 
 // --- Favoriten ------------------------------------------------------------------
-// Lokal in IndexedDB, mit API-Token zusätzlich mit dem Hub abgeglichen:
-//  - Beim ersten Abgleich werden lokale und Hub-Favoriten zusammengeführt.
-//  - Danach ist der Hub führend; lokale Änderungen landen in einer Warteschlange und
-//    werden nachgereicht, sobald der Hub erreichbar ist (auch offline nutzbar).
+// Ohne API-Token: nur lokal (IndexedDB).
+// Mit API-Token: Der Hub ist führend. Änderungen in der App gehen sofort an den Hub;
+// offline landen sie in einer Warteschlange und werden nachgereicht.
+// Es wird nichts zusammengeführt – der Hub-Stand ersetzt den lokalen.
 
 interface FavStored {
   ids: string[];
   pending: { guid: string; on: boolean }[];
-  synced: boolean;
 }
 
 export const favorites = $state<{
@@ -155,11 +154,10 @@ function emitFavorites() {
 
 async function readFav(eventId: string): Promise<FavStored> {
   try {
-    const raw = await idbGet<FavStored | string[]>("favorites", eventId);
-    if (Array.isArray(raw)) return { ids: raw, pending: [], synced: false };
-    return raw ?? { ids: [], pending: [], synced: false };
+    const raw = await idbGet<FavStored>("favorites", eventId);
+    return raw && Array.isArray(raw.ids) && Array.isArray(raw.pending) ? raw : { ids: [], pending: [] };
   } catch {
-    return { ids: [], pending: [], synced: false };
+    return { ids: [], pending: [] };
   }
 }
 async function writeFav(eventId: string, v: FavStored): Promise<void> {
@@ -179,7 +177,8 @@ export async function toggleFavorite(guid: string): Promise<void> {
   const stored = await readFav(eventId);
   const on = !stored.ids.includes(guid);
   stored.ids = on ? [...stored.ids, guid] : stored.ids.filter((x) => x !== guid);
-  stored.pending = [...stored.pending.filter((p) => p.guid !== guid), { guid, on }];
+  const { currentToken } = await import("$lib/core/settings.svelte");
+  if (currentToken()) stored.pending = [...stored.pending.filter((p) => p.guid !== guid), { guid, on }];
   await writeFav(eventId, stored);
   if (favorites.eventId === eventId) favorites.ids = stored.ids;
   emitFavorites();
@@ -195,8 +194,8 @@ export function syncFavorites(): Promise<void> {
 }
 
 async function doSync(): Promise<void> {
-  const { settings } = await import("$lib/core/settings.svelte");
-  if (!settings.apiToken || !favorites.eventId) return;
+  const { currentToken } = await import("$lib/core/settings.svelte");
+  if (!currentToken() || !favorites.eventId) return;
   const { listFavoriteEventIds, setHubFavorite } = await import("$lib/api/hub");
   const { ApiError } = await import("$lib/api/client");
   const eventId = favorites.eventId;
@@ -218,22 +217,8 @@ async function doSync(): Promise<void> {
       await writeFav(eventId, stored);
     }
 
-    // 2. Stand aus dem Hub holen
-    let remote = await listFavoriteEventIds();
-
-    // 3. Erster Abgleich: lokale Favoriten, die im Hub fehlen, hochladen
-    if (!stored.synced) {
-      for (const guid of stored.ids.filter((x) => !remote.includes(x))) {
-        try {
-          await setHubFavorite(guid, true);
-          remote = [...remote, guid];
-        } catch (e) {
-          if (!(e instanceof ApiError && (e.status === 404 || e.status === 422))) throw e;
-          remote = [...remote, guid]; // lokal behalten, auch wenn der Hub das Event nicht kennt
-        }
-      }
-      stored.synced = true;
-    }
+    // 2. Stand aus dem Hub übernehmen
+    const remote = await listFavoriteEventIds();
 
     stored.ids = [...new Set(remote)];
     await writeFav(eventId, stored);

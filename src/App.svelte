@@ -7,6 +7,7 @@
   import { settings } from "$lib/core/settings.svelte";
   import { t } from "$lib/core/i18n";
   import Nav from "$lib/ui/Nav.svelte";
+  import SetupDialog from "$lib/ui/SetupDialog.svelte";
   import { tick } from "svelte";
   import { applyTheme, resolveTheme } from "$themes/index";
 
@@ -62,6 +63,8 @@
 <Nav {modules} />
 
 <p class="sr-only" aria-live="polite">{announcement}</p>
+
+<SetupDialog />
 
 <main class="content" id="main" tabindex="-1">
   {#if active && active.kind === "native"}

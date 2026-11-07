@@ -1,13 +1,11 @@
 <script lang="ts">
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   let { params: _params }: { params: string[] } = $props();
-  import { clearCache, getMe, type Me } from "$lib/api/hub";
   import { AUTO_EVENT, getEvent, getEvents } from "$lib/config/events";
   import { refreshRemoteConfig, remote } from "$lib/config/remote.svelte";
   import { t } from "$lib/core/i18n";
   import { settings, updateSettings } from "$lib/core/settings.svelte";
-  import { openHubPage } from "$lib/hub/web";
-  import { hubLinks } from "$lib/hub/links";
+  import TokenForm from "$lib/ui/TokenForm.svelte";
   import Button from "$lib/ui/Button.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
   import { THEMES } from "$themes/index";
@@ -19,27 +17,7 @@
     await applyNotificationSettings();
   }
 
-  const NEEDED_SCOPES = ["read_private", "interact", "read_favorites", "write_favorites"];
   const FONT_SCALES = [0.875, 1, 1.125, 1.25, 1.5, 1.75, 2];
-
-  let tokenInput = $state(settings.apiToken);
-  let check = $state<{ ok: true; me: Me } | { ok: false; error: string } | null>(null);
-  let checking = $state(false);
-
-  async function saveToken() {
-    await updateSettings({ apiToken: tokenInput.trim() });
-    clearCache();
-    check = null;
-    if (!settings.apiToken) return;
-    checking = true;
-    try {
-      check = { ok: true, me: await getMe() };
-    } catch (e) {
-      check = { ok: false, error: e instanceof Error ? e.message : String(e) };
-    } finally {
-      checking = false;
-    }
-  }
 
   let refreshing = $state(false);
   let refreshMsg = $state("");
@@ -52,11 +30,6 @@
     refreshing = false;
   }
 
-  const missingScopes = $derived.by(() => {
-    if (!check || !check.ok) return [];
-    const scopes = check.me.token?.scopes;
-    return scopes ? NEEDED_SCOPES.filter((s) => !scopes.includes(s)) : [];
-  });
 </script>
 
 <PageHeader title={t({ de: "Einstellungen", en: "Settings" })} />
@@ -94,7 +67,8 @@
 
   <label class="field">
     <span>{t({ de: "Sprache", en: "Language" })}</span>
-    <select value={settings.lang} onchange={(e) => updateSettings({ lang: e.currentTarget.value as "de" | "en" })}>
+    <select value={settings.language} onchange={(e) => updateSettings({ language: e.currentTarget.value as "auto" | "de" | "en" })}>
+      <option value="auto">{t({ de: "Wie System", en: "System default" })}</option>
       <option value="de">Deutsch</option>
       <option value="en">English</option>
     </select>
@@ -126,45 +100,8 @@
   </section>
 
   <section class="stack card">
-    <h2>{t({ de: "Hub-API-Token", en: "Hub API token" })}</h2>
-    <p class="small muted">
-      {t({
-        de: "Für deine Badges, das Einlösen in der App und den Abgleich der Fahrplan-Favoriten. Lege im Hub einen Token mit den Scopes „read_private“, „interact“, „read_favorites“ und „write_favorites“ an.",
-        en: "For your badges, redeeming in the app and syncing schedule favourites. Create a token in the Hub with scopes “read_private”, “interact”, “read_favorites” and “write_favorites”.",
-      })}
-    </p>
-    <div>
-      <Button variant="ghost" icon="key" onclick={() => openHubPage(hubLinks(getEvent(settings.eventId), settings.lang).apiTokens)}>
-        {t({ de: "API-Tokens im Hub verwalten", en: "Manage API tokens in the Hub" })}
-      </Button>
-    </div>
-    <form
-      class="row"
-      onsubmit={(e) => {
-        e.preventDefault();
-        saveToken();
-      }}
-    >
-      <input class="grow input" type="password" bind:value={tokenInput} autocomplete="off" placeholder="Token" />
-      <Button type="submit" disabled={checking}>{t({ de: "Speichern & prüfen", en: "Save & check" })}</Button>
-    </form>
-    {#if check?.ok}
-      <p class="ok">
-        ✓ {t({ de: "Angemeldet als", en: "Signed in as" })}
-        <strong>{check.me.user.display_name || check.me.user.username || "?"}</strong>
-      </p>
-      {#if missingScopes.length}
-        <p class="warn">{t({ de: "Fehlende Scopes:", en: "Missing scopes:" })} {missingScopes.join(", ")}</p>
-      {/if}
-    {:else if check && !check.ok}
-      <p class="err">{check.error}</p>
-    {/if}
-    <p class="small muted">
-      {t({
-        de: "Der Token wird unverschlüsselt im App-Datenordner gespeichert.",
-        en: "The token is stored unencrypted in the app data folder.",
-      })}
-    </p>
+    <h2>{t({ de: "Hub-API-Token", en: "Hub API token" })} ({getEvent(settings.eventId).name})</h2>
+    <TokenForm />
   </section>
 
   <section class="stack card">
@@ -209,8 +146,7 @@
     flex: none;
     accent-color: var(--c-primary);
   }
-  select,
-  .input {
+  select {
     min-height: 44px;
     padding: 0 var(--space-3);
     background: var(--c-surface);
@@ -223,22 +159,7 @@
     border-radius: var(--radius-lg);
     padding: var(--space-3);
   }
-  .card .input {
-    background: var(--c-bg);
-  }
   h2 {
-    margin: 0;
-  }
-  .ok {
-    color: var(--c-success);
-    margin: 0;
-  }
-  .warn {
-    color: var(--c-warning);
-    margin: 0;
-  }
-  .err {
-    color: var(--c-danger);
     margin: 0;
   }
 </style>

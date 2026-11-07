@@ -5,7 +5,7 @@
  * CORS keine Rolle spielt. Erlaubte Domains stehen in src-tauri/capabilities/default.json.
  */
 import { getEvent } from "$lib/config/events";
-import { settings } from "$lib/core/settings.svelte";
+import { currentToken, settings } from "$lib/core/settings.svelte";
 import { isTauri } from "$lib/core/platform";
 import type { ApiErrorItem } from "./types";
 
@@ -56,8 +56,9 @@ export async function apiV2<T>(path: string, opts: RequestOptions = {}): Promise
     Accept: "application/json",
     "Accept-Language": settings.lang,
   };
-  if (opts.auth !== false && settings.apiToken) {
-    headers.Authorization = `Bearer ${settings.apiToken}`;
+  const token = currentToken();
+  if (opts.auth !== false && token) {
+    headers.Authorization = `Bearer ${token}`;
   }
   let body: string | undefined;
   if (opts.body !== undefined) {

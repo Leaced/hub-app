@@ -7,12 +7,19 @@
   import { t } from "$lib/core/i18n";
   import { settings, updateSettings } from "$lib/core/settings.svelte";
   import { openHubPage } from "$lib/hub/web";
+  import { hubLinks } from "$lib/hub/links";
   import Button from "$lib/ui/Button.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
   import { THEMES } from "$themes/index";
   import { systemFontScale } from "$lib/core/platform";
+  import { applyNotificationSettings } from "$lib/notify/manager";
 
-  const NEEDED_SCOPES = ["read_private", "interact"];
+  async function setNotify(patch: Partial<typeof settings>) {
+    await updateSettings(patch);
+    await applyNotificationSettings();
+  }
+
+  const NEEDED_SCOPES = ["read_private", "interact", "read_favorites", "write_favorites"];
   const FONT_SCALES = [0.875, 1, 1.125, 1.25, 1.5, 1.75, 2];
 
   let tokenInput = $state(settings.apiToken);
@@ -94,16 +101,41 @@
   </label>
 
   <section class="stack card">
+    <h2>{t({ de: "Benachrichtigungen", en: "Notifications" })}</h2>
+    <label class="field">
+      <span>{t({ de: "Erinnerung vor Favoriten", en: "Reminder before favourites" })}</span>
+      <select value={String(settings.reminderMinutes)} onchange={(e) => setNotify({ reminderMinutes: Number(e.currentTarget.value) })}>
+        <option value="0">{t({ de: "Aus", en: "Off" })}</option>
+        {#each [5, 10, 15, 30] as m}<option value={String(m)}>{m} {t({ de: "Minuten vorher", en: "minutes before" })}</option>{/each}
+      </select>
+    </label>
+    <label class="check">
+      <input type="checkbox" checked={settings.notifyFavoriteChanges} onchange={(e) => setNotify({ notifyFavoriteChanges: e.currentTarget.checked })} />
+      <span>{t({ de: "Wenn sich ein Favorit ändert (Zeit, Raum, Titel, entfällt)", en: "When a favourite changes (time, room, title, cancelled)" })}</span>
+    </label>
+    <label class="check">
+      <input type="checkbox" checked={settings.notifyScheduleChanges} onchange={(e) => setNotify({ notifyScheduleChanges: e.currentTarget.checked })} />
+      <span>{t({ de: "Wenn eine neue Fahrplan-Version erscheint", en: "When a new schedule version is published" })}</span>
+    </label>
+    <p class="small muted">
+      {t({
+        de: "Android prüft auch bei geschlossener App etwa alle 30 Minuten (mit Internet). Unter Linux nur, solange die App offen ist.",
+        en: "Android also checks about every 30 minutes while the app is closed (with internet). On Linux only while the app is open.",
+      })}
+    </p>
+  </section>
+
+  <section class="stack card">
     <h2>{t({ de: "Hub-API-Token", en: "Hub API token" })}</h2>
     <p class="small muted">
       {t({
-        de: "Für deine Badges und das Einlösen in der App. Lege im Hub-Profil einen Token mit den Scopes „read_private“ und „interact“ an.",
-        en: "For your badges and redeeming in the app. Create a token in your Hub profile with scopes “read_private” and “interact”.",
+        de: "Für deine Badges, das Einlösen in der App und den Abgleich der Fahrplan-Favoriten. Lege im Hub einen Token mit den Scopes „read_private“, „interact“, „read_favorites“ und „write_favorites“ an.",
+        en: "For your badges, redeeming in the app and syncing schedule favourites. Create a token in the Hub with scopes “read_private”, “interact”, “read_favorites” and “write_favorites”.",
       })}
     </p>
     <div>
-      <Button variant="ghost" icon="person-gear" onclick={() => openHubPage(`${getEvent(settings.eventId).hubBase}/${settings.lang}/me/`)}>
-        {t({ de: "Hub-Profil öffnen", en: "Open Hub profile" })}
+      <Button variant="ghost" icon="key" onclick={() => openHubPage(hubLinks(getEvent(settings.eventId), settings.lang).apiTokens)}>
+        {t({ de: "API-Tokens im Hub verwalten", en: "Manage API tokens in the Hub" })}
       </Button>
     </div>
     <form
@@ -163,6 +195,19 @@
   .field {
     display: grid;
     gap: var(--space-1);
+  }
+  .check {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    min-height: 44px;
+  }
+  .check input {
+    width: 1.4rem;
+    height: 1.4rem;
+    margin-top: 0.1rem;
+    flex: none;
+    accent-color: var(--c-primary);
   }
   select,
   .input {

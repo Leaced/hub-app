@@ -37,9 +37,9 @@ function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
  * Holt alle Seiten einer paginierten Liste: erst Seite 1, dann den Rest parallel
  * (höchstens 4 gleichzeitig).
  */
-export function fetchAll<T>(path: string, query: Query = {}, maxPages = 40): Promise<T[]> {
+export function fetchAll<T>(path: string, query: Query = {}, maxPages = 40, useCache = true): Promise<T[]> {
   const key = `${getEvent(settings.eventId).id}|${settings.apiToken ? "auth" : "anon"}|${path}|${JSON.stringify(query)}`;
-  return cached(key, async () => {
+  const load = async () => {
     const pageSize = 100;
     const get = (page: number) => apiV2<Paginated<T>>(path, { query: { pageSize, ...query, page } });
     const first = await get(1);
@@ -53,7 +53,8 @@ export function fetchAll<T>(path: string, query: Query = {}, maxPages = 40): Pro
     };
     await Promise.all(Array.from({ length: 4 }, worker));
     return [...first.data, ...rest.flat()];
-  });
+  };
+  return useCache ? cached(key, load) : load();
 }
 
 // --- Assemblies ---------------------------------------------------------------
@@ -82,6 +83,20 @@ export async function redeemBadge(token: string): Promise<boolean> {
     body: { token },
   });
   return res.data.awarded;
+}
+
+// --- Favoriten (Fahrplan-Events) ------------------------------------------------
+// Die Event-ID im Hub ist dieselbe wie die guid in schedule.json.
+// Scopes: read_favorites (lesen), write_favorites (ändern).
+
+/** IDs aller Events, die der Benutzer im Hub favorisiert hat. Ungecacht. */
+export async function listFavoriteEventIds(): Promise<string[]> {
+  const events = await fetchAll<{ id: string }>("/events/", { favorited: "true" }, 40, false);
+  return events.map((e) => e.id);
+}
+
+export async function setHubFavorite(eventId: string, on: boolean): Promise<void> {
+  await apiV2(`/events/${encodeURIComponent(eventId)}/favorite/`, { method: on ? "POST" : "DELETE" });
 }
 
 // --- Auth ---------------------------------------------------------------------

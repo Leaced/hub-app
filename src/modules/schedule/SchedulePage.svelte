@@ -97,6 +97,17 @@
       {t({ de: "Offline verfügbar · Stand", en: "Available offline · as of" })}
       {dateTime(scheduleState.fetchedAt)}
     {/if}
+    {#if settings.apiToken}
+      <span>
+        {#if favorites.syncing}
+          · {t({ de: "Favoriten werden abgeglichen …", en: "Syncing favourites …" })}
+        {:else if favorites.syncError}
+          · <span class="err">{t({ de: "Favoriten-Abgleich:", en: "Favourite sync:" })} {favorites.syncError}</span>
+        {:else if favorites.syncedAt}
+          · <Icon name="arrow-left-right" /> {t({ de: "Favoriten mit Hub abgeglichen", en: "Favourites synced with Hub" })}
+        {/if}
+      </span>
+    {/if}
     {#if scheduleState.error}
       <span class="err">{t({ de: "Aktualisieren fehlgeschlagen:", en: "Update failed:" })} {scheduleState.error}</span>
     {/if}

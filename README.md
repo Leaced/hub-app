@@ -3,9 +3,14 @@
 Inoffizielle App für den [Hub](https://events.ccc.de/congress/2026/hub) des Chaos Communication Congress.
 Nicht vom CCC. Läuft auf **Android** und **Linux** (Tauri 2, Svelte 5).
 
-- **Assemblies** durchsuchen, mit Ort, Beschreibung und Badges (Hub-API v2)
+- Aufbau, Menü und Bezeichnungen wie im Hub: Kategorien Konferenz / Besucher / Mein Congress, sechs Kacheln, Logo der Veranstaltung aus `/conference/`
+- **Willkommen** mit Logo, Daten und der Meta-Navigation des Hubs (`/metanav/`, mit Grafiken)
+- **Assemblies** und **Projekte** nativ, mit Favoriten (Hub-Konto)
+- **Räume** nativ (`/rooms/`): Typ, Plätze, Aufzeichnung, Beschreibung, nächste Einträge
+- **Nachrichten** nativ (`/messages/`): Posteingang/-ausgang, lesen, antworten, löschen, neue DN, Zähler für ungelesene
+- **Profile** (`/users/`)
 - **Badges**: eigene Sammlung, alle Badges, **QR-Scanner** zum Einlösen (ohne Google-Dienste, jsQR), Link einfügen (überall)
-- **Fahrplan** nativ und offline: schedule.json des Hubs, Tage, Räume, Suche, Favoriten, „Jetzt“
+- **Fahrplan** nativ und offline: schedule.json + Events-API (Self-organized Sessions, Events ohne Raum), Filter nach Tag/Raum/Art, Suche, Favoriten, „Jetzt“
 - **Favoriten**: ohne Token lokal, mit Token ist der Hub führend (Änderungen offline per Warteschlange)
 - **Einrichtung je Veranstaltung**: Dialog fragt nach dem API-Token (mit Anleitung, überspringbar); Token gelten pro Congress
 - **Sprache** folgt dem System (änderbar)
@@ -92,9 +97,10 @@ webModule({ id: "map", title: { de: "Karte", en: "Map" }, icon: "map", path: "ma
 
 Komponenten benutzen nur die Variablen, nie feste Farben – so wirkt jedes Design überall.
 
-**40C3:** umgesetzt nach dem [Styleguide](https://events.ccc.de/congress/2026/infos/styleguide/), aber zurückhaltend wie die
-Hub-Themes: Jersey 10 nur für Seitenköpfe, Hack für Zwischenüberschriften/Metadaten, Fließtext serifenlos,
-Grün als einzige Akzentfarbe
+**40C3:** umgesetzt nach dem [Styleguide](https://events.ccc.de/congress/2026/infos/styleguide/) und wie die Hub-Themes:
+schwarzer Hintergrund, zwei Akzentfarben (Primärgrün, Lavendel) im Wechsel wie Grün/Lila bei 39C3,
+Jersey 10 nur für Seitenköpfe, Hack für Zwischenüberschriften/Metadaten, Fließtext serifenlos.
+Das Logo kommt vom Hub (`/conference/` → `logo`)
 (Design: mcgraw, CC0). Schriften Jersey 10 (OFL) und Hack (MIT/Bitstream Vera) liegen mit Lizenz
 in `src/themes/fonts/40c3/`. Schriften nur mitliefern, wenn ihre Lizenz das erlaubt
 (Kario war z. B. nur für die 39C3 freigegeben).

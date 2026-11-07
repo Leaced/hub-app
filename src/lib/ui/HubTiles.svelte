@@ -13,6 +13,7 @@
   import { openHubPage } from "$lib/hub/web";
   import { THEMES } from "$themes/index";
   import Icon from "./Icon.svelte";
+  import { inbox } from "$lib/messages/store.svelte";
 
   let { onaction }: { onaction?: () => void } = $props();
 
@@ -65,7 +66,7 @@
         { label: t({ de: "Self-organized Session", en: "Self-organized session" }), icon: "calendar-plus", external: true, run: () => web(links.createSession) },
       ],
     },
-    { id: "messages", label: { de: "Nachrichten", en: "Messages" }, icon: "envelope", run: () => web(links.messages) },
+    { id: "messages", label: { de: "Nachrichten", en: "Messages" }, icon: "envelope", run: () => go("messages") },
     {
       id: "event",
       label: { de: "Veranstaltung", en: "Event" },
@@ -142,6 +143,9 @@
     >
       <Icon name={tile.icon} />
       <span class="label">{t(tile.label)}</span>
+      {#if tile.id === "messages" && inbox.unread}
+        <span class="count" aria-label={t({ de: `${inbox.unread} ungelesen`, en: `${inbox.unread} unread` })}>{inbox.unread}</span>
+      {/if}
     </button>
   {/each}
 </div>
@@ -208,6 +212,22 @@
     border-radius: var(--radius);
     color: var(--c-text);
     cursor: pointer;
+  }
+  .tile {
+    position: relative;
+  }
+  .count {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    min-width: 1.2rem;
+    padding: 0 0.3rem;
+    border-radius: 999px;
+    background: var(--c-danger);
+    color: var(--c-bg);
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1.2rem;
   }
   .tile :global(.bi) {
     font-size: 1.25rem;

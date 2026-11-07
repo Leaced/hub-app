@@ -14,7 +14,7 @@
 
   let { onsaved }: { onsaved?: (ok: boolean) => void } = $props();
 
-  const NEEDED_SCOPES = ["read_private", "interact", "read_favorites", "write_favorites"];
+  const NEEDED_SCOPES = ["read_private", "interact", "read_favorites", "write_favorites", "messages"];
 
   const event = $derived(getEvent(settings.eventId));
   let tokenInput = $state(currentToken());

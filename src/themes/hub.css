@@ -1,0 +1,39 @@
+/*
+ * Die Standard-Designs des Hubs.
+ * Farbwerte übernommen aus dem Hub-Quellcode (MIT-Lizenz):
+ *   src/plainui/styles/_variables-bootstrap.scss und themes/hub-*.scss
+ */
+
+/* hub-dark: Standard des Hubs (schwarz, Bootstrap-Blau, Cyan als Akzent) */
+[data-theme="hub-dark"] {
+  /* entspricht den Defaults in base.css */
+}
+
+[data-theme="hub-light"] {
+  --c-bg: #fff;
+  --c-surface: #e9ecef;
+  --c-surface-2: #dee2e6;
+  --c-text: #212529;
+  --c-text-strong: #000;
+  --c-text-muted: #6c757d;
+  --c-border: #ced4da;
+  --c-secondary: #0a7f99; /* Cyan, abgedunkelt für Kontrast auf Weiß */
+  --c-on-secondary: #fff;
+  --shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  color-scheme: light;
+}
+
+[data-theme="hub-high-contrast"] {
+  --c-bg: #000;
+  --c-surface: #000;
+  --c-surface-2: #111;
+  --c-text: #fff;
+  --c-text-strong: #fff;
+  --c-text-muted: #fff;
+  --c-border: #fff;
+  --c-primary: #ffff00;
+  --c-on-primary: #000;
+  --c-secondary: #00ffff;
+  --c-on-secondary: #000;
+  --c-focus: #ffff00;
+}

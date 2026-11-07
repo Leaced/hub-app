@@ -1,0 +1,27 @@
+import { mount } from "svelte";
+import "bootstrap-icons/font/bootstrap-icons.min.css";
+import "$themes/index";
+import { loadSettings } from "$lib/core/settings.svelte";
+import { registerModules } from "$lib/core/registry";
+import { modules } from "$modules/index";
+import App from "./App.svelte";
+
+async function start() {
+  await loadSettings();
+  registerModules(modules);
+
+  // Rückkehr aus einer Hub-Seite: vorherige Route wiederherstellen.
+  if (!location.hash) {
+    let back: string | null = null;
+    try {
+      back = sessionStorage.getItem("hub-companion-return");
+    } catch {
+      /* egal */
+    }
+    location.hash = back || "#/home";
+  }
+
+  mount(App, { target: document.getElementById("app")! });
+}
+
+start();

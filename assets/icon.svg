@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Eigenes App-Icon: ein Knoten (Hub) mit verbundenen Assemblies. Kein offizielles CCC-Logo. -->
+  <rect width="1024" height="1024" rx="224" fill="#141414"/>
+  <g stroke="#0dcaf0" stroke-width="40" stroke-linecap="round">
+    <line x1="512" y1="512" x2="512" y2="232"/>
+    <line x1="512" y1="512" x2="778" y2="425"/>
+    <line x1="512" y1="512" x2="677" y2="739"/>
+    <line x1="512" y1="512" x2="347" y2="739"/>
+    <line x1="512" y1="512" x2="246" y2="425"/>
+  </g>
+  <g fill="#141414" stroke="#0dcaf0" stroke-width="36">
+    <circle cx="512" cy="232" r="70"/>
+    <circle cx="778" cy="425" r="70"/>
+    <circle cx="677" cy="739" r="70"/>
+    <circle cx="347" cy="739" r="70"/>
+    <circle cx="246" cy="425" r="70"/>
+  </g>
+  <circle cx="512" cy="512" r="120" fill="#00f000"/>
+</svg>

@@ -1,0 +1,57 @@
+mod navigation;
+
+use navigation::{decide, init_script, Decision};
+use tauri::{Url, WebviewUrl, WebviewWindowBuilder};
+use tauri_plugin_opener::OpenerExt;
+
+/// Ursprung, unter dem die App-Oberfläche geladen wird.
+fn app_origin(app: &tauri::App) -> Url {
+    #[cfg(debug_assertions)]
+    if let Some(dev) = app.config().build.dev_url.clone() {
+        return dev;
+    }
+    let _ = app;
+    if cfg!(any(target_os = "android", target_os = "windows")) {
+        Url::parse("http://tauri.localhost").unwrap()
+    } else {
+        Url::parse("tauri://localhost").unwrap()
+    }
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    let builder = tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_http::init())
+        .plugin(tauri_plugin_store::Builder::new().build())
+        .plugin(tauri_plugin_os::init());
+
+    #[cfg(mobile)]
+    let builder = builder.plugin(tauri_plugin_barcode_scanner::init());
+
+    builder
+        .setup(|app| {
+            let origin = app_origin(app);
+            let handle = app.handle().clone();
+            let nav_origin = origin.clone();
+
+            let win = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+                .initialization_script(&init_script(origin.as_str()))
+                .on_navigation(move |url| match decide(url, &nav_origin) {
+                    Decision::Allow => true,
+                    Decision::External => {
+                        let _ = handle.opener().open_url(url.as_str(), None::<&str>);
+                        false
+                    }
+                    Decision::Block => false,
+                });
+
+            #[cfg(desktop)]
+            let win = win.title("Hub Companion").inner_size(420.0, 820.0).min_inner_size(360.0, 480.0);
+
+            win.build()?;
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("Fehler beim Starten der App");
+}

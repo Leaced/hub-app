@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Rechte der App-Oberfläche. Gilt nur für lokale App-Seiten, NICHT für geladene Hub-Webseiten.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "opener:default",
+    "store:default",
+    "os:default",
+    {
+      "identifier": "http:default",
+      "allow": [{ "url": "https://api.events.ccc.de/*" }, { "url": "https://events.ccc.de/*" }]
+    }
+  ]
+}

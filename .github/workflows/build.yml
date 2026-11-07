@@ -1,0 +1,105 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Frontend prüfen
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+
+  linux:
+    name: Linux (.deb + Binary)
+    needs: check
+    # 22.04 für ältere glibc → läuft auf mehr Distributionen
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Systempakete
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - name: Rust-Tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+      - name: Bauen
+        run: npx tauri build --bundles deb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hub-companion-linux
+          path: |
+            src-tauri/target/release/hub-companion
+            src-tauri/target/release/bundle/deb/*.deb
+          if-no-files-found: error
+
+  android:
+    name: Android (APK)
+    needs: check
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - name: NDK installieren
+        run: |
+          sdkmanager --install "ndk;27.2.12479018" > /dev/null
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - name: Android-Projekt erzeugen
+        run: |
+          npx tauri android init --ci
+          npx tauri icon assets/icon.svg
+      - name: Bauen (arm64)
+        run: npx tauri android build --apk --target aarch64
+      - name: Signieren (Entwickler-Schlüssel)
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          APK=$(find src-tauri/gen/android -name "*-release-unsigned.apk" | head -1)
+          echo "APK: $APK"
+          "$BT/zipalign" -f -p 4 "$APK" aligned.apk
+          "$BT/apksigner" sign --ks android/dev-release.jks --ks-pass pass:hubcompanion-dev \
+            --key-pass pass:hubcompanion-dev --ks-key-alias dev --out hub-companion-arm64.apk aligned.apk
+          "$BT/apksigner" verify hub-companion-arm64.apk
+          ls -lh hub-companion-arm64.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hub-companion-android
+          path: hub-companion-arm64.apk
+          if-no-files-found: error

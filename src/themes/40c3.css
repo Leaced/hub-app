@@ -1,0 +1,22 @@
+/*
+ * 40C3 "Model Citizens" – PLATZHALTER
+ *
+ * Stand 07.11.2026: Der 40C3-Styleguide ist noch nicht veröffentlicht und der
+ * Hub-Code (develop) enthält noch kein 40C3-Theme. Bis dahin entspricht dieses
+ * Design dem Hub-Standard (hub-dark).
+ *
+ * Sobald der Styleguide da ist (üblicherweise unter
+ * https://events.ccc.de/congress/2026/infos/styleguide.html):
+ *   1. Farben unten eintragen (oder aus dem 40C3-Theme im Hub-Code übernehmen).
+ *   2. Schriften nur einbinden, wenn deren Lizenz das Weitergeben erlaubt.
+ *   3. Optional --bg-decoration für ein Hintergrundmotiv setzen.
+ */
+[data-theme="40c3"] {
+  /* --c-bg: ;            */
+  /* --c-surface: ;       */
+  /* --c-text: ;          */
+  /* --c-primary: ;       */
+  /* --c-on-primary: ;    */
+  /* --c-secondary: ;     */
+  /* --font-heading: ;    */
+}

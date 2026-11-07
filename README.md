@@ -1,0 +1,108 @@
+# Hub Companion
+
+Inoffizielle App für den [Hub](https://events.ccc.de/congress/2026/hub) des Chaos Communication Congress.
+Nicht vom CCC. Läuft auf **Android** und **Linux** (Tauri 2, Svelte 5).
+
+- **Assemblies** durchsuchen, mit Ort, Beschreibung und Badges (Hub-API v2)
+- **Badges**: eigene Sammlung, alle Badges, **QR-Scanner** zum Einlösen (Android), Link einfügen (überall)
+- **Fahrplan, Brett, Projekte, Wiki, Profil**: Hub-Seiten in der eingebauten Webansicht, Anmeldung bleibt erhalten
+- **Designs**: Hub dunkel/hell/hoher Kontrast, 39C3, 40C3 (Platzhalter bis zum Styleguide)
+
+## Installieren (Testversion)
+
+Jeder Push auf `main` baut automatisch (GitHub → Actions → letzter Lauf → *Artifacts*):
+
+- `hub-companion-android` → `hub-companion-arm64.apk` (Android 7+, 64-bit ARM)
+- `hub-companion-linux` → `.deb` und nacktes Binary (braucht `libwebkit2gtk-4.1`)
+
+> Die APK ist mit einem **Entwickler-Schlüssel** aus diesem Repo signiert (`android/dev-release.jks`).
+> Für eine öffentliche Veröffentlichung einen eigenen Schlüssel als GitHub-Secret anlegen und diesen
+> Schlüssel löschen.
+
+## API-Token
+
+Für „Meine Badges“ und das Einlösen direkt in der App: im Hub-Profil einen API-Token mit den Scopes
+`read_private` und `interact` anlegen und in der App unter *Einstellungen* eintragen.
+Ohne Token öffnet der Scanner den Einlöse-Link im Hub (dort angemeldet sein).
+
+## Aufbau
+
+```
+src/
+  main.ts                 Start: Einstellungen laden, Module registrieren
+  App.svelte              Rahmen: Navigation + aktive Seite
+  lib/
+    config/events.ts      Veranstaltungen (URLs, Standard-Design) ← neue Congresse hier
+    core/modules.ts       Modul-Typen (native Seite / Hub-Webseite)
+    core/router.svelte.ts Hash-Router (#/modul/param)
+    core/settings.svelte.ts Einstellungen (Tauri-Store bzw. localStorage)
+    core/i18n.ts          t({ de, en })
+    api/                  Hub-API v2: client.ts (HTTP), hub.ts (Endpunkte), types.ts
+    hub/                  Webansicht öffnen, Badge-Token aus QR-URL lesen
+    ui/                   Bausteine: Button, Card, Async, Icon, Nav, …
+  modules/
+    index.ts              ← Liste aller Seiten
+    home/ assemblies/ badges/ settings/
+  themes/
+    base.css              Design-Tokens (CSS-Variablen) + Grundstile
+    hub.css 39c3.css 40c3.css
+    index.ts              ← Liste aller Designs
+src-tauri/
+  src/lib.rs              Fenster, Plugins
+  src/navigation.rs       Welche URLs in der App laden dürfen, "← App"-Knopf
+  capabilities/           Rechte (nur für die App-Oberfläche, nicht für Hub-Seiten)
+```
+
+### Neue Seite
+
+**Hub-Seite** (eine Zeile in `src/modules/index.ts`):
+
+```ts
+webModule({ id: "map", title: { de: "Karte", en: "Map" }, icon: "map", path: "map/", nav: "more" }),
+```
+
+**Native Seite**: Ordner `src/modules/<name>/` mit `module.ts` + Svelte-Komponente anlegen
+(Vorlage: `assemblies/`) und in `src/modules/index.ts` eintragen. Navigation und Startseite
+erscheinen automatisch. Icons: Namen von [Bootstrap Icons](https://icons.getbootstrap.com).
+
+### Neues Design
+
+1. `src/themes/<id>.css` anlegen und nur die nötigen Variablen aus `base.css` überschreiben:
+   ```css
+   [data-theme="<id>"] { --c-bg: #101010; --c-primary: #ff00aa; --font-heading: "…"; }
+   ```
+2. In `src/themes/index.ts` importieren und in `THEMES` eintragen.
+3. Optional als `defaultTheme` einer Veranstaltung in `events.ts` setzen.
+
+Komponenten benutzen nur die Variablen, nie feste Farben – so wirkt jedes Design überall.
+
+**40C3:** Sobald der Styleguide veröffentlicht ist, Farben in `src/themes/40c3.css` eintragen.
+Schriften nur mitliefern, wenn ihre Lizenz das erlaubt (Kario war z. B. nur für die 39C3 freigegeben).
+
+### Neue Veranstaltung
+
+Eintrag in `src/lib/config/events.ts`. Der Pfad der API v2 kann sich ändern
+(39C3: `…/congress/2025/v2`, aktueller Hub-Code: direkt unter `…/congress/<jahr>`).
+
+## Entwickeln
+
+```sh
+npm install
+npm run dev          # nur Oberfläche im Browser (API-Aufrufe ggf. durch CORS blockiert)
+npm run check        # Typprüfung
+npm test             # Tests
+npm run tauri dev    # Desktop-App (braucht Rust + webkit2gtk)
+npm run tauri android dev   # braucht Android SDK/NDK
+```
+
+## Sicherheit
+
+- Hub-Seiten laufen in derselben Webansicht, haben aber **keinen** Zugriff auf App-Funktionen.
+- Nur `https://*.ccc.de` und `https://*.cccv.de` laden in der App, alles andere im System-Browser.
+- API-Anfragen nur an `api.events.ccc.de` / `events.ccc.de` (siehe `capabilities/default.json`).
+- Der API-Token liegt unverschlüsselt im App-Datenordner.
+
+## Lizenz & Quellen
+
+MIT. Farbwerte der Hub-Designs aus dem [Hub-Quellcode](https://git.cccv.de/hub/hub) (MIT).
+39C3-Design: Nina Bender und Bernd Volmer. Icons: [Bootstrap Icons](https://icons.getbootstrap.com) (MIT).

@@ -1,7 +1,11 @@
 <script lang="ts">
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   let { params: _params }: { params: string[] } = $props();
-  import { AUTO_EVENT, getEvent, getEvents } from "$lib/config/events";
+  import { getEvent } from "$lib/config/events";
+  import { href } from "$lib/core/router.svelte";
+  import { crashes } from "$lib/crash/reports.svelte";
+  import { features, loadFeatures } from "$lib/hub/features.svelte";
+  import EventSelect from "$lib/ui/EventSelect.svelte";
   import { refreshRemoteConfig, remote } from "$lib/config/remote.svelte";
   import { t } from "$lib/core/i18n";
   import { settings, updateSettings } from "$lib/core/settings.svelte";
@@ -30,13 +34,7 @@
 <PageHeader title={t({ de: "Einstellungen", en: "Settings" })} />
 
 <div class="stack">
-  <label class="field">
-    <span>{t({ de: "Veranstaltung", en: "Event" })}</span>
-    <select value={settings.eventId} onchange={(e) => updateSettings({ eventId: e.currentTarget.value })}>
-      <option value={AUTO_EVENT}>{t({ de: "Automatisch", en: "Automatic" })} ({getEvent(AUTO_EVENT).name})</option>
-      {#each getEvents() as ev (ev.id)}<option value={ev.id}>{ev.name}{ev.motto ? ` – ${ev.motto}` : ""}</option>{/each}
-    </select>
-  </label>
+  <EventSelect />
 
   <label class="field">
     <span>{t({ de: "Design", en: "Theme" })}</span>
@@ -72,8 +70,36 @@
   <NotifySettings />
 
   <section class="stack card">
-    <h2>{t({ de: "Hub-API-Token", en: "Hub API token" })} ({getEvent(settings.eventId).name})</h2>
-    <TokenForm />
+    <h2>{t({ de: "Konto", en: "Account" })} ({getEvent(settings.eventId).name})</h2>
+    <TokenForm compact />
+  </section>
+
+  <section class="stack card">
+    <h2>{t({ de: "Menü", en: "Menu" })}</h2>
+    <p class="small muted">
+      {t({
+        de: "Das Menü zeigt nur, was der Hub dieser Veranstaltung schon anbietet (Wiki, Board, Tauschbörsen, Assemblies, Fahrplan …).",
+        en: "The menu only shows what this event's Hub already offers (wiki, board, exchanges, assemblies, schedule …).",
+      })}
+      {#if features.checkedAt && features.eventId === getEvent(settings.eventId).id}
+        {t({ de: "Geprüft:", en: "Checked:" })} {new Date(features.checkedAt).toLocaleString(settings.lang)}
+      {/if}
+    </p>
+    <div>
+      <Button variant="ghost" icon="arrow-clockwise" disabled={features.checking} onclick={() => loadFeatures(getEvent(settings.eventId), settings.lang, true)}>
+        {t({ de: "Erneut prüfen", en: "Check again" })}
+      </Button>
+    </div>
+  </section>
+
+  <section class="stack card">
+    <h2>{t({ de: "Fehlerberichte", en: "Error reports" })}</h2>
+    <p class="small muted">
+      {crashes.list.length
+        ? t({ de: `${crashes.list.length} gespeichert`, en: `${crashes.list.length} stored` })
+        : t({ de: "Keine Fehler aufgezeichnet.", en: "No errors recorded." })}
+    </p>
+    <div><a class="link-btn" href={href("crash")}>{t({ de: "Fehlerberichte ansehen", en: "View error reports" })}</a></div>
   </section>
 
   <section class="stack card">
@@ -120,5 +146,10 @@
   }
   h2 {
     margin: 0;
+  }
+  .link-btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
   }
 </style>

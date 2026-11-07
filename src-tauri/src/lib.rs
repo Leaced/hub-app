@@ -1,3 +1,4 @@
+mod crash;
 mod navigation;
 
 use navigation::{decide, init_script, Decision};
@@ -28,7 +29,9 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init());
 
     builder
+        .invoke_handler(tauri::generate_handler![crash::take_crash])
         .setup(|app| {
+            crash::install(app.handle());
             let origin = app_origin(app);
             let handle = app.handle().clone();
             let nav_origin = origin.clone();

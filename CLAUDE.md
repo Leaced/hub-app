@@ -16,3 +16,6 @@
 - Priorität: Android-APK. Linux-Build ist vorerst auskommentiert (Ziel: Flatpak), F-Droid-Repo und Flatpak sind im Workflow skizziert.
 - Barrierefreiheit ist Pflicht: semantisches HTML, alle Bedienelemente beschriftet (auch Icon-Knöpfe), Größen nur in rem (Schriftgröße ist einstellbar), Touch-Ziele ≥ 44 px, Fokus sichtbar, `prefers-reduced-motion` beachten, neue Dialoge mit Fokusführung und Escape.
 - Abhängigkeiten aktualisiert Renovate (täglich, `.github/workflows/renovate.yml`, Secret `RENOVATE_TOKEN`).
+- Ohne API-Token ist nur `login`, `events`, `crash` erreichbar (`PUBLIC_MODULES` in `src/modules/index.ts`). Neue Menüeinträge, die eine Hub-Funktion oder Inhalte brauchen, in `MODULE_REQUIREMENTS` (`src/lib/hub/features.svelte.ts`) eintragen.
+- In `$effect` keine Ladefunktionen direkt aufrufen, die selbst Zustand lesen und schreiben – mit `untrack` kapseln (sonst `effect_update_depth_exceeded`). API-Felder in der Oberfläche nie ungeprüft als String behandeln (ältere Hub-Versionen liefern andere Formate).
+- Absturzberichte: `src/lib/crash/reports.svelte.ts` (Oberfläche), `src-tauri/src/crash.rs` (Rust), `CrashReporter.kt` (Android). Nichts automatisch versenden, Tokens entfernen.

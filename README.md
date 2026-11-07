@@ -11,8 +11,14 @@ Nicht vom CCC. Läuft auf **Android** und **Linux** (Tauri 2, Svelte 5).
 - **Profile** (`/users/`)
 - **Badges**: eigene Sammlung, alle Badges, **QR-Scanner** zum Einlösen (ohne Google-Dienste, jsQR), Link einfügen (überall)
 - **Fahrplan** nativ und offline: schedule.json + Events-API (Self-organized Sessions, Events ohne Raum), Filter nach Tag/Raum/Art, Suche, Favoriten, „Jetzt“
-- **Favoriten**: ohne Token lokal, mit Token ist der Hub führend (Änderungen offline per Warteschlange)
-- **Einrichtung je Veranstaltung**: Dialog fragt nach dem API-Token (mit Anleitung, überspringbar); Token gelten pro Congress
+- **Anmeldung per API-Token**: Die App ist nur angemeldet nutzbar. Ohne Token zeigt das Menü nur „Anmelden“
+  (mit Anleitung); der Token wird vor dem Speichern beim Hub geprüft. Token gelten pro Veranstaltung
+- **Favoriten** gehören zum Hub-Konto (Hub ist führend, Änderungen offline per Warteschlange)
+- **Menü nur mit dem, was es gibt**: Wiki, Brett, Tauschbörsen (Hub-Funktionen) sowie Assemblies, Projekte,
+  Räume, Badges, Fahrplan (Inhalte der API) werden je Veranstaltung geprüft; Fehlendes wird ausgeblendet
+- **Weitere Veranstaltungen**: Hub-Adresse eingeben (z. B. Easterhegg, Camp) oder nach üblichen Adressen suchen lassen
+- **Fehlerberichte**: Abstürze aus Oberfläche, Rust und Android werden gespeichert und angezeigt
+  (kopieren oder als GitHub-Issue melden, nichts wird automatisch verschickt)
 - **Sprache** folgt dem System (änderbar)
 - **Benachrichtigungen**: Erinnerung vor Favoriten, Meldung bei Änderungen an Favoriten und bei neuen Fahrplan-Versionen;
   Android prüft auch bei geschlossener App (WorkManager, Intervall einstellbar): Fahrplan, Änderungen an
@@ -37,9 +43,8 @@ beides ist im Workflow bereits skizziert.
 ## API-Token
 
 Pro Veranstaltung ein Token aus dem jeweiligen Hub (Konto → API-Tokens) mit den Scopes
-`read_private`, `interact`, `read_favorites`, `write_favorites`. Der Einrichtungsdialog erklärt das
-beim ersten Start und bei jedem Wechsel zu einer neuen Veranstaltung.
-Ohne Token öffnet der Scanner den Einlöse-Link im Hub (dort angemeldet sein).
+`read_private`, `interact`, `read_favorites`, `write_favorites`, `messages`. Ohne Token gibt es nur die
+Anmeldeseite (Menüeintrag „Anmelden“), die das Schritt für Schritt erklärt. Abmelden: Einstellungen → Konto.
 
 ## Aufbau
 
@@ -112,6 +117,11 @@ In `config/remote.json` eintragen und auf `main` pushen – die App lädt die Da
 (Details: `config/README.md`). Die Einstellung „Automatisch“ folgt `defaultEvent`.
 Eingebaute Fallback-Werte stehen in `src/lib/config/events.ts` und `src/modules/index.ts`.
 Der Pfad der API v2 kann sich ändern (39C3: `…/congress/2025/v2`, aktueller Hub-Code: direkt unter `…/congress/<jahr>`).
+
+Eine zentrale Liste aller Hubs gibt es nicht. Nutzer können unter *Veranstaltung → Veranstaltung hinzufügen*
+eine Hub-Adresse eintragen (`https://events.ccc.de/<pfad>/hub` → API `https://api.events.ccc.de/<pfad>`,
+geprüft über `/conference/`) oder die üblichen Adressen (congress/camp/easterhegg) absuchen lassen
+(`src/lib/config/discover.ts`). Nur Adressen unter `ccc.de`.
 
 ## Entwickeln
 

@@ -4,7 +4,9 @@
  * Eingebaut sind die Einträge unten. Weitere kommen aus der nachladbaren Konfiguration
  * (config/remote.json im Repo, siehe remote.svelte.ts) und überschreiben eingebaute
  * Einträge mit gleicher ID. Neue Congresse brauchen also kein App-Update.
+ * Dazu kommen selbst hinzugefügte Veranstaltungen (custom.svelte.ts); die überschreiben nichts.
  */
+import { custom } from "./custom.svelte";
 import { remote } from "./remote.svelte";
 
 export interface EventConfig {
@@ -71,6 +73,7 @@ export function getEvents(): EventConfig[] {
   const byId = new Map<string, EventConfig>();
   for (const e of BUILTIN_EVENTS) byId.set(e.id, e);
   for (const e of remote.config?.events ?? []) byId.set(e.id, e);
+  for (const e of custom.events) if (!byId.has(e.id)) byId.set(e.id, e);
   return [...byId.values()].sort((a, b) => b.start.localeCompare(a.start));
 }
 

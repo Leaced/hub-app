@@ -8,6 +8,8 @@ import androidx.activity.enableEdgeToEdge
 
 class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
+    // Abstürze merken, damit die App sie beim nächsten Start anzeigen kann
+    CrashReporter.install(this)
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
     // Hintergrundprüfung einplanen (prüft selbst, ob sie etwas tun soll).

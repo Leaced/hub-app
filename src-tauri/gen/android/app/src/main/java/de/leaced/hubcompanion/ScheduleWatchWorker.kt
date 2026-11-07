@@ -113,6 +113,7 @@ class ScheduleWatchWorker(context: Context, params: WorkerParameters) : Worker(c
   }
 
   override fun doWork(): Result {
+    CrashReporter.install(applicationContext)
     val prefs = prefs(applicationContext)
     val results = ArrayList<String>()
     var retry = false

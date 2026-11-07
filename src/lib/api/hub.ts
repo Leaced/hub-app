@@ -57,6 +57,13 @@ export function fetchAll<T>(path: string, query: Query = {}, maxPages = 40, useC
   return useCache ? cached(key, load) : load();
 }
 
+/** Anzahl der Einträge einer Liste (lädt nur einen Eintrag). */
+export async function countOf(path: string, query: Query = {}, base?: { apiBase: string; apiV2Prefix: string }): Promise<number> {
+  const r = await apiV2<Paginated<unknown> | unknown[]>(path, { query: { pageSize: 1, page: 1, ...query }, base });
+  if (Array.isArray(r)) return r.length;
+  return r.pagination?.total ?? r.data?.length ?? 0;
+}
+
 // --- Assemblies ---------------------------------------------------------------
 
 export const listAssemblies = () => fetchAll<Assembly>("/assemblies/", { sortBy: "name", sortOrder: "asc" });
@@ -169,4 +176,4 @@ export interface Me {
   token?: { scopes?: string[]; name?: string } | null;
 }
 
-export const getMe = async () => (await apiV2<DataWrapper<Me>>("/auth/me/")).data;
+export const getMe = async (token?: string) => (await apiV2<DataWrapper<Me>>("/auth/me/", { token })).data;

@@ -8,7 +8,7 @@
   import { AUTO_EVENT, getEvent, getEvents } from "$lib/config/events";
   import { t, type Text } from "$lib/core/i18n";
   import { navigate } from "$lib/core/router.svelte";
-  import { settings, updateSettings } from "$lib/core/settings.svelte";
+  import { loggedIn, settings, updateSettings } from "$lib/core/settings.svelte";
   import { hubLinks } from "$lib/hub/links";
   import { openHubPage } from "$lib/hub/web";
   import { THEMES } from "$themes/index";
@@ -82,7 +82,8 @@
           selected: settings.eventId === ev.id,
           run: () => updateSettings({ eventId: ev.id }),
         })),
-        { label: "Backoffice", icon: "tools", external: true, run: () => web(links.backoffice) },
+        { label: t({ de: "Veranstaltung hinzufügen …", en: "Add event …" }), icon: "plus-circle", run: () => go("events") },
+        ...(loggedIn() ? [{ label: "Backoffice", icon: "tools", external: true, run: () => web(links.backoffice) }] : []),
       ],
     },
     {
@@ -104,10 +105,13 @@
         { label: t({ de: "Meine Badges", en: "My badges" }), icon: "award", run: () => go("badges") },
         { label: t({ de: "App-Einstellungen", en: "App settings" }), icon: "gear", run: () => go("settings") },
         { label: t({ de: "Konto & API-Tokens", en: "Account & API tokens" }), icon: "key", external: true, run: () => web(links.apiTokens) },
-        { label: t({ de: "Anmelden", en: "Log in" }), icon: "box-arrow-in-right", external: true, run: () => web(links.login) },
       ],
     },
   ];
+
+  /** Ohne Token: nur Design, Veranstaltung, Sprache */
+  const PUBLIC_TILES = ["theme", "event", "lang"];
+  const visibleTiles = $derived(loggedIn() ? tiles : tiles.filter((x) => PUBLIC_TILES.includes(x.id)));
 
   let openId = $state<string | null>(null);
   let panel: HTMLUListElement | undefined = $state();
@@ -133,7 +137,7 @@
 </script>
 
 <div class="tiles">
-  {#each tiles as tile (tile.id)}
+  {#each visibleTiles as tile (tile.id)}
     <button
       class="tile"
       class:open={openId === tile.id}
@@ -179,6 +183,7 @@
   </ul>
 {/if}
 
+{#if loggedIn()}
 <form
   class="search"
   role="search"
@@ -191,6 +196,7 @@
   <input id="hub-search" type="search" bind:value={query} placeholder={t({ de: "Suche", en: "Search" })} />
   <button type="submit" aria-label={t({ de: "Suchen", en: "Search" })}><Icon name="search" /></button>
 </form>
+{/if}
 
 <style>
   /* wie .hub-navbar-buttons / .hub-navbar-tile */

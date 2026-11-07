@@ -39,10 +39,14 @@ export interface RequestOptions {
   body?: unknown;
   /** Token mitschicken, falls vorhanden (Standard: ja). */
   auth?: boolean;
+  /** Anderer Token als der gespeicherte (z. B. zum Prüfen vor dem Speichern). */
+  token?: string;
+  /** Andere Veranstaltung als die gewählte (z. B. beim Hinzufügen). */
+  base?: { apiBase: string; apiV2Prefix: string };
 }
 
-export function v2Url(path: string, query?: RequestOptions["query"]): string {
-  const ev = getEvent(settings.eventId);
+export function v2Url(path: string, query?: RequestOptions["query"], base?: RequestOptions["base"]): string {
+  const ev = base ?? getEvent(settings.eventId);
   const url = new URL(ev.apiBase + ev.apiV2Prefix + (path.startsWith("/") ? path : "/" + path));
   for (const [k, v] of Object.entries(query ?? {})) {
     if (v !== undefined && v !== "") url.searchParams.set(k, String(v));
@@ -56,7 +60,7 @@ export async function apiV2<T>(path: string, opts: RequestOptions = {}): Promise
     Accept: "application/json",
     "Accept-Language": settings.lang,
   };
-  const token = currentToken();
+  const token = opts.token ?? currentToken();
   if (opts.auth !== false && token) {
     headers.Authorization = `Bearer ${token}`;
   }
@@ -66,7 +70,7 @@ export async function apiV2<T>(path: string, opts: RequestOptions = {}): Promise
     body = JSON.stringify(opts.body);
   }
 
-  const res = await fetch(v2Url(path, opts.query), { method: opts.method ?? "GET", headers, body });
+  const res = await fetch(v2Url(path, opts.query, opts.base), { method: opts.method ?? "GET", headers, body });
   const text = await res.text();
   let json: unknown = null;
   try {

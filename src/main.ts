@@ -4,12 +4,17 @@ import "$themes/index";
 import { loadSettings } from "$lib/core/settings.svelte";
 import { registerModules } from "$lib/core/registry";
 import { loadCachedRemoteConfig, refreshRemoteConfig } from "$lib/config/remote.svelte";
+import { loadCustomEvents } from "$lib/config/custom.svelte";
+import { collectNativeCrashes, installCrashHandlers, recordCrash } from "$lib/crash/reports.svelte";
 import { modules } from "$modules/index";
 import App from "./App.svelte";
 import { initNotifications } from "$lib/notify/manager";
 
+// Zuerst: Fehler ab hier landen in den Fehlerberichten (Einstellungen → Fehlerberichte)
+installCrashHandlers();
+
 async function start() {
-  await Promise.all([loadSettings(), loadCachedRemoteConfig()]);
+  await Promise.all([loadSettings(), loadCachedRemoteConfig(), loadCustomEvents()]);
   // Im Hintergrund aktualisieren, Start nicht blockieren.
   void refreshRemoteConfig();
   registerModules(modules);
@@ -26,8 +31,31 @@ async function start() {
   }
 
   mount(App, { target: document.getElementById("app")! });
+  // Berichte vom letzten Absturz (Rust/Android) abholen
+  void collectNativeCrashes();
   // Fahrplan im Hintergrund aktuell halten, Erinnerungen/Änderungen melden
   initNotifications();
 }
 
-start();
+/** Start fehlgeschlagen: ohne Svelte eine schlichte Fehlermeldung zeigen. */
+function showStartError(e: unknown): void {
+  recordCrash("start", e);
+  const root = document.getElementById("app");
+  if (!root) return;
+  const box = document.createElement("div");
+  box.setAttribute("role", "alert");
+  box.style.cssText = "padding:1.5rem;font-family:sans-serif;color:var(--c-text,#eee);background:var(--c-bg,#000);min-height:100vh";
+  const h = document.createElement("h1");
+  h.textContent = "Hub Companion konnte nicht starten / could not start";
+  const pre = document.createElement("pre");
+  pre.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere";
+  pre.textContent = e instanceof Error ? `${e.name}: ${e.message}\n\n${e.stack ?? ""}` : String(e);
+  const btn = document.createElement("button");
+  btn.textContent = "Neu laden / Reload";
+  btn.style.cssText = "min-height:2.75rem;padding:0 1rem;font-size:1rem";
+  btn.onclick = () => location.reload();
+  box.append(h, pre, btn);
+  root.replaceChildren(box);
+}
+
+start().catch(showStartError);

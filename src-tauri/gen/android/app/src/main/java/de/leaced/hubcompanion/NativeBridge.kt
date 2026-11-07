@@ -24,6 +24,7 @@ import org.json.JSONObject
  *   runNow: Hintergrundprüfung sofort einmal ausführen
  *   exactAlarmSettings: Systemeinstellung "Wecker & Erinnerungen" öffnen (Android 12+)
  *   notificationSettings: Benachrichtigungs-Einstellungen der App öffnen
+ *   takeCrash: gespeicherten Absturzbericht abholen und löschen (siehe CrashReporter)
  */
 object NativeBridge {
   private val KEYS = mapOf("watch" to ScheduleWatchWorker.KEY_STATE, "messages" to ScheduleWatchWorker.KEY_MESSAGES)
@@ -67,6 +68,7 @@ object NativeBridge {
         ScheduleWatchWorker.enqueue(ctx, replace = true)
       }
       "runNow" -> ScheduleWatchWorker.runOnce(ctx)
+      "takeCrash" -> res.put("value", CrashReporter.take(ctx))
       "exactAlarmSettings" -> {
         if (Build.VERSION.SDK_INT >= 31) {
           ctx.startActivity(

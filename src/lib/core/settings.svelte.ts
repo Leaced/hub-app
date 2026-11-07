@@ -33,10 +33,8 @@ export interface Settings {
   notifyMessages: boolean;
   /** Hintergrundprüfung (Android) alle N Minuten, 0 = aus. */
   backgroundMinutes: number;
-  /** API-Token je Veranstaltung (jeder Congress hat seinen eigenen Hub). */
+  /** API-Token je Veranstaltung (jeder Congress hat seinen eigenen Hub). Ohne Token nur Anmeldung. */
   apiTokens: Record<string, string>;
-  /** Veranstaltungen, für die der Einrichtungsdialog schon gezeigt wurde. */
-  setupSeen: string[];
 }
 
 const DEFAULTS: Settings = {
@@ -51,7 +49,6 @@ const DEFAULTS: Settings = {
   notifyMessages: true,
   backgroundMinutes: 30,
   apiTokens: {},
-  setupSeen: [],
 };
 
 // v2: Format ohne Migration geändert (Token je Veranstaltung, Sprache "auto").
@@ -103,6 +100,7 @@ export async function loadSettings(): Promise<void> {
     }
   }
   Object.assign(settings, DEFAULTS, loaded);
+  delete (settings as Partial<Settings> & { setupSeen?: unknown }).setupSeen;
   resolveLang();
 }
 
@@ -134,6 +132,7 @@ export async function setToken(eventId: string, token: string): Promise<void> {
   await updateSettings({ apiTokens: next });
 }
 
-export async function markSetupSeen(eventId: string): Promise<void> {
-  if (!settings.setupSeen.includes(eventId)) await updateSettings({ setupSeen: [...settings.setupSeen, eventId] });
+/** Angemeldet = für die gewählte Veranstaltung ist ein Token hinterlegt. Ohne Token gibt es nur die Anmeldung. */
+export function loggedIn(): boolean {
+  return !!currentToken();
 }

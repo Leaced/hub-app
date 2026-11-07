@@ -12,11 +12,12 @@
   import { openHubPage } from "$lib/hub/web";
   import Icon from "./Icon.svelte";
   import HubTiles from "./HubTiles.svelte";
-  import { hubMeta, svgDataUrl } from "$lib/hub/meta.svelte";
+  import { hubMeta } from "$lib/hub/meta.svelte";
+  import HubLogo from "./HubLogo.svelte";
   import { inbox } from "$lib/messages/store.svelte";
   import { tick } from "svelte";
 
-  let { modules }: { modules: AppModule[] } = $props();
+  let { modules, home = "home" }: { modules: AppModule[]; home?: string } = $props();
   let open = $state(false);
   let menuBtn: HTMLButtonElement | undefined = $state();
   let menuEl: HTMLElement | undefined = $state();
@@ -49,7 +50,7 @@
 
   /** Aktiv: genau diese Route (Routen-Einträge) bzw. das Modul ohne passenden Routen-Eintrag */
   function isActive(m: AppModule): boolean {
-    const mod = route.module || "home";
+    const mod = route.module || home;
     if (m.kind === "route") return mod === m.target && m.params.join("/") === route.params.slice(0, m.params.length).join("/");
     if (m.kind === "native" && mod === m.id) {
       return !modules.some((r) => r.kind === "route" && r.target === m.id && r.params.join("/") === route.params.slice(0, r.params.length).join("/") && r.params.length);
@@ -107,13 +108,13 @@
 {/if}
 
 <nav bind:this={menuEl} id="side-menu" class="menu" class:open aria-label={t({ de: "Hauptmenü", en: "Main menu" })}>
-  <a class="brand" href={href("home")} onclick={() => (open = false)} aria-label={`${hubMeta.conference?.name ?? event.name} – ${t({ de: "Startseite", en: "Home" })}`}>
-    {#if hubMeta.logoSvg}
-      <img class="logo" src={svgDataUrl(hubMeta.logoSvg)} alt="" />
-    {:else}
-      <span class="event">{event.name}</span>
-      {#if event.motto}<span class="motto">{event.motto}</span>{/if}
-    {/if}
+  <a class="brand" href={href(home)} onclick={() => (open = false)} aria-label={`${hubMeta.conference?.name ?? event.name} – ${t({ de: "Startseite", en: "Home" })}`}>
+    <HubLogo eventId={event.id}>
+      {#snippet fallback()}
+        <span class="event">{event.name}</span>
+        {#if event.motto}<span class="motto">{event.motto}</span>{/if}
+      {/snippet}
+    </HubLogo>
   </a>
   <div class="hub-tiles"><HubTiles onaction={() => (open = false)} /></div>
   {#each sections as s (s.id)}
@@ -229,12 +230,6 @@
     margin-bottom: var(--space-4);
     color: var(--c-text-strong);
     text-decoration: none;
-  }
-  .logo {
-    display: block;
-    height: 50px;
-    width: auto;
-    max-width: 100%;
   }
   .brand .event {
     font-family: var(--font-heading);

@@ -3,21 +3,33 @@
   import { platform, systemFontScale, type Platform } from "$lib/core/platform";
   import { getModules } from "$lib/core/registry";
   import { getEvent } from "$lib/config/events";
-  import { navigate, route } from "$lib/core/router.svelte";
-  import { settings } from "$lib/core/settings.svelte";
+  import { href, navigate, route } from "$lib/core/router.svelte";
+  import Icon from "$lib/ui/Icon.svelte";
+  import { loggedIn, settings } from "$lib/core/settings.svelte";
   import { t } from "$lib/core/i18n";
   import Nav from "$lib/ui/Nav.svelte";
-  import SetupDialog from "$lib/ui/SetupDialog.svelte";
+  import Button from "$lib/ui/Button.svelte";
   import { loadHubMeta } from "$lib/hub/meta.svelte";
+  import { loadFeatures, moduleAvailable } from "$lib/hub/features.svelte";
+  import { recordCrash, unseenCrashes, markSeen } from "$lib/crash/reports.svelte";
+  import { PUBLIC_MODULES } from "$modules/index";
   import { refreshMergedSchedule } from "$lib/schedule/sync.svelte";
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import { applyTheme, resolveTheme } from "$themes/index";
 
   let currentPlatform = $state<Platform>("web");
   platform().then((p) => (currentPlatform = p));
 
-  const modules = $derived<AppModule[]>(sortModules(getModules(getEvent(settings.eventId).id), currentPlatform));
-  const active = $derived(modules.find((m) => m.id === (route.module || "home")));
+  const eventId = $derived(getEvent(settings.eventId).id);
+  const authed = $derived(loggedIn());
+  /** Alle Seiten, die gerade erreichbar sind: ohne Token nur Anmeldung, Veranstaltungen, Fehlerberichte. */
+  const modules = $derived<AppModule[]>(
+    sortModules(getModules(eventId), currentPlatform).filter((m) => (authed ? m.id !== "login" : PUBLIC_MODULES.includes(m.id))),
+  );
+  /** Menü: nur, was der Hub der Veranstaltung (schon) anbietet */
+  const menu = $derived(modules.filter((m) => moduleAvailable(m.id, eventId)));
+  const startModule = $derived(authed ? "home" : "login");
+  const active = $derived(modules.find((m) => m.id === (route.module || startModule)));
 
   $effect(() => {
     applyTheme(resolveTheme(settings.theme, settings.eventId));
@@ -46,8 +58,15 @@
 
   // Stammdaten der Veranstaltung (Logo, Metanav, Räume, Tracks) laden – offline aus dem Cache
   $effect(() => {
-    const id = getEvent(settings.eventId).id;
-    loadHubMeta(id).then(() => refreshMergedSchedule());
+    const id = eventId;
+    untrack(() => loadHubMeta(id).then(() => refreshMergedSchedule()));
+  });
+
+  // Freigeschaltete Funktionen des Hubs prüfen (Menü), sobald angemeldet
+  $effect(() => {
+    const id = eventId;
+    if (!authed) return;
+    untrack(() => void loadFeatures(getEvent(id), settings.lang));
   });
 
   // System-Hell/Dunkel-Wechsel beachten, wenn "auto" gewählt ist.
@@ -58,9 +77,11 @@
     return () => mq.removeEventListener("change", onChange);
   });
 
-  // Unbekannte Route oder Web-Modul als Route → zur Startseite.
+  // Unbekannte Route, Web-Modul als Route oder Seite ohne Anmeldung → zur Startseite bzw. Anmeldung.
   $effect(() => {
-    if (route.module && (!active || active.kind !== "native")) navigate("home");
+    if ((route.module && (!active || active.kind !== "native")) || (!route.module && !active)) {
+      untrack(() => navigate(startModule));
+    }
   });
 </script>
 
@@ -68,17 +89,36 @@
   {t({ de: "Zum Inhalt springen", en: "Skip to content" })}
 </a>
 
-<Nav {modules} />
+<Nav modules={menu} home={startModule} />
 
 <p class="sr-only" aria-live="polite">{announcement}</p>
 
-<SetupDialog />
-
 <main class="content" id="main" tabindex="-1">
+  {#if unseenCrashes().length && active?.id !== "crash"}
+    <div class="crash-note" role="status">
+      <span class="grow">{t({ de: "Es ist ein Fehler aufgetreten.", en: "An error occurred." })}</span>
+      <a href={href("crash")}>{t({ de: "Bericht ansehen", en: "View report" })}</a>
+      <button class="close" aria-label={t({ de: "Hinweis schließen", en: "Dismiss" })} onclick={markSeen}><Icon name="x-lg" /></button>
+    </div>
+  {/if}
   {#if active && active.kind === "native"}
     {@const Page = active.component}
     {#key active.id}
-      <Page params={route.params} />
+      <!-- Fehler einer Seite reißen nicht die ganze App mit, sondern landen in den Fehlerberichten -->
+      <svelte:boundary onerror={(e) => recordCrash("page", e)}>
+        <Page params={route.params} />
+        {#snippet failed(error, reset)}
+          <div class="stack" role="alert">
+            <h1 tabindex="-1">{t({ de: "Diese Seite ist abgestürzt", en: "This page crashed" })}</h1>
+            <p class="muted mono">{error instanceof Error ? error.message : String(error)}</p>
+            <div class="row">
+              <Button icon="arrow-clockwise" onclick={reset}>{t({ de: "Erneut versuchen", en: "Try again" })}</Button>
+              <Button variant="ghost" icon="bug" onclick={() => navigate("crash")}>{t({ de: "Fehlerbericht", en: "Error report" })}</Button>
+              <Button variant="ghost" icon="house" onclick={() => navigate(startModule)}>{t({ de: "Startseite", en: "Home" })}</Button>
+            </div>
+          </div>
+        {/snippet}
+      </svelte:boundary>
     {/key}
   {:else}
     <p class="muted">{t({ de: "Seite nicht gefunden.", en: "Page not found." })}</p>
@@ -86,6 +126,35 @@
 </main>
 
 <style>
+  .crash-note {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    background: var(--c-surface);
+    border: 1px solid var(--c-danger);
+    border-radius: var(--radius);
+  }
+  .crash-note a {
+    min-height: 2.75rem;
+    display: inline-flex;
+    align-items: center;
+  }
+  .close {
+    width: 2.75rem;
+    height: 2.75rem;
+    display: grid;
+    place-items: center;
+    background: none;
+    border: none;
+    color: var(--c-text);
+    cursor: pointer;
+  }
+  .mono {
+    font-family: var(--font-mono);
+    overflow-wrap: anywhere;
+  }
   .content {
     max-width: 960px;
     margin: 0 auto;

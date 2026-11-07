@@ -12,6 +12,10 @@
  *
  * section: "conference" | "visitors" | "mycongress" (SECTIONS in $lib/core/modules.ts).
  * Ohne section erscheint der Eintrag nicht im Menü.
+ *
+ * Ohne API-Token zeigt das Menü nur „Anmelden“ (App.svelte, PUBLIC_MODULES).
+ * Einträge, die der Hub der Veranstaltung (noch) nicht hat, blendet
+ * $lib/hub/features.svelte.ts aus (MODULE_REQUIREMENTS).
  */
 import { linkModule, routeModule, webModule, type AppModule } from "$lib/core/modules";
 import home from "./home/module";
@@ -23,6 +27,12 @@ import badges from "./badges/module";
 import messages from "./messages/module";
 import users from "./users/module";
 import settings from "./settings/module";
+import login from "./login/module";
+import events from "./events/module";
+import crash from "./crash/module";
+
+/** Seiten, die auch ohne Token erreichbar sind (alles andere braucht eine Anmeldung). */
+export const PUBLIC_MODULES = ["login", "events", "crash"];
 
 export const modules: AppModule[] = [
   // --- Konferenz ---
@@ -55,4 +65,8 @@ export const modules: AppModule[] = [
 
   // ohne Menüeintrag
   users,
+  events,
+  crash,
+  // nur ohne Token
+  login,
 ];

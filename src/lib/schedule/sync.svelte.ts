@@ -4,7 +4,8 @@
  */
 import { getEvent, type EventConfig } from "$lib/config/events";
 import { isTauri } from "$lib/core/platform";
-import { idbGet, idbSet } from "$lib/storage/idb";
+import { currentToken } from "$lib/core/settings.svelte";
+import { idbDelete, idbGet, idbSet } from "$lib/storage/idb";
 import { parseSchedule } from "./parse";
 import type { Schedule } from "./types";
 
@@ -123,10 +124,9 @@ export async function loadSchedule(eventId: string, force = false): Promise<void
 }
 
 // --- Favoriten ------------------------------------------------------------------
-// Ohne API-Token: nur lokal (IndexedDB).
-// Mit API-Token: Der Hub ist führend. Änderungen in der App gehen sofort an den Hub;
-// offline landen sie in einer Warteschlange und werden nachgereicht.
-// Es wird nichts zusammengeführt – der Hub-Stand ersetzt den lokalen.
+// Favoriten gibt es nur mit API-Token: Sie gehören zum Hub-Konto.
+// In IndexedDB liegt nur eine Offline-Kopie des Hub-Stands plus eine Warteschlange für
+// Änderungen, die noch nicht beim Hub angekommen sind. Ohne Token: keine Favoriten.
 
 interface FavStored {
   ids: string[];
@@ -164,21 +164,35 @@ async function writeFav(eventId: string, v: FavStored): Promise<void> {
   await idbSet("favorites", eventId, JSON.parse(JSON.stringify(v))).catch(() => {});
 }
 
+/** Favoriten sind nur mit API-Token der Veranstaltung verfügbar. */
+export function favoritesEnabled(): boolean {
+  return !!currentToken();
+}
+
 export async function loadFavorites(eventId: string): Promise<void> {
   const id = getEvent(eventId).id;
   favorites.eventId = id;
-  favorites.ids = (await readFav(id)).ids;
+  favorites.syncError = "";
+  favorites.ids = favoritesEnabled() ? (await readFav(id)).ids : [];
   emitFavorites();
   void syncFavorites();
 }
 
+/** Nach Token-Änderung: Offline-Kopie verwerfen und neu vom Hub laden. */
+export async function resetFavorites(eventId: string): Promise<void> {
+  const id = getEvent(eventId).id;
+  await idbDelete("favorites", id).catch(() => {});
+  favorites.syncedAt = null;
+  await loadFavorites(id);
+}
+
 export async function toggleFavorite(guid: string): Promise<void> {
+  if (!favoritesEnabled()) return;
   const eventId = favorites.eventId;
   const stored = await readFav(eventId);
   const on = !stored.ids.includes(guid);
   stored.ids = on ? [...stored.ids, guid] : stored.ids.filter((x) => x !== guid);
-  const { currentToken } = await import("$lib/core/settings.svelte");
-  if (currentToken()) stored.pending = [...stored.pending.filter((p) => p.guid !== guid), { guid, on }];
+  stored.pending = [...stored.pending.filter((p) => p.guid !== guid), { guid, on }];
   await writeFav(eventId, stored);
   if (favorites.eventId === eventId) favorites.ids = stored.ids;
   emitFavorites();
@@ -194,8 +208,7 @@ export function syncFavorites(): Promise<void> {
 }
 
 async function doSync(): Promise<void> {
-  const { currentToken } = await import("$lib/core/settings.svelte");
-  if (!currentToken() || !favorites.eventId) return;
+  if (!favoritesEnabled() || !favorites.eventId) return;
   const { listFavoriteEventIds, setHubFavorite } = await import("$lib/api/hub");
   const { ApiError } = await import("$lib/api/client");
   const eventId = favorites.eventId;

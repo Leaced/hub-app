@@ -9,7 +9,7 @@
   import { currentToken, setToken, settings } from "$lib/core/settings.svelte";
   import { hubLinks } from "$lib/hub/links";
   import { openHubPage } from "$lib/hub/web";
-  import { syncFavorites } from "$lib/schedule/sync.svelte";
+  import { resetFavorites } from "$lib/schedule/sync.svelte";
   import Button from "./Button.svelte";
 
   let { onsaved }: { onsaved?: (ok: boolean) => void } = $props();
@@ -25,11 +25,11 @@
     await setToken(event.id, tokenInput);
     clearCache();
     check = null;
+    void resetFavorites(event.id);
     if (!currentToken()) return onsaved?.(false);
     checking = true;
     try {
       check = { ok: true, me: await getMe() };
-      void syncFavorites();
     } catch (e) {
       check = { ok: false, error: e instanceof Error ? e.message : String(e) };
     } finally {

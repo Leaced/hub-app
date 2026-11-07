@@ -2,7 +2,7 @@
 ;
 import { t } from "$lib/core/i18n";
 import { href } from "$lib/core/router.svelte";
-import { scheduleState } from "$lib/schedule/sync.svelte";
+import { favoritesEnabled, scheduleState } from "$lib/schedule/sync.svelte";
 import { openExternal, openHubPage } from "$lib/hub/web";
 import Button from "$lib/ui/Button.svelte";
 import Icon from "$lib/ui/Icon.svelte";
@@ -49,7 +49,7 @@ if(!s){
      { svelteHTML.createElement("p", { "class":`muted`,});t({ de: "Eintrag nicht gefunden.", en: "Entry not found." }); }
   }
 }else{
-   { const $$_redaeHegaP0C = __sveltets_2_ensureComponent(PageHeader); const $$_redaeHegaP0 = new $$_redaeHegaP0C({ target: __sveltets_2_any(), props: {   "title":s.title,"back":href("schedule"),actions:() => { async ()/*Ωignore_positionΩ*/ => { { const $$_nottuBetirovaF0C = __sveltets_2_ensureComponent(FavoriteButton); new $$_nottuBetirovaF0C({ target: __sveltets_2_any(), props: {    "guid":s.guid,"title":s.title,}});}};return __sveltets_2_any(0)},}});/*Ωignore_startΩ*/const {actions} = $$_redaeHegaP0.$$prop_def;/*Ωignore_endΩ*/
+   { const $$_redaeHegaP0C = __sveltets_2_ensureComponent(PageHeader); const $$_redaeHegaP0 = new $$_redaeHegaP0C({ target: __sveltets_2_any(), props: {   "title":s.title,"back":href("schedule"),actions:() => { async ()/*Ωignore_positionΩ*/ => {if(favoritesEnabled()){ { const $$_nottuBetirovaF0C = __sveltets_2_ensureComponent(FavoriteButton); new $$_nottuBetirovaF0C({ target: __sveltets_2_any(), props: {    "guid":s.guid,"title":s.title,}});}}};return __sveltets_2_any(0)},}});/*Ωignore_startΩ*/const {actions} = $$_redaeHegaP0.$$prop_def;/*Ωignore_endΩ*/
     
    PageHeader}
    { svelteHTML.createElement("article", { "class":`stack`,});

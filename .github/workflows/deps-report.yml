@@ -24,6 +24,9 @@ jobs:
           LOG_LEVEL: warn
       - name: Zusammenfassung
         run: |
+          echo "Probleme:"; jq -c '[.problems[]?, .repositories[]?.problems[]?] | .[:10]' renovate-report.json
+          echo "Gefundene Abhängigkeiten je Manager:"
+          jq -r '.repositories[].packageFiles | to_entries[] | "\(.key): \([.value[].deps | length] | add)"' renovate-report.json
           jq -r '
             .repositories[].packageFiles | to_entries[] | .value[] as $f | $f.deps[]?
             | select((.updates // []) | length > 0)

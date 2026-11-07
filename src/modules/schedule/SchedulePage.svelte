@@ -2,8 +2,9 @@
   import { onDestroy } from "svelte";
   import { getEvent } from "$lib/config/events";
   import { t } from "$lib/core/i18n";
-  import { currentToken, settings } from "$lib/core/settings.svelte";
-  import { favorites, loadFavorites, loadSchedule, scheduleState } from "$lib/schedule/sync.svelte";
+  import { settings } from "$lib/core/settings.svelte";
+  import { favorites, favoritesEnabled, loadFavorites, loadSchedule, scheduleState } from "$lib/schedule/sync.svelte";
+  import { href } from "$lib/core/router.svelte";
   import type { Session } from "$lib/schedule/types";
   import Button from "$lib/ui/Button.svelte";
   import Icon from "$lib/ui/Icon.svelte";
@@ -41,7 +42,7 @@
   function matches(s: Session): boolean {
     if (s.day !== view.day) return false;
     if (view.room && s.room !== view.room) return false;
-    if (view.onlyFavorites && !favorites.ids.includes(s.guid)) return false;
+    if (view.onlyFavorites && favoritesEnabled() && !favorites.ids.includes(s.guid)) return false;
     const q = view.query.trim().toLowerCase();
     if (!q) return true;
     const hay = `${s.title} ${s.subtitle} ${s.persons.join(" ")} ${s.track} ${s.room}`.toLowerCase();
@@ -96,7 +97,9 @@
       {t({ de: "Offline verfügbar · Stand", en: "Available offline · as of" })}
       {dateTime(scheduleState.fetchedAt)}
     {/if}
-    {#if currentToken()}
+    {#if !favoritesEnabled()}
+      <span>· <a href={href("settings")}>{t({ de: "Favoriten mit Hub-Token", en: "Favourites need a Hub token" })}</a></span>
+    {:else}
       <span>
         {#if favorites.syncing}
           · {t({ de: "Favoriten werden abgeglichen …", en: "Syncing favourites …" })}
@@ -142,9 +145,11 @@
               {#each sched.rooms as r}<option value={r}>{r}</option>{/each}
             </select>
           </label>
-          <button class="chip" aria-pressed={view.onlyFavorites} onclick={() => (view.onlyFavorites = !view.onlyFavorites)}>
-            <Icon name="star-fill" /> {t({ de: "Favoriten", en: "Favourites" })}
-          </button>
+          {#if favoritesEnabled()}
+            <button class="chip" aria-pressed={view.onlyFavorites} onclick={() => (view.onlyFavorites = !view.onlyFavorites)}>
+              <Icon name="star-fill" /> {t({ de: "Favoriten", en: "Favourites" })}
+            </button>
+          {/if}
           {#if isLive}
             <button class="chip" onclick={jumpToNow}><Icon name="clock" /> {t({ de: "Jetzt", en: "Now" })}</button>
           {/if}

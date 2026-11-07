@@ -3,8 +3,9 @@
 import { onDestroy } from "svelte";
 import { getEvent } from "$lib/config/events";
 import { t } from "$lib/core/i18n";
-import { currentToken, settings } from "$lib/core/settings.svelte";
-import { favorites, loadFavorites, loadSchedule, scheduleState } from "$lib/schedule/sync.svelte";
+import { settings } from "$lib/core/settings.svelte";
+import { favorites, favoritesEnabled, loadFavorites, loadSchedule, scheduleState } from "$lib/schedule/sync.svelte";
+import { href } from "$lib/core/router.svelte";
 import type { Session } from "$lib/schedule/types";
 import Button from "$lib/ui/Button.svelte";
 import Icon from "$lib/ui/Icon.svelte";
@@ -18,6 +19,7 @@ import { view } from "./view.svelte";
 
 ;type $$ComponentProps =  { params: string[] };function $$render() {
 
+  
   
   
   
@@ -60,7 +62,7 @@ import { view } from "./view.svelte";
   function matches(s: Session): boolean {
     if (s.day !== view.day) return false;
     if (view.room && s.room !== view.room) return false;
-    if (view.onlyFavorites && !favorites.ids.includes(s.guid)) return false;
+    if (view.onlyFavorites && favoritesEnabled() && !favorites.ids.includes(s.guid)) return false;
     const q = view.query.trim().toLowerCase();
     if (!q) return true;
     const hay = `${s.title} ${s.subtitle} ${s.persons.join(" ")} ${s.track} ${s.room}`.toLowerCase();
@@ -111,7 +113,9 @@ if(params[0] === "s" && params[1]){
       t({ de: "Offline verfügbar · Stand", en: "Available offline · as of" });
       dateTime(scheduleState.fetchedAt);
     }
-    if(currentToken()){
+    if(!favoritesEnabled()){
+       { svelteHTML.createElement("span", {});  { svelteHTML.createElement("a", { "href":href("settings"),});t({ de: "Favoriten mit Hub-Token", en: "Favourites need a Hub token" }); } }
+    }else{
        { svelteHTML.createElement("span", {});
         if(favorites.syncing){ t({ de: "Favoriten werden abgeglichen …", en: "Syncing favourites …" });
         } else if (favorites.syncError){  { svelteHTML.createElement("span", { "class":`err`,});t({ de: "Favoriten-Abgleich:", en: "Favourite sync:" }); favorites.syncError; }
@@ -154,9 +158,11 @@ if(params[0] === "s" && params[1]){
                 for(let r of __sveltets_2_ensureArray(sched.rooms)){ { svelteHTML.createElement("option", { "value":r,});r; }}
              }
            }
-           { svelteHTML.createElement("button", {     "class":`chip`,"aria-pressed":view.onlyFavorites,"onclick":() => (view.onlyFavorites = !view.onlyFavorites),});
-             { const $$_nocI4C = __sveltets_2_ensureComponent(Icon); new $$_nocI4C({ target: __sveltets_2_any(), props: {  "name":`star-fill`,}});} t({ de: "Favoriten", en: "Favourites" });
-           }
+          if(favoritesEnabled()){
+             { svelteHTML.createElement("button", {     "class":`chip`,"aria-pressed":view.onlyFavorites,"onclick":() => (view.onlyFavorites = !view.onlyFavorites),});
+               { const $$_nocI4C = __sveltets_2_ensureComponent(Icon); new $$_nocI4C({ target: __sveltets_2_any(), props: {  "name":`star-fill`,}});} t({ de: "Favoriten", en: "Favourites" });
+             }
+          }
           if(isLive){
              { svelteHTML.createElement("button", {   "class":`chip`,"onclick":jumpToNow,}); { const $$_nocI4C = __sveltets_2_ensureComponent(Icon); new $$_nocI4C({ target: __sveltets_2_any(), props: {  "name":`clock`,}});} t({ de: "Jetzt", en: "Now" }); }
           }

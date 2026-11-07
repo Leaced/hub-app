@@ -3,6 +3,7 @@
   import { t } from "$lib/core/i18n";
   import { href } from "$lib/core/router.svelte";
   import FavoriteButton from "./FavoriteButton.svelte";
+  import { favoritesEnabled } from "$lib/schedule/sync.svelte";
   import { time } from "./format";
 
   let { s, tz, now }: { s: Session; tz: string; now: number } = $props();
@@ -21,7 +22,7 @@
     {#if s.persons.length}<span class="persons small">{s.persons.join(", ")}</span>{/if}
     {#if s.track}<span class="track small muted">{s.track}</span>{/if}
   </a>
-  <FavoriteButton guid={s.guid} title={s.title} />
+  {#if favoritesEnabled()}<FavoriteButton guid={s.guid} title={s.title} />{/if}
 </li>
 
 <style>

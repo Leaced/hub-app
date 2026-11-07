@@ -4,10 +4,12 @@ import type { Session } from "$lib/schedule/types";
 import { t } from "$lib/core/i18n";
 import { href } from "$lib/core/router.svelte";
 import FavoriteButton from "./FavoriteButton.svelte";
+import { favoritesEnabled } from "$lib/schedule/sync.svelte";
 import { time } from "./format";
 
 ;type $$ComponentProps =  { s: Session; tz: string; now: number };function $$render() {
 
+  
   
   
   
@@ -31,7 +33,7 @@ async () => {
     if(s.persons.length){ { svelteHTML.createElement("span", { "class":`persons small`,});s.persons.join(", "); }}
     if(s.track){ { svelteHTML.createElement("span", { "class":`track small muted`,});s.track; }}
    }
-   { const $$_nottuBetirovaF1C = __sveltets_2_ensureComponent(FavoriteButton); new $$_nottuBetirovaF1C({ target: __sveltets_2_any(), props: {    "guid":s.guid,"title":s.title,}});}
+  if(favoritesEnabled()){ { const $$_nottuBetirovaF1C = __sveltets_2_ensureComponent(FavoriteButton); new $$_nottuBetirovaF1C({ target: __sveltets_2_any(), props: {    "guid":s.guid,"title":s.title,}});}}
  }
 
 

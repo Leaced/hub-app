@@ -1,7 +1,7 @@
 <script lang="ts">
   import { t } from "$lib/core/i18n";
   import { href } from "$lib/core/router.svelte";
-  import { scheduleState } from "$lib/schedule/sync.svelte";
+  import { favoritesEnabled, scheduleState } from "$lib/schedule/sync.svelte";
   import { openExternal, openHubPage } from "$lib/hub/web";
   import Button from "$lib/ui/Button.svelte";
   import Icon from "$lib/ui/Icon.svelte";
@@ -35,7 +35,7 @@
   {/if}
 {:else}
   <PageHeader title={s.title} back={href("schedule")}>
-    {#snippet actions()}<FavoriteButton guid={s.guid} title={s.title} />{/snippet}
+    {#snippet actions()}{#if favoritesEnabled()}<FavoriteButton guid={s.guid} title={s.title} />{/if}{/snippet}
   </PageHeader>
   <article class="stack">
     {#if s.subtitle}<p class="subtitle">{s.subtitle}</p>{/if}

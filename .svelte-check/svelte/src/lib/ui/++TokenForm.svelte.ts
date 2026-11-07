@@ -6,7 +6,7 @@ import { t } from "$lib/core/i18n";
 import { currentToken, setToken, settings } from "$lib/core/settings.svelte";
 import { hubLinks } from "$lib/hub/links";
 import { openHubPage } from "$lib/hub/web";
-import { syncFavorites } from "$lib/schedule/sync.svelte";
+import { resetFavorites } from "$lib/schedule/sync.svelte";
 import Button from "./Button.svelte";
 
 ;type $$ComponentProps =  { onsaved?: (ok: boolean) => void };function $$render() {
@@ -33,11 +33,11 @@ import Button from "./Button.svelte";
     await setToken(event.id, tokenInput);
     clearCache();
     check = null;
+    void resetFavorites(event.id);
     if (!currentToken()) return onsaved?.(false);
     checking = true;
     try {
       check = { ok: true, me: await getMe() };
-      void syncFavorites();
     } catch (e) {
       check = { ok: false, error: e instanceof Error ? e.message : String(e) };
     } finally {

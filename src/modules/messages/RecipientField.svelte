@@ -5,7 +5,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { t } from "$lib/core/i18n";
-  import { knownPeople, lookupPerson, matchPeople, type Person } from "./people";
+  import { knownPeople, LOOKUP_DELAY_MS, lookupPerson, matchPeople, type Person } from "./people";
 
   let { value = $bindable("") }: { value?: string } = $props();
 
@@ -32,8 +32,8 @@
     clearTimeout(timer);
     const q = value.trim().replace(/^@/, "");
     checked = null;
-    if (q.length < 2) return;
-    // Nicht in den Vorschlägen → im Hub nachschlagen (verzögert, nicht bei jedem Tastendruck)
+    if (q.length < 3) return;
+    // Erst nach einer Tipp-Pause im Hub nachschlagen – aktives Tippen löst keine Anfragen aus
     timer = setTimeout(async () => {
       const p = suggestions.find((s) => s.username.toLowerCase() === q.toLowerCase()) ?? (await lookupPerson(q));
       if (value.trim().replace(/^@/, "") !== q) return;
@@ -42,7 +42,7 @@
         suggestions = [p, ...suggestions];
         open = focused;
       }
-    }, 400);
+    }, LOOKUP_DELAY_MS);
   }
 
   function choose(p: Person) {
@@ -115,7 +115,6 @@
           onclick={() => choose(p)}
         >
           <span class="grow">{label(p)}</span>
-          {#if p.source === "speaker"}<span class="small muted">{t({ de: "Vortragend", en: "Speaker" })}</span>{/if}
         </li>
       {/each}
     </ul>
@@ -126,7 +125,7 @@
     {:else if checked}
       <span class="muted">{t({ de: "Im Hub nicht gefunden (oder Profil nicht öffentlich).", en: "Not found in the Hub (or profile not public)." })}</span>
     {:else}
-      <span class="muted">{t({ de: "Benutzername; Vorschläge aus Nachrichten und Vortragenden.", en: "Username; suggestions from messages and speakers." })}</span>
+      <span class="muted">{t({ de: "Benutzername; Vorschläge aus deinen Nachrichten.", en: "Username; suggestions from your messages." })}</span>
     {/if}
   </span>
 </div>

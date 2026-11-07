@@ -82,7 +82,8 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 27
+          # 26: neueste Version, auf der Gradle 9.9 läuft (27 wird noch nicht unterstützt)
+          java-version: 26
       # Cacht Gradle-Abhängigkeiten und den Wrapper (spart das Herunterladen bei jedem Lauf).
       - uses: gradle/actions/setup-gradle@v6
         with:

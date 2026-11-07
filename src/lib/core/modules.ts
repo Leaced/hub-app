@@ -35,8 +35,11 @@ interface ModuleBase {
   title: Text;
   /** Name eines Bootstrap-Icons, siehe https://icons.getbootstrap.com */
   icon: string;
-  /** Abschnitt im Seitenmenü. Ohne Abschnitt erscheint das Modul nicht im Menü (z. B. Start). */
-  section?: SectionId;
+  /**
+   * Abschnitt im Seitenmenü (eingebaut: SECTIONS; aus dem Hub-Menü: "hub-<n>").
+   * Ohne Abschnitt erscheint das Modul nicht im Menü (z. B. Profil).
+   */
+  section?: SectionId | (string & {});
   /** Sortierung innerhalb des Abschnitts, kleiner = weiter oben. */
   order?: number;
   /** Nur auf diesen Plattformen anzeigen. Leer/undefiniert = überall. */

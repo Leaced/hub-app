@@ -1,16 +1,11 @@
 /**
- * Inhalte aus dem Hub-Wiki in der App anzeigen (z. B. die Hub-Startseite).
- *
- * Für Wiki-Seiten gibt es keine API. Die Startseite des Hubs ist eine Widget-Seite
- * (core/widget_pages/builtin/start.yml) aus der Wiki-Seite „hub/start“ und dem Fahrplan.
- * Die App lädt deshalb die Wiki-Seite als HTML (wie ein Browser, ohne Anmeldung),
- * nimmt nur den Inhalt (article.hub-text in plainui/static_page.html.j2), entfernt alles
- * Aktive (Skripte, Formulare, Stile, Ereignisse) und schreibt Links um:
+ * HTML aus dem Hub in der App anzeigen (z. B. die Hub-Startseite, siehe site.svelte.ts).
+ * Für diese Seiten gibt es keine API; die App lädt sie als HTML, entfernt alles Aktive
+ * (Skripte, Formulare, Stile, Ereignisse) und schreibt Links um:
  * Hub-Seiten, die es nativ gibt, öffnen sich in der App, andere Hub-Seiten in der
  * Webansicht, alles andere im Browser.
  */
 import type { EventConfig } from "$lib/config/events";
-import { isTauri } from "$lib/core/platform";
 
 export type LinkTarget =
   | { kind: "app"; route: string[] }
@@ -146,25 +141,4 @@ export function sanitize(root: Element, base: string, ev: Pick<EventConfig, "hub
       if (target.kind === "external") el.setAttribute("rel", "noopener noreferrer");
     }
   }
-}
-
-export interface WikiContent {
-  html: string;
-  url: string;
-}
-
-/** Lädt eine Wiki-Seite des Hubs und gibt bereinigtes HTML zurück (null = keine/nicht öffentlich). */
-export async function fetchWikiPage(ev: EventConfig, lang: string, path = "hub/start"): Promise<WikiContent | null> {
-  const url = `${ev.hubBase}/${lang}/wiki/${path.replace(/^\/|\/$/g, "")}/`;
-  const f: typeof fetch = isTauri() ? ((await import("@tauri-apps/plugin-http")).fetch as typeof fetch) : fetch;
-  const res = await f(url, { headers: { Accept: "text/html" } });
-  if (!res.ok) return null;
-  const finalUrl = res.url || url;
-  // Weitergeleitet zur Anmeldung = Seite nicht öffentlich
-  if (/\/accounts\/login|\/ticket\/redeem/.test(finalUrl)) return null;
-  const doc = new DOMParser().parseFromString(await res.text(), "text/html");
-  const article = doc.querySelector("article.hub-text");
-  if (!article || !article.textContent?.trim()) return null;
-  sanitize(article, finalUrl, ev);
-  return { html: article.innerHTML, url: finalUrl };
 }

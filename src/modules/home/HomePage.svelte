@@ -13,10 +13,9 @@
   import { openHubPage } from "$lib/hub/web";
   import Button from "$lib/ui/Button.svelte";
   import { THEMES, resolveTheme } from "$themes/index";
-  import { fetchWikiPage, type WikiContent } from "$lib/hub/wiki";
-  import { cachedResource } from "$lib/storage/idb";
+  import { hubSite } from "$lib/hub/site.svelte";
+  import { features } from "$lib/hub/features.svelte";
   import HubContent from "$lib/ui/HubContent.svelte";
-  import { untrack } from "svelte";
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   let { params: _params }: { params: string[] } = $props();
@@ -33,22 +32,9 @@
     });
   const start = $derived(conf?.start ?? event.start);
 
-  // Inhalt der Hub-Startseite (Wiki-Seite „hub/start“), offline zwischengespeichert
-  let welcome = $state<WikiContent | null>(null);
-  $effect(() => {
-    const ev = event;
-    const lang = settings.lang;
-    untrack(() => {
-      welcome = null;
-      const key = `${ev.id}:start-${lang}`;
-      const apply = (v: WikiContent | null) => {
-        if (getEvent(settings.eventId).id === ev.id && settings.lang === lang) welcome = v;
-      };
-      cachedResource(key, 6 * 60 * 60 * 1000, () => fetchWikiPage(ev, lang), apply)
-        .then(apply)
-        .catch(() => {});
-    });
-  });
+  // Inhalt der Hub-Startseite (geladen in App.svelte über site.svelte.ts, offline zwischengespeichert)
+  const welcome = $derived(hubSite.key === `${event.id}:${settings.lang}` ? hubSite.site?.content : null);
+  const hasSchedule = $derived(!(features.eventId === event.id && features.flags["data:schedule"] === false));
   const end = $derived(conf?.end ?? event.end);
 </script>
 
@@ -65,14 +51,16 @@
 
 <div class="actions">
   <Button icon="qr-code-scan" onclick={() => navigate("badges", "scan")}>{t({ de: "Badge scannen", en: "Scan badge" })}</Button>
-  <Button variant="ghost" icon="calendar-event" onclick={() => navigate("schedule", "now")}>
-    {t({ de: "Events (Jetzt)", en: "Events (now)" })}
-  </Button>
+  {#if hasSchedule}
+    <Button variant="ghost" icon="calendar-event" onclick={() => navigate("schedule", "now")}>
+      {t({ de: "Events (Jetzt)", en: "Events (now)" })}
+    </Button>
+  {/if}
 </div>
 
 {#if welcome}
   <section class="welcome" aria-label={t({ de: "Aus dem Hub", en: "From the Hub" })}>
-    <HubContent html={welcome.html} />
+    <HubContent html={welcome} />
   </section>
 {/if}
 

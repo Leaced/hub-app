@@ -10,7 +10,9 @@
   import Nav from "$lib/ui/Nav.svelte";
   import Button from "$lib/ui/Button.svelte";
   import { loadHubMeta } from "$lib/hub/meta.svelte";
-  import { loadFeatures, moduleAvailable } from "$lib/hub/features.svelte";
+  import { features, loadFeatures, moduleAvailable } from "$lib/hub/features.svelte";
+  import { hubSite, loadHubSite } from "$lib/hub/site.svelte";
+  import { menuFromHubNav } from "$lib/hub/menu";
   import { recordCrash, unseenCrashes, markSeen } from "$lib/crash/reports.svelte";
   import { PUBLIC_MODULES } from "$modules/index";
   import { refreshMergedSchedule } from "$lib/schedule/sync.svelte";
@@ -26,8 +28,25 @@
   const modules = $derived<AppModule[]>(
     sortModules(getModules(eventId), currentPlatform).filter((m) => (authed ? m.id !== "login" : PUBLIC_MODULES.includes(m.id))),
   );
-  /** Menü: nur, was der Hub der Veranstaltung (schon) anbietet */
-  const menu = $derived(modules.filter((m) => moduleAvailable(m.id, eventId)));
+  /**
+   * Menü: wie das Seitenmenü des Hubs selbst (aus der Hub-Startseite gelesen, site.svelte.ts).
+   * Ist es (noch) nicht bekannt, das eingebaute Menü – gefiltert nach dem, was es gibt.
+   */
+  const hubMenu = $derived.by(() => {
+    if (!authed) return null;
+    const nav = hubSite.key === `${eventId}:${settings.lang}` ? hubSite.site?.nav : null;
+    if (!nav) return null;
+    const native = new Set(modules.filter((m) => m.kind === "native").map((m) => m.id));
+    const known = features.eventId === eventId;
+    return menuFromHubNav(nav, {
+      ev: getEvent(eventId),
+      native,
+      lightning: known && features.flags["data:lightning"] === true,
+      rooms: known && features.flags["data:rooms"] === true,
+      extras: modules,
+    });
+  });
+  const menu = $derived(hubMenu?.items ?? modules.filter((m) => moduleAvailable(m.id, eventId)));
   const startModule = $derived(authed ? "home" : "login");
   const active = $derived(modules.find((m) => m.id === (route.module || startModule)));
 
@@ -69,6 +88,14 @@
     untrack(() => void loadFeatures(getEvent(id), settings.lang));
   });
 
+  // Menü und Startseite des Hubs (für Menü und „Willkommen“)
+  $effect(() => {
+    const id = eventId;
+    const lang = settings.lang;
+    if (!authed) return;
+    untrack(() => void loadHubSite(getEvent(id), lang));
+  });
+
   // System-Hell/Dunkel-Wechsel beachten, wenn "auto" gewählt ist.
   $effect(() => {
     const mq = matchMedia("(prefers-color-scheme: light)");
@@ -89,7 +116,7 @@
   {t({ de: "Zum Inhalt springen", en: "Skip to content" })}
 </a>
 
-<Nav modules={menu} home={startModule} />
+<Nav modules={menu} home={startModule} sections={hubMenu?.sections} />
 
 <p class="sr-only" aria-live="polite">{announcement}</p>
 

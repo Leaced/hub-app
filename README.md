@@ -4,7 +4,7 @@ Inoffizielle App für den [Hub](https://events.ccc.de/congress/2026/hub) des Cha
 Nicht vom CCC. Läuft auf **Android** und **Linux** (Tauri 2, Svelte 5).
 
 - Aufbau, Menü und Bezeichnungen wie im Hub: Kategorien Konferenz / Besucher / Mein Congress, sechs Kacheln, Logo der Veranstaltung aus `/conference/`
-- **Willkommen** mit Logo, Daten, dem Inhalt der Hub-Startseite (Wiki-Seite `hub/start`, bereinigt; Links öffnen
+- **Willkommen** mit Logo, Daten, dem Inhalt der Hub-Startseite (bereinigt; Links öffnen
   möglichst die passende App-Seite) und der Meta-Navigation des Hubs (`/metanav/`, mit Grafiken)
 - **Streams** nativ: Livestreams (streaming.media.ccc.de, HLS über die Webansicht bzw. hls.js, Audio-only,
   Übersetzung) und Aufzeichnungen (media.ccc.de); im Fahrplan „Live ansehen“ / „Aufzeichnung ansehen“
@@ -18,8 +18,9 @@ Nicht vom CCC. Läuft auf **Android** und **Linux** (Tauri 2, Svelte 5).
   (der Hub öffnet die Token-Seite, die App füllt sie aus, nach „Erstellen“ übernimmt sie den Schlüssel selbst)
   → bestätigen. Schlüssel von Hand einfügen geht weiterhin. Ohne Konto zeigt das Menü nur „Anmelden“
 - **Favoriten** gehören zum Hub-Konto (Hub ist führend, Änderungen offline per Warteschlange)
-- **Menü nur mit dem, was es gibt**: Wiki, Brett, Tauschbörsen (Hub-Funktionen) sowie Assemblies, Projekte,
-  Räume, Badges, Fahrplan (Inhalte der API) werden je Veranstaltung geprüft; Fehlendes wird ausgeblendet
+- **Menü wie im Hub**: Die App liest das Seitenmenü aus der Hub-Startseite (Kategorien, Einträge, Symbole) und
+  zeigt genau das; was es nativ gibt, öffnet die App-Seite. Ohne Netz/beim ersten Start: eingebautes Menü,
+  gefiltert nach Hub-Funktionen (Wiki, Brett, Tauschbörsen) und Inhalten der API
 - **Weitere Veranstaltungen**: Hub-Adresse eingeben (z. B. Easterhegg, Camp) oder nach üblichen Adressen suchen lassen
 - **Fehlerberichte**: Abstürze aus Oberfläche, Rust und Android werden gespeichert und angezeigt
   (kopieren oder als GitHub-Issue melden, nichts wird automatisch verschickt)

@@ -22,8 +22,8 @@
   let pendingNow = $state(false);
   $effect(() => {
     const p = params[0];
-    if (p === "sos") {
-      view.kind = "sos";
+    if (p === "sos" || p === "lightning") {
+      view.kind = p;
       view.onlyFavorites = false;
     } else if (p === "my") {
       view.onlyFavorites = true;

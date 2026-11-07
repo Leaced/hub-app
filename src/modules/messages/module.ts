@@ -5,7 +5,7 @@ export default nativeModule({
   id: "messages",
   title: { de: "Nachrichten", en: "Messages" },
   icon: "envelope",
-  section: "mycongress",
+  // Ohne Menüeintrag: Nachrichten gibt es als Kachel oben im Seitenmenü
   order: 300,
   component: MessagesPage,
 });

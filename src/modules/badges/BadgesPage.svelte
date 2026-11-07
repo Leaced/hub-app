@@ -13,12 +13,13 @@
   import PageHeader from "$lib/ui/PageHeader.svelte";
   import SearchField from "$lib/ui/SearchField.svelte";
   import BadgeTile from "./BadgeTile.svelte";
+  import ManageBadges from "./ManageBadges.svelte";
   import QrScanner from "./QrScanner.svelte";
   import { scannerAvailable } from "./scanner";
   import Spinner from "$lib/ui/Spinner.svelte";
 
   let { params }: { params: string[] } = $props();
-  let tab = $derived(params[0] === "all" ? "all" : "mine");
+  let tab = $derived(params[0] === "all" ? "all" : params[0] === "manage" ? "manage" : "mine");
   // #/badges/scan öffnet direkt den Scanner (z. B. von der Startseite)
   let query = $state("");
   let pasted = $state("");
@@ -128,14 +129,19 @@
   </section>
 
   <nav class="tabs" aria-label="Badges">
-    <a href={href("badges")} class:active={tab === "mine"}>{t({ de: "Meine", en: "Mine" })}</a>
-    <a href={href("badges", "all")} class:active={tab === "all"}>{t({ de: "Alle", en: "All" })}</a>
+    <a href={href("badges")} class:active={tab === "mine"} aria-current={tab === "mine" ? "page" : undefined}>{t({ de: "Meine", en: "Mine" })}</a>
+    <a href={href("badges", "all")} class:active={tab === "all"} aria-current={tab === "all" ? "page" : undefined}>{t({ de: "Alle", en: "All" })}</a>
+    <a href={href("badges", "manage")} class:active={tab === "manage"} aria-current={tab === "manage" ? "page" : undefined}>{t({ de: "Badge-Verwaltung", en: "Manage Badges" })}</a>
   </nav>
 
-  <SearchField bind:value={query} placeholder={t({ de: "Badges suchen", en: "Search badges" })} />
+  {#if tab !== "manage"}
+    <SearchField bind:value={query} placeholder={t({ de: "Badges suchen", en: "Search badges" })} />
+  {/if}
 
   {#key `${tab}-${reloadKey}-${settings.eventId}`}
-    {#if tab === "mine" && !hasToken}
+    {#if tab === "manage"}
+      <ManageBadges />
+    {:else if tab === "mine" && !hasToken}
       <p class="muted">
         {t({ de: "Für deine Badges brauchst du einen API-Token.", en: "You need an API token to see your badges." })}
       </p>
@@ -198,8 +204,14 @@
     display: flex;
     gap: var(--space-2);
   }
+  .tabs {
+    flex-wrap: wrap;
+  }
   .tabs a {
-    padding: var(--space-2) var(--space-3);
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 var(--space-3);
     border-radius: var(--radius);
     color: var(--c-text);
     border: 1px solid var(--c-border);

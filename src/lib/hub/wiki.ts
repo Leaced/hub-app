@@ -72,6 +72,7 @@ export function linkTarget(raw: string, ev: Pick<EventConfig, "hubBase">): LinkT
     case "pm":
       return { kind: "app", route: ["messages"] };
     case "me":
+      if (b === "manage_badges") return { kind: "app", route: ["badges", "manage"] };
       return b ? hub : { kind: "app", route: ["profile"] };
     default:
       return hub;

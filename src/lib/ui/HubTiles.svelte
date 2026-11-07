@@ -9,7 +9,6 @@
   import { t, type Text } from "$lib/core/i18n";
   import { navigate } from "$lib/core/router.svelte";
   import { loggedIn, settings, updateSettings } from "$lib/core/settings.svelte";
-  import { logout as removeToken } from "$lib/core/account";
   import { hubLinks } from "$lib/hub/links";
   import { openHubPage } from "$lib/hub/web";
   import { THEMES } from "$themes/index";
@@ -41,15 +40,9 @@
     onaction?.();
     openHubPage(url);
   }
-  /** Abmelden = Token dieser Veranstaltung entfernen (danach nur noch die Anmeldung) */
-  async function logout() {
+  function go(module: string, ...params: string[]) {
     onaction?.();
-    await removeToken();
-    navigate("login");
-  }
-  function go(module: string) {
-    onaction?.();
-    navigate(module);
+    navigate(module, ...params);
   }
 
   const tiles: Tile[] = [
@@ -111,11 +104,10 @@
         // wie das Kontomenü im Hub (components/nav.html.j2)
         { label: t({ de: "Profil", en: "Profile" }), icon: "person", run: () => go("profile") },
         { label: t({ de: "Dein Profil bearbeiten", en: "Edit your profile" }), icon: "pencil", external: true, run: () => web(links.profile) },
-        { label: t({ de: "Badge-Verwaltung", en: "Manage Badges" }), icon: "award", external: true, run: () => web(links.manageBadges) },
+        { label: t({ de: "Badge-Verwaltung", en: "Manage Badges" }), icon: "award", run: () => go("badges", "manage") },
         { label: t({ de: "Kontoeinstellungen", en: "Account settings" }), icon: "gear", external: true, run: () => web(links.account) },
         { label: t({ de: "Passwort ändern", en: "Change password" }), icon: "shield-lock", external: true, run: () => web(links.changePassword) },
         { label: t({ de: "API Tokens verwalten", en: "Manage API tokens" }), icon: "key", external: true, run: () => web(links.apiTokens) },
-        { label: t({ de: "Abmelden", en: "Log out" }), icon: "box-arrow-right", run: logout },
       ],
     },
   ];

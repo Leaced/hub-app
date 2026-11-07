@@ -83,7 +83,7 @@
         {/if}
         <div class="row">
           <a class="link" href={href("badges")}>{t({ de: "Alle meine Badges", en: "All my badges" })}</a>
-          <Button variant="ghost" icon="box-arrow-up-right" onclick={() => openHubPage(links.manageBadges)}>{t({ de: "Badge-Verwaltung", en: "Manage Badges" })}</Button>
+          <a class="link" href={href("badges", "manage")}>{t({ de: "Badge-Verwaltung", en: "Manage Badges" })}</a>
         </div>
       {/snippet}
     </Async>

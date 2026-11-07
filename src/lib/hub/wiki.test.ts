@@ -20,7 +20,7 @@ describe("linkTarget", () => {
   });
   it("andere Hub-Seiten in der Webansicht, Fremdes im Browser", () => {
     expect(linkTarget(`${H}/de/wiki/venue/`, ev)).toEqual({ kind: "hub", url: `${H}/de/wiki/venue/` });
-    expect(linkTarget(`${H}/de/me/manage_badges/`, ev)?.kind).toBe("hub");
+    expect(linkTarget(`${H}/de/me/manage_badges/`, ev)).toEqual({ kind: "app", route: ["badges", "manage"] });
     expect(linkTarget("https://events.ccc.de/congress/2026/infos/", ev)?.kind).toBe("hub");
     expect(linkTarget("https://events.ccc.de/congress/2025/hub/de/assemblies/", ev)?.kind).toBe("hub");
     expect(linkTarget("https://example.org/", ev)).toEqual({ kind: "external", url: "https://example.org/" });

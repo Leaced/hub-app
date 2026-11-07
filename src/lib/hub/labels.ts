@@ -41,3 +41,12 @@ export const ROOM_RECORDING_ICON: Record<string, string> = {
   recording_not_possible: "camera-video-off",
   unknown: "question-circle",
 };
+
+/** Sichtbarkeit eines eigenen Badges (core/choices/user.py: UserBadgeVisibility, Texte aus core/locale) */
+export const BADGE_VISIBILITY: Record<string, Text> = {
+  public: { de: "öffentlich", en: "public" },
+  friends: { de: "nur Freunde", en: "friends only" },
+  club: { de: "nur Personen die das Badge auch haben", en: "others having this badge" },
+  clubANDfriends: { de: "nur Freunde und solche Personen, die das Badge ebenfalls haben", en: "friends and others having this badge" },
+  private: { de: "niemand", en: "private" },
+};

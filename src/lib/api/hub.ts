@@ -104,6 +104,13 @@ export const listBadges = (assemblyId?: string) =>
 /** Badges, die dem angemeldeten Benutzer verliehen wurden. Braucht Token mit read_private. */
 export const listMyBadges = () => fetchAll<Badge>("/badges/", { awarded: "true", sortBy: "name", sortOrder: "asc" });
 
+/** Eigene, angenommene Badges (für die Badge-Verwaltung; „angenommen“ ändert nur der Hub) */
+export const listAcceptedBadges = () => fetchAll<Badge>("/badges/", { accepted: "true", sortBy: "name", sortOrder: "asc" }, 40, false);
+
+/** Eigene Badges mit dieser Sichtbarkeit (public, friends, club, clubANDfriends, private) */
+export const listBadgesByVisibility = (visibility: string) =>
+  fetchAll<Badge>("/badges/", { visibility, sortBy: "name", sortOrder: "asc" }, 40, false);
+
 /** Löst ein Badge ein. Braucht Token mit Scope "interact". Gibt zurück, ob es neu verliehen wurde. */
 export async function redeemBadge(token: string): Promise<boolean> {
   clearCache();

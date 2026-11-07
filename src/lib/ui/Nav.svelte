@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
   import { getEvent } from "$lib/config/events";
-  import { t } from "$lib/core/i18n";
+  import { t, type Text } from "$lib/core/i18n";
   import { SECTIONS, type AppModule } from "$lib/core/modules";
   import { href, route } from "$lib/core/router.svelte";
   import { settings } from "$lib/core/settings.svelte";
@@ -17,11 +17,23 @@
   import { inbox } from "$lib/messages/store.svelte";
   import { tick } from "svelte";
 
-  let { modules, home = "home" }: { modules: AppModule[]; home?: string } = $props();
+  let {
+    modules,
+    home = "home",
+    sections: sectionList = SECTIONS,
+  }: { modules: AppModule[]; home?: string; sections?: readonly { id: string; title: Text }[] } = $props();
   let open = $state(false);
   let menuBtn: HTMLButtonElement | undefined = $state();
   let menuEl: HTMLElement | undefined = $state();
   const narrow = () => matchMedia("(max-width: 899px)").matches;
+  /** Schmaler Bildschirm (Menü schiebt sich herein) – für das Zurücksetzen der Kacheln */
+  let narrowNow = $state(narrow());
+  $effect(() => {
+    const mq = matchMedia("(max-width: 899px)");
+    const on = () => (narrowNow = mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  });
 
   const event = $derived(getEvent(settings.eventId));
   /** Titel der aktuellen Seite für die obere Leiste (wie hub-mobile-nav-title) */
@@ -31,7 +43,7 @@
   });
 
   const sections = $derived(
-    SECTIONS.map((s) => ({ ...s, items: modules.filter((m) => m.section === s.id) })).filter((s) => s.items.length),
+    sectionList.map((s) => ({ ...s, items: modules.filter((m) => m.section === s.id) })).filter((s) => s.items.length),
   );
 
   function activate(m: AppModule, e: MouseEvent) {
@@ -48,15 +60,24 @@
     return "#";
   }
 
-  /** Aktiv: genau diese Route (Routen-Einträge) bzw. das Modul ohne passenden Routen-Eintrag */
-  function isActive(m: AppModule): boolean {
+  /**
+   * Aktiver Eintrag: unter allen Einträgen, die zur aktuellen Route passen, der genaueste
+   * (z. B. „Self-organized Sessions“ = schedule/sos statt „Fahrplan“ = schedule).
+   */
+  const activeId = $derived.by(() => {
     const mod = route.module || home;
-    if (m.kind === "route") return mod === m.target && m.params.join("/") === route.params.slice(0, m.params.length).join("/");
-    if (m.kind === "native" && mod === m.id) {
-      return !modules.some((r) => r.kind === "route" && r.target === m.id && r.params.join("/") === route.params.slice(0, r.params.length).join("/") && r.params.length);
+    let best: { id: string; score: number } | null = null;
+    for (const m of modules) {
+      let score = -1;
+      if (m.kind === "native" && m.id === mod) score = 0;
+      else if (m.kind === "route" && m.target === mod && m.params.join("/") === route.params.slice(0, m.params.length).join("/")) {
+        score = m.params.length + 0.5;
+      }
+      if (score >= 0 && (!best || score > best.score)) best = { id: m.id, score };
     }
-    return false;
-  }
+    return best?.id ?? null;
+  });
+  const isActive = (m: AppModule) => m.id === activeId;
 
   // Menü schließen, wenn sich die Route ändert.
   $effect(() => {
@@ -116,7 +137,7 @@
       {/snippet}
     </HubLogo>
   </a>
-  <div class="hub-tiles"><HubTiles onaction={() => (open = false)} /></div>
+  <div class="hub-tiles"><HubTiles onaction={() => (open = false)} visible={open || !narrowNow} /></div>
   {#each sections as s (s.id)}
     <p class="category">{t(s.title)}</p>
     <ul>

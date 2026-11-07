@@ -1,6 +1,8 @@
 <!-- Öffentliches Profil (/users/{username}) – wie die Profilseite im Hub. -->
 <script lang="ts">
   import { getUser } from "$lib/api/hub";
+  import { ApiError } from "$lib/api/client";
+  import { hubUnpublished } from "$lib/hub/site.svelte";
   import { getEvent } from "$lib/config/events";
   import { pickTranslated, t } from "$lib/core/i18n";
   import { navigate } from "$lib/core/router.svelte";
@@ -14,6 +16,13 @@
 
   let { params }: { params: string[] } = $props();
   const username = $derived(params[0] ?? "");
+  const event = $derived(getEvent(settings.eventId));
+  const links = $derived(hubLinks(event, settings.lang));
+  // Der Hub zeigt Profilseiten erst, wenn die Veranstaltung veröffentlicht ist
+  const canOpenInHub = $derived(!hubUnpublished(event.id, settings.lang));
+
+  /** 404 = Profil nicht öffentlich oder unbekannt → eigener Hinweis statt Fehlermeldung */
+  const loadUser = (name: string) => getUser(name).catch((e) => (e instanceof ApiError && e.status === 404 ? null : Promise.reject(e)));
 </script>
 
 {#if !username}
@@ -21,9 +30,27 @@
   <p class="muted">{t({ de: "Kein Benutzer angegeben.", en: "No user given." })}</p>
 {:else}
   {#key username}
-    <Async load={() => getUser(username)}>
+    <Async load={() => loadUser(username)}>
       {#snippet children(u)}
-        <PageHeader title={u.display_name || u.slug} />
+        {#if !u}
+          <PageHeader title={`@${username}`} />
+          <div class="stack">
+            <p>
+              {t({
+                de: "Dieses Profil ist nicht öffentlich sichtbar oder existiert nicht.",
+                en: "This profile is not publicly visible or does not exist.",
+              })}
+            </p>
+            <p class="small muted">
+              {t({
+                de: "Ist es dein eigenes? Die Sichtbarkeit stellst du im Hub unter „Dein Profil bearbeiten“ ein.",
+                en: "Is it your own? You set its visibility in the Hub under “Edit your profile”.",
+              })}
+            </p>
+            <div><Button variant="ghost" icon="pencil" onclick={() => openHubPage(links.profile)}>{t({ de: "Dein Profil bearbeiten", en: "Edit your profile" })}</Button></div>
+          </div>
+        {:else}
+        <PageHeader title={u.display_name || u.slug || username} />
         <div class="stack">
           <div class="row head">
             {#if u.avatar?.url}
@@ -42,11 +69,14 @@
             {#if currentToken()}
               <Button icon="envelope" onclick={() => navigate("messages", "new", username)}>{t({ de: "Nachricht senden", en: "Send message" })}</Button>
             {/if}
-            <Button variant="ghost" icon="globe" onclick={() => openHubPage(hubLinks(getEvent(settings.eventId), settings.lang).user(u.slug))}>
-              {t({ de: "Im Hub öffnen", en: "Open in Hub" })}
-            </Button>
+            {#if canOpenInHub}
+              <Button variant="ghost" icon="globe" onclick={() => openHubPage(links.user(u.slug || username))}>
+                {t({ de: "Im Hub öffnen", en: "Open in Hub" })}
+              </Button>
+            {/if}
           </div>
         </div>
+        {/if}
       {/snippet}
     </Async>
   {/key}

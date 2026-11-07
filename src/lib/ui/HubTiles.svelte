@@ -16,7 +16,7 @@
   import Icon from "./Icon.svelte";
   import { inbox } from "$lib/messages/store.svelte";
 
-  let { onaction }: { onaction?: () => void } = $props();
+  let { onaction, visible = true }: { onaction?: () => void; visible?: boolean } = $props();
 
   interface Option {
     label: string;
@@ -125,6 +125,10 @@
   const visibleTiles = $derived(loggedIn() ? tiles : tiles.filter((x) => PUBLIC_TILES.includes(x.id)));
 
   let openId = $state<string | null>(null);
+  // Menü geschlossen → aufgeklappte Kachel wieder einklappen
+  $effect(() => {
+    if (!visible) openId = null;
+  });
   let panel: HTMLUListElement | undefined = $state();
   const openTile = $derived(tiles.find((x) => x.id === openId));
 

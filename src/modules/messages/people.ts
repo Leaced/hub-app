@@ -55,7 +55,7 @@ export function matchPeople(people: Person[], query: string, limit = 8): Person[
 }
 
 /** Pause nach dem letzten Tastendruck, bevor im Hub nachgeschlagen wird */
-export const LOOKUP_DELAY_MS = 700;
+export const LOOKUP_DELAY_MS = 1200;
 const lookups = new Map<string, Promise<Person | null>>();
 
 /** Genau diesen Benutzernamen im Hub nachschlagen (null = gibt es nicht/nicht öffentlich). Zwischengespeichert. */

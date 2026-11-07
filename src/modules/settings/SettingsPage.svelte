@@ -12,6 +12,7 @@
   import { THEMES } from "$themes/index";
 
   const NEEDED_SCOPES = ["read_private", "interact"];
+  const FONT_SCALES = [0.875, 1, 1.125, 1.25, 1.5, 1.75, 2];
 
   let tokenInput = $state(settings.apiToken);
   let check = $state<{ ok: true; me: Me } | { ok: false; error: string } | null>(null);
@@ -68,6 +69,16 @@
       <option value="auto">{t({ de: "Hell/Dunkel wie System", en: "Light/dark like system" })}</option>
       {#each THEMES as th}<option value={th.id}>{th.label}</option>{/each}
     </select>
+  </label>
+
+  <label class="field">
+    <span>{t({ de: "Schriftgröße", en: "Text size" })}</span>
+    <select value={String(settings.fontScale)} onchange={(e) => updateSettings({ fontScale: Number(e.currentTarget.value) })}>
+      {#each FONT_SCALES as f}<option value={String(f)}>{Math.round(f * 100)} %</option>{/each}
+    </select>
+    <span class="small muted">
+      {t({ de: "Gilt für die ganze App (nicht für Hub-Webseiten).", en: "Applies to the whole app (not Hub web pages)." })}
+    </span>
   </label>
 
   <label class="field">

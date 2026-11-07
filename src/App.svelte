@@ -7,6 +7,7 @@
   import { settings } from "$lib/core/settings.svelte";
   import { t } from "$lib/core/i18n";
   import Nav from "$lib/ui/Nav.svelte";
+  import { tick } from "svelte";
   import { applyTheme, resolveTheme } from "$themes/index";
 
   let currentPlatform = $state<Platform>("web");
@@ -18,6 +19,25 @@
   $effect(() => {
     applyTheme(resolveTheme(settings.theme, settings.eventId));
     document.documentElement.lang = settings.lang;
+    // Alle Größen sind in rem → skaliert die ganze Oberfläche mit.
+    document.documentElement.style.fontSize = `${Math.round((settings.fontScale || 1) * 100)}%`;
+  });
+
+  // Barrierefreiheit: Bei Seitenwechsel Fokus auf die Überschrift setzen und ansagen.
+  let announcement = $state("");
+  let firstRender = true;
+  $effect(() => {
+    const title = active ? t(active.title) : "";
+    void route.params.join("/");
+    if (firstRender) {
+      firstRender = false;
+      return;
+    }
+    tick().then(() => {
+      const h1 = document.querySelector<HTMLElement>("main h1");
+      h1?.focus();
+      announcement = h1?.textContent?.trim() || title;
+    });
   });
 
   // System-Hell/Dunkel-Wechsel beachten, wenn "auto" gewählt ist.
@@ -34,9 +54,15 @@
   });
 </script>
 
+<a class="skip-link" href="#main" onclick={(e) => (e.preventDefault(), document.getElementById("main")?.focus())}>
+  {t({ de: "Zum Inhalt springen", en: "Skip to content" })}
+</a>
+
 <Nav {modules} />
 
-<main class="content">
+<p class="sr-only" aria-live="polite">{announcement}</p>
+
+<main class="content" id="main" tabindex="-1">
   {#if active && active.kind === "native"}
     {@const Page = active.component}
     {#key active.id}

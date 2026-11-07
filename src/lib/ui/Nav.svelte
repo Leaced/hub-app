@@ -11,9 +11,13 @@
   import { settings } from "$lib/core/settings.svelte";
   import { openHubPage } from "$lib/hub/web";
   import Icon from "./Icon.svelte";
+  import { tick } from "svelte";
 
   let { modules }: { modules: AppModule[] } = $props();
   let open = $state(false);
+  let menuBtn: HTMLButtonElement | undefined = $state();
+  let menuEl: HTMLElement | undefined = $state();
+  const narrow = () => matchMedia("(max-width: 899px)").matches;
 
   const event = $derived(getEvent(settings.eventId));
   const current = $derived(modules.find((m) => m.id === (route.module || "home")));
@@ -35,15 +39,32 @@
     open = false;
   });
 
+  // Barrierefreiheit: Bei offenem Menü ist der Rest der Seite inaktiv (inert),
+  // der Fokus springt ins Menü und beim Schließen zurück auf den Menü-Knopf.
+  $effect(() => {
+    if (!narrow()) return;
+    const main = document.getElementById("main");
+    if (open) {
+      main?.setAttribute("inert", "");
+      tick().then(() => menuEl?.querySelector<HTMLElement>("a, button")?.focus());
+    } else {
+      main?.removeAttribute("inert");
+      if (menuEl?.contains(document.activeElement)) menuBtn?.focus();
+    }
+  });
+
   function onkeydown(e: KeyboardEvent) {
-    if (e.key === "Escape") open = false;
+    if (e.key === "Escape" && open) {
+      open = false;
+      menuBtn?.focus();
+    }
   }
 </script>
 
 <svelte:window {onkeydown} />
 
 <header class="topbar">
-  <button class="menu-btn" aria-label={t({ de: "Menü", en: "Menu" })} aria-expanded={open} aria-controls="side-menu" onclick={() => (open = !open)}>
+  <button bind:this={menuBtn} class="menu-btn" aria-label={t({ de: "Menü", en: "Menu" })} aria-expanded={open} aria-controls="side-menu" onclick={() => (open = !open)}>
     <Icon name={open ? "x-lg" : "list"} />
   </button>
   <a class="title" href={href("home")}>{event.name}</a>
@@ -53,7 +74,7 @@
   <button class="backdrop" aria-label={t({ de: "Menü schließen", en: "Close menu" })} onclick={() => (open = false)}></button>
 {/if}
 
-<nav id="side-menu" class="menu" class:open aria-label={t({ de: "Hauptmenü", en: "Main menu" })}>
+<nav bind:this={menuEl} id="side-menu" class="menu" class:open aria-label={t({ de: "Hauptmenü", en: "Main menu" })}>
   <a class="brand" href={href("home")} onclick={() => (open = false)}>
     <span class="event">{event.name}</span>
     {#if event.motto}<span class="motto">{event.motto}</span>{/if}
@@ -135,10 +156,16 @@
     background: var(--c-bg);
     border-right: 1px solid var(--c-border);
     transform: translateX(-105%);
-    transition: transform 150ms ease-out;
+    /* visibility: geschlossenes Menü ist für Screenreader und Tastatur unsichtbar */
+    visibility: hidden;
+    transition:
+      transform 150ms ease-out,
+      visibility 0s linear 150ms;
   }
   .menu.open {
     transform: none;
+    visibility: visible;
+    transition: transform 150ms ease-out;
     box-shadow: var(--shadow);
   }
   @media (prefers-reduced-motion: reduce) {
@@ -206,6 +233,7 @@
   @media (min-width: 900px) {
     .menu {
       transform: none;
+      visibility: visible;
       transition: none;
       width: 260px;
       box-shadow: none;

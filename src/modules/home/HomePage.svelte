@@ -20,7 +20,7 @@
 
 <section class="hero">
   <p class="eyebrow">{event.name}</p>
-  {#if event.motto}<h1>{event.motto}</h1>{/if}
+  <h1 tabindex="-1">{event.motto ?? event.name}</h1>
   <p class="muted">{fmt(event.start)} – {fmt(event.end)} {event.start.slice(0, 4)}</p>
 </section>
 

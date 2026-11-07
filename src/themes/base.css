@@ -43,7 +43,7 @@
   --space-3: 15px;
   --space-4: 20px;
   --space-5: 40px;
-  --nav-height: 60px;
+  --nav-height: 3.75rem; /* rem, damit sie mit der Schriftgröße wächst */
   --shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 
   /* Deko: optionales Hintergrundbild eines Designs */
@@ -135,6 +135,23 @@ textarea {
 }
 .grow {
   flex: 1;
+}
+.skip-link {
+  position: fixed;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 1000;
+  padding: var(--space-2) var(--space-3);
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
+}
+/* Programmatisch fokussierte Überschriften (Seitenwechsel) ohne Rahmen */
+[tabindex="-1"]:focus:not(:focus-visible) {
+  outline: none;
 }
 .sr-only {
   position: absolute;

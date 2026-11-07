@@ -16,6 +16,8 @@ export interface Settings {
   /** Theme-ID oder "event" (= Standard-Design der Veranstaltung) oder "auto" (hell/dunkel nach System). */
   theme: string;
   lang: "de" | "en";
+  /** Schriftgröße relativ zur Standardgröße (1 = 100 %). */
+  fontScale: number;
   apiToken: string;
 }
 
@@ -23,6 +25,7 @@ const DEFAULTS: Settings = {
   eventId: AUTO_EVENT,
   theme: "event",
   lang: navigator.language?.startsWith("de") ? "de" : "en",
+  fontScale: 1,
   apiToken: "",
 };
 

@@ -74,12 +74,18 @@
     onclose();
   }
 
-  onMount(start);
+  let cancelWrap: HTMLDivElement | undefined = $state();
+  onMount(() => {
+    cancelWrap?.querySelector("button")?.focus();
+    start();
+  });
   onDestroy(() => {
     done = true;
     stop();
   });
 </script>
+
+<svelte:window onkeydown={(e) => e.key === "Escape" && close()} />
 
 <div class="scanner" role="dialog" aria-modal="true" aria-label={t({ de: "QR-Code scannen", en: "Scan QR code" })}>
   <!-- svelte-ignore a11y_media_has_caption -->
@@ -93,7 +99,7 @@
     {:else}
       <p>{t({ de: "QR-Code in den Rahmen halten", en: "Hold the QR code inside the frame" })}</p>
     {/if}
-    <Button variant="ghost" icon="x-lg" onclick={close}>{t({ de: "Abbrechen", en: "Cancel" })}</Button>
+    <div bind:this={cancelWrap}><Button variant="ghost" icon="x-lg" onclick={close}>{t({ de: "Abbrechen", en: "Cancel" })}</Button></div>
   </div>
 </div>
 

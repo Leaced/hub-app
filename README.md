@@ -102,6 +102,20 @@ npm run tauri dev    # Desktop-App (braucht Rust + webkit2gtk)
 npm run tauri android dev   # braucht Android SDK/NDK
 ```
 
+## Barrierefreiheit
+
+- Schriftgröße in den Einstellungen (87,5–200 %), alle Größen in rem
+- Screenreader: beschriftete Bedienelemente, Seitenwechsel wird angesagt und fokussiert,
+  „Zum Inhalt springen“, Menü mit Fokusführung (Escape schließt)
+- Designs „Hub hoher Kontrast“ und hell/dunkel; Animationen respektieren „Bewegung reduzieren“
+- Offen: Android-Systemschriftgröße automatisch übernehmen (braucht `gen/android` im Repo)
+
+## Abhängigkeiten
+
+Renovate läuft täglich per GitHub Actions und legt PRs an (Conventional Commits).
+Einmalig nötig: Secret `RENOVATE_TOKEN` (Fine-grained Token nur für dieses Repo mit
+Contents, Pull requests, Issues, Workflows: Read and write).
+
 ## Sicherheit
 
 - Hub-Seiten laufen in derselben Webansicht, haben aber **keinen** Zugriff auf App-Funktionen.

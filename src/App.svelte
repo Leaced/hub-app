@@ -8,6 +8,8 @@
   import { t } from "$lib/core/i18n";
   import Nav from "$lib/ui/Nav.svelte";
   import SetupDialog from "$lib/ui/SetupDialog.svelte";
+  import { loadHubMeta } from "$lib/hub/meta.svelte";
+  import { refreshMergedSchedule } from "$lib/schedule/sync.svelte";
   import { tick } from "svelte";
   import { applyTheme, resolveTheme } from "$themes/index";
 
@@ -40,6 +42,12 @@
       h1?.focus();
       announcement = h1?.textContent?.trim() || title;
     });
+  });
+
+  // Stammdaten der Veranstaltung (Logo, Metanav, Räume, Tracks) laden – offline aus dem Cache
+  $effect(() => {
+    const id = getEvent(settings.eventId).id;
+    loadHubMeta(id).then(() => refreshMergedSchedule());
   });
 
   // System-Hell/Dunkel-Wechsel beachten, wenn "auto" gewählt ist.

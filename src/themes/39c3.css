@@ -24,6 +24,10 @@
   --c-warning: #efb100;
   --c-danger: #ff3719;
   --c-focus: #00f000;
+  /* wie im Hub: Grün und Lila wechseln sich in Logo und Überschriften ab */
+  --c-heading-1: #00f000;
+  --c-heading-2: #9673ff;
+  --c-category: #9673ff;
   --font-body: "Officer Sans", system-ui, sans-serif;
   --font-heading: "Kario", "Officer Sans", system-ui, sans-serif;
   --fw-heading: 700;

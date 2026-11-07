@@ -5,7 +5,7 @@
 import { getEvent } from "$lib/config/events";
 import { currentToken, settings } from "$lib/core/settings.svelte";
 import { apiV2 } from "./client";
-import type { Assembly, Badge, DataWrapper, Paginated, Project } from "./types";
+import type { Assembly, Badge, Conference, DataWrapper, HubEvent, HubUser, Message, MetaNavItem, Paginated, Project, Room, Track } from "./types";
 
 export interface ListQuery {
   page?: number;
@@ -98,6 +98,69 @@ export async function listFavoriteEventIds(): Promise<string[]> {
 export async function setHubFavorite(eventId: string, on: boolean): Promise<void> {
   await apiV2(`/events/${encodeURIComponent(eventId)}/favorite/`, { method: on ? "POST" : "DELETE" });
 }
+
+// --- Favoriten für Assemblies und Projekte -------------------------------------------
+// Gleiche Scopes wie bei Events (read_favorites/write_favorites).
+
+export type FavoriteKind = "assemblies" | "projects" | "events";
+
+export async function setHubFavoriteOf(kind: FavoriteKind, id: string, on: boolean): Promise<void> {
+  clearCache();
+  await apiV2(`/${kind}/${encodeURIComponent(id)}/favorite/`, { method: on ? "POST" : "DELETE" });
+}
+
+// --- Veranstaltung, Metanav, Räume, Tracks, Events ------------------------------------
+
+export const getConference = async () => (await apiV2<DataWrapper<Conference>>("/conference/", { auth: false })).data;
+
+/** Liste ohne Paginierung (Hub liefert ein einfaches Array). */
+export const listMetaNav = () => apiV2<MetaNavItem[]>("/metanav/", { auth: false });
+
+export const listRooms = () => fetchAll<Room>("/rooms/", { sortBy: "name", sortOrder: "asc" });
+export const getRoom = async (id: string) => (await apiV2<DataWrapper<Room>>(`/rooms/${id}/`)).data;
+
+export async function listTracks(): Promise<Track[]> {
+  const res = await apiV2<Track[] | Paginated<Track>>("/conference/tracks/", { auth: false });
+  return Array.isArray(res) ? res : res.data;
+}
+
+/** Alle Events des Hubs (auch Self-organized Sessions und Events ohne Raum). */
+export const listHubEvents = () => fetchAll<HubEvent>("/events/", { sortBy: "id", sortOrder: "asc" }, 100, false);
+
+// --- Projekte (Detail) ---------------------------------------------------------------
+
+export const getProject = async (id: string) => (await apiV2<DataWrapper<Project>>(`/projects/${id}/`)).data;
+
+// --- Nachrichten (Scope "messages") ----------------------------------------------------
+
+export function listMessages(box: "received" | "sent"): Promise<Message[]> {
+  return fetchAll<Message>("/messages/", { [box]: "true", sortBy: "timestamp", sortOrder: "desc" }, 20, false);
+}
+
+export async function countUnread(): Promise<number> {
+  const res = await apiV2<Paginated<Message>>("/messages/", { query: { received: "true", read: "false", pageSize: 1, page: 1 } });
+  return res.pagination.total;
+}
+
+export const getMessage = async (id: string) => (await apiV2<DataWrapper<Message>>(`/messages/${id}/`)).data;
+
+export async function markRead(ids: string[]): Promise<void> {
+  if (ids.length) await apiV2("/messages/read/", { method: "PATCH", body: { message_ids: ids } });
+}
+
+export const deleteMessage = (id: string) => apiV2(`/messages/${id}/`, { method: "DELETE" });
+
+export async function sendMessage(recipient: string, subject: string, body: string): Promise<Message> {
+  const res = await apiV2<DataWrapper<Message>>("/messages/", {
+    method: "POST",
+    body: { recipient_username: recipient, subject, body },
+  });
+  return res.data;
+}
+
+// --- Benutzer --------------------------------------------------------------------------
+
+export const getUser = async (username: string) => (await apiV2<DataWrapper<HubUser>>(`/users/${encodeURIComponent(username)}`)).data;
 
 // --- Auth ---------------------------------------------------------------------
 

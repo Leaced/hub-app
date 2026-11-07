@@ -34,7 +34,7 @@ async function getFetch(): Promise<FetchFn> {
 }
 
 export interface RequestOptions {
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PATCH" | "DELETE" | "OPTIONS";
   query?: Record<string, string | number | undefined>;
   body?: unknown;
   /** Token mitschicken, falls vorhanden (Standard: ja). */

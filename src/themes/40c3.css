@@ -33,11 +33,10 @@
 }
 
 /*
- * Umsetzung wie die Hub-Themes (39c3.scss, easterhegg): Das Design steckt in wenigen
- * Variablen – Hintergrund, Text, EINE Akzentfarbe – und die Display-Schrift nur in
- * Seitenköpfen. Fließtext bleibt in einer gut lesbaren serifenlosen Schrift, Hack (laut
- * Styleguide für Text) nutzen wir für Zwischenüberschriften und kurze Metadaten.
- * Keine Unterstreichungen, keine Zusatzfarben in der Fläche.
+ * Umsetzung wie die Hub-Themes (39c3.scss): wenige Variablen – schwarzer Hintergrund,
+ * Text, zwei Akzentfarben aus dem Styleguide (Primärgrün + additional-02 Lavendel),
+ * die sich wie bei 39C3 (Grün/Lila) in Überschriften abwechseln. Display-Schrift nur in
+ * Seitenköpfen, Hack für Zwischenüberschriften/Metadaten, Fließtext serifenlos.
  */
 [data-theme="40c3"],
 [data-theme="40c3-light"] {
@@ -57,18 +56,20 @@
 }
 
 [data-theme="40c3"] {
-  --c-bg: #001300;
-  --c-surface: #061b06;
-  --c-surface-2: #0c240c;
+  --c-bg: #000000;
+  --c-surface: #0d0f0d;
+  --c-surface-2: #181b18;
   --c-text: #ebedf0;
   --c-text-strong: #ffffff;
   --c-text-muted: #a3aca3;
-  --c-border: #1e351e;
+  --c-border: #2a2f2a;
   --c-primary: #75b44b;
   --c-on-primary: #001300;
-  /* Links/Icons ebenfalls im Primärgrün – eine Akzentfarbe */
-  --c-secondary: #75b44b;
+  --c-secondary: #9fa4e8;
   --c-on-secondary: #001300;
+  --c-heading-1: #75b44b;
+  --c-heading-2: #9fa4e8;
+  --c-category: #9fa4e8;
   --c-success: #75b44b;
   --c-warning: #ffbc40;
   --c-danger: #ea6f82;
@@ -86,8 +87,12 @@
   --c-border: #c4cbc4;
   --c-primary: #75b44b;
   --c-on-primary: #001300;
-  --c-secondary: #2f6a1a; /* abgedunkeltes Grün für Text-Kontrast auf Hell */
+  /* abgedunkelte Akzente für Text-Kontrast auf Hell */
+  --c-secondary: #4a4fa8;
   --c-on-secondary: #ffffff;
+  --c-heading-1: #2f6a1a;
+  --c-heading-2: #4a4fa8;
+  --c-category: #4a4fa8;
   --c-success: #2f6a1a;
   --c-warning: #8a5a00;
   --c-danger: #a3244f;

@@ -6,6 +6,7 @@ import { registerModules } from "$lib/core/registry";
 import { loadCachedRemoteConfig, refreshRemoteConfig } from "$lib/config/remote.svelte";
 import { modules } from "$modules/index";
 import App from "./App.svelte";
+import { initNotifications } from "$lib/notify/manager";
 
 async function start() {
   await Promise.all([loadSettings(), loadCachedRemoteConfig()]);
@@ -25,6 +26,8 @@ async function start() {
   }
 
   mount(App, { target: document.getElementById("app")! });
+  // Fahrplan im Hintergrund aktuell halten, Erinnerungen/Änderungen melden
+  initNotifications();
 }
 
 start();

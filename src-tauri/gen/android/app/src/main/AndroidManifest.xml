@@ -4,6 +4,8 @@
     <!-- QR-Scanner (Kamera über getUserMedia in der Webansicht) -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- Erinnerungen pünktlich (Android 12/13 automatisch, ab 14 nach Freigabe durch den Nutzer) -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
     <!-- AndroidTV support -->
     <uses-feature android:name="android.software.leanback" android:required="false" />

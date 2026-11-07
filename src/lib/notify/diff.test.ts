@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import type { Schedule, Session } from "$lib/schedule/types";
+import { diffFavorites, favoriteFingerprints, fingerprint, notificationId } from "./diff";
+
+const s = (guid: string, over: Partial<Session> = {}): Session => ({
+  guid,
+  title: "Talk " + guid,
+  subtitle: "",
+  start: "2026-12-27T11:00:00+01:00",
+  startMs: 0,
+  endMs: 0,
+  durationMin: 40,
+  day: 0,
+  room: "Saal 1",
+  track: "",
+  type: "",
+  language: "",
+  abstract: "",
+  description: "",
+  persons: [],
+  url: "",
+  links: [],
+  ...over,
+});
+const sched = (sessions: Session[]): Schedule => ({ title: "", acronym: "", version: "1", timeZone: "Europe/Berlin", days: [], rooms: [], tracks: [], sessions });
+
+describe("diffFavorites", () => {
+  const before = favoriteFingerprints(sched([s("a"), s("b"), s("c"), s("x")]), ["a", "b", "c"]);
+
+  it("nimmt nur Favoriten in die Basis", () => {
+    expect(Object.keys(before).sort()).toEqual(["a", "b", "c"]);
+  });
+
+  it("erkennt verschobene, umgezogene, umbenannte und entfallene Einträge", () => {
+    const after = sched([
+      s("a", { start: "2026-12-27T12:00:00+01:00" }),
+      s("b", { room: "Saal G", title: "Neuer Titel" }),
+      s("x", { room: "egal, kein Favorit" }),
+    ]);
+    const ch = diffFavorites(before, after);
+    expect(ch.find((c) => c.guid === "a")?.kinds).toEqual(["time"]);
+    expect(ch.find((c) => c.guid === "b")?.kinds).toEqual(["room", "title"]);
+    expect(ch.find((c) => c.guid === "c")).toMatchObject({ kinds: ["removed"], title: "Talk c" });
+    expect(ch).toHaveLength(3);
+  });
+
+  it("meldet nichts ohne Änderung", () => {
+    expect(diffFavorites(before, sched([s("a"), s("b"), s("c")]))).toEqual([]);
+  });
+
+  it("Fingerabdruck und IDs sind stabil", () => {
+    expect(fingerprint(s("a"))).toBe("2026-12-27T11:00:00+01:00|40|Saal 1|Talk a");
+    expect(notificationId("abc")).toBe(notificationId("abc"));
+    expect(notificationId("abc")).toBeGreaterThan(0);
+    expect(notificationId("abc")).toBeLessThan(2 ** 31);
+  });
+});

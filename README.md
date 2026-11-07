@@ -6,9 +6,12 @@ Nicht vom CCC. Läuft auf **Android** und **Linux** (Tauri 2, Svelte 5).
 - **Assemblies** durchsuchen, mit Ort, Beschreibung und Badges (Hub-API v2)
 - **Badges**: eigene Sammlung, alle Badges, **QR-Scanner** zum Einlösen (ohne Google-Dienste, jsQR), Link einfügen (überall)
 - **Fahrplan** nativ und offline: schedule.json des Hubs, Tage, Räume, Suche, Favoriten, „Jetzt“
+- **Favoriten** mit dem Hub-Konto abgeglichen (Token mit `read_favorites`/`write_favorites`), offline mit Warteschlange
+- **Benachrichtigungen**: Erinnerung vor Favoriten, Meldung bei Änderungen an Favoriten und bei neuen Fahrplan-Versionen;
+  Android prüft auch bei geschlossener App (WorkManager, ca. alle 30 Min.)
 - **Brett, Projekte, Wiki, Profil**: Hub-Seiten in der eingebauten Webansicht, Anmeldung bleibt erhalten
 - **Designs**: 40C3 dunkel/hell (nach offiziellem Styleguide), Hub dunkel/hell/hoher Kontrast, 39C3
-- **Seitenmenü** links mit Abschnitten wie im Hub
+- **Seitenmenü** links wie im Hub: sechs Kacheln (Design, Erstellen, Nachrichten, Veranstaltung, Sprache, Konto), Suche, Abschnitte
 
 ## Installieren (Testversion)
 
@@ -53,8 +56,11 @@ src/
     index.ts              ← Liste aller Designs
     schedule/             Fahrplan: Parser (schedule.json), Offline-Speicher, Favoriten
     storage/idb.ts        IndexedDB für Offline-Daten
+    notify/               Erinnerungen, Änderungserkennung (diff.ts), Vergleichsbasis (watch.ts)
+    hub/links.ts          Adressen von Hub-Seiten (Backoffice, Konto, Nachrichten …)
 src-tauri/
-  gen/android/            Android-Projekt (im Repo; MainActivity.kt: System-Schriftgröße)
+  gen/android/            Android-Projekt (im Repo): MainActivity.kt (Schriftgröße, Bridge),
+                          ScheduleWatchWorker.kt (Hintergrundprüfung des Fahrplans)
   src/lib.rs              Fenster, Plugins
   src/navigation.rs       Welche URLs in der App laden dürfen, "← App"-Knopf
   capabilities/           Rechte (nur für die App-Oberfläche, nicht für Hub-Seiten)

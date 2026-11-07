@@ -10,6 +10,7 @@
     "opener:default",
     "store:default",
     "os:default",
+    "notification:default",
     {
       "identifier": "http:default",
       "allow": [

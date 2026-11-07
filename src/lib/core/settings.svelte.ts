@@ -18,6 +18,12 @@ export interface Settings {
   lang: "de" | "en";
   /** Schriftgröße relativ zur Standardgröße (1 = 100 %). */
   fontScale: number;
+  /** Erinnerung so viele Minuten vor favorisierten Einträgen, 0 = aus. */
+  reminderMinutes: number;
+  /** Benachrichtigen, wenn sich ein Favorit ändert (Zeit, Raum, Titel, entfällt). */
+  notifyFavoriteChanges: boolean;
+  /** Benachrichtigen, wenn eine neue Fahrplan-Version erscheint. */
+  notifyScheduleChanges: boolean;
   apiToken: string;
 }
 
@@ -26,6 +32,9 @@ const DEFAULTS: Settings = {
   theme: "event",
   lang: navigator.language?.startsWith("de") ? "de" : "en",
   fontScale: 1,
+  reminderMinutes: 10,
+  notifyFavoriteChanges: true,
+  notifyScheduleChanges: true,
   apiToken: "",
 };
 

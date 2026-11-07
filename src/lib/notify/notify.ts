@@ -13,6 +13,7 @@ let channelsReady = false;
 
 export const CHANNEL_REMINDERS = "reminders";
 export const CHANNEL_CHANGES = "changes";
+export const CHANNEL_MESSAGES = "messages";
 
 async function get(): Promise<Plugin | null> {
   if (!isTauri()) return null;
@@ -22,6 +23,7 @@ async function get(): Promise<Plugin | null> {
     try {
       await plugin.createChannel({ id: CHANNEL_REMINDERS, name: "Erinnerungen / Reminders", importance: plugin.Importance.High });
       await plugin.createChannel({ id: CHANNEL_CHANGES, name: "Fahrplanänderungen / Schedule changes", importance: plugin.Importance.Default });
+      await plugin.createChannel({ id: CHANNEL_MESSAGES, name: "Nachrichten / Messages", importance: plugin.Importance.Default });
     } catch {
       /* ältere Android-Versionen ohne Kanäle */
     }

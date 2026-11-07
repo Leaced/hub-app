@@ -1,0 +1,102 @@
+package de.leaced.hubcompanion
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import android.webkit.WebView
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
+import org.json.JSONObject
+
+/**
+ * Nachrichtenkanal zwischen App-Oberfläche und Android (window.hubCompanionNative).
+ *
+ * Anders als eine JavascriptInterface wird er NUR in Seiten der App selbst eingefügt
+ * (Ursprung http(s)://tauri.localhost) – Hub-Webseiten in derselben Webansicht sehen ihn
+ * nicht. Deshalb dürfen hierüber auch der API-Token für die Hintergrundprüfung und die
+ * Vergleichsbasis laufen.
+ *
+ * Protokoll (JSON-Strings): {id, cmd, key?, value?, minutes?} → Antwort {id, ok, value?, error?}
+ *   get/set key ∈ {watch, messages}: gespeicherter Zustand (siehe ScheduleWatchWorker)
+ *   interval minutes: Hintergrundprüfung alle N Minuten (0 = aus)
+ *   runNow: Hintergrundprüfung sofort einmal ausführen
+ *   exactAlarmSettings: Systemeinstellung "Wecker & Erinnerungen" öffnen (Android 12+)
+ *   notificationSettings: Benachrichtigungs-Einstellungen der App öffnen
+ */
+object NativeBridge {
+  private val KEYS = mapOf("watch" to ScheduleWatchWorker.KEY_STATE, "messages" to ScheduleWatchWorker.KEY_MESSAGES)
+  private val ORIGINS = setOf("http://tauri.localhost", "https://tauri.localhost")
+
+  fun install(context: Context, webView: WebView) {
+    if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
+    WebViewCompat.addWebMessageListener(webView, "hubCompanionNative", ORIGINS) { _, message, _, isMainFrame, reply ->
+      if (!isMainFrame) return@addWebMessageListener
+      val raw = message.data ?: return@addWebMessageListener
+      val res = JSONObject()
+      try {
+        val req = JSONObject(raw)
+        res.put("id", req.optInt("id"))
+        handle(context.applicationContext, req, res)
+        res.put("ok", true)
+      } catch (e: Exception) {
+        res.put("ok", false)
+        res.put("error", e.message ?: e.javaClass.simpleName)
+      }
+      reply.postMessage(res.toString())
+    }
+  }
+
+  private fun handle(ctx: Context, req: JSONObject, res: JSONObject) {
+    val prefs = ScheduleWatchWorker.prefs(ctx)
+    when (req.getString("cmd")) {
+      "get" -> {
+        val key = KEYS[req.getString("key")] ?: throw IllegalArgumentException("unbekannter Schlüssel")
+        res.put("value", prefs.getString(key, "") ?: "")
+      }
+      "set" -> {
+        val key = KEYS[req.getString("key")] ?: throw IllegalArgumentException("unbekannter Schlüssel")
+        val value = req.optString("value", "")
+        if (value.length > 1_000_000) throw IllegalArgumentException("zu groß")
+        prefs.edit().putString(key, value).apply()
+      }
+      "interval" -> {
+        val minutes = req.optInt("minutes", 30)
+        prefs.edit().putInt(ScheduleWatchWorker.KEY_INTERVAL, minutes).apply()
+        ScheduleWatchWorker.enqueue(ctx, replace = true)
+      }
+      "runNow" -> ScheduleWatchWorker.runOnce(ctx)
+      "exactAlarmSettings" -> {
+        if (Build.VERSION.SDK_INT >= 31) {
+          ctx.startActivity(
+            Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + ctx.packageName))
+              .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+          )
+        }
+      }
+      "notificationSettings" -> {
+        val intent = if (Build.VERSION.SDK_INT >= 26) {
+          Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+        } else {
+          Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName))
+        }
+        ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+      }
+      "status" -> {
+        val st = JSONObject()
+        st.put("intervalMinutes", prefs.getInt(ScheduleWatchWorker.KEY_INTERVAL, 30))
+        st.put("lastRun", prefs.getLong(ScheduleWatchWorker.KEY_LAST_RUN, 0))
+        st.put("lastResult", prefs.getString(ScheduleWatchWorker.KEY_LAST_RESULT, "") ?: "")
+        if (Build.VERSION.SDK_INT >= 31) {
+          val am = ctx.getSystemService(android.app.AlarmManager::class.java)
+          st.put("exactAlarms", am.canScheduleExactAlarms())
+        } else {
+          st.put("exactAlarms", true)
+        }
+        res.put("value", st.toString())
+      }
+      else -> throw IllegalArgumentException("unbekannter Befehl")
+    }
+  }
+}

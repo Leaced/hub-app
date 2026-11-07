@@ -10,6 +10,7 @@
   import { hubLinks } from "$lib/hub/links";
   import { openHubPage } from "$lib/hub/web";
   import { resetFavorites } from "$lib/schedule/sync.svelte";
+  import { applyNotificationSettings } from "$lib/notify/manager";
   import Button from "./Button.svelte";
 
   let { onsaved }: { onsaved?: (ok: boolean) => void } = $props();
@@ -26,6 +27,7 @@
     clearCache();
     check = null;
     void resetFavorites(event.id);
+    void applyNotificationSettings();
     if (!currentToken()) return onsaved?.(false);
     checking = true;
     try {

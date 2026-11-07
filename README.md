@@ -15,7 +15,8 @@ Nicht vom CCC. Läuft auf **Android** und **Linux** (Tauri 2, Svelte 5).
 - **Einrichtung je Veranstaltung**: Dialog fragt nach dem API-Token (mit Anleitung, überspringbar); Token gelten pro Congress
 - **Sprache** folgt dem System (änderbar)
 - **Benachrichtigungen**: Erinnerung vor Favoriten, Meldung bei Änderungen an Favoriten und bei neuen Fahrplan-Versionen;
-  Android prüft auch bei geschlossener App (WorkManager, ca. alle 30 Min.)
+  Android prüft auch bei geschlossener App (WorkManager, Intervall einstellbar): Fahrplan, Änderungen an
+  Favoriten inkl. Self-organized Sessions, neue Nachrichten. Eigener Abschnitt „Benachrichtigen“ in den Einstellungen
 - **Brett, Projekte, Wiki, Profil**: Hub-Seiten in der eingebauten Webansicht, Anmeldung bleibt erhalten
 - **Designs**: 40C3 dunkel/hell (nach offiziellem Styleguide), Hub dunkel/hell/hoher Kontrast, 39C3
 - **Seitenmenü** links wie im Hub: sechs Kacheln (Design, Erstellen, Nachrichten, Veranstaltung, Sprache, Konto), Suche, Abschnitte

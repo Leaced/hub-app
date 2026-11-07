@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Schedule, Session } from "$lib/schedule/types";
-import { diffFavorites, favoriteFingerprints, fingerprint, notificationId } from "./diff";
+import { diffFavorites, diffHubFavorites, favoriteFingerprints, favoriteHubFingerprints, fingerprint, notificationId } from "./diff";
 
 const s = (guid: string, over: Partial<Session> = {}): Session => ({
   guid,
@@ -53,5 +53,23 @@ describe("diffFavorites", () => {
     expect(notificationId("abc")).toBe(notificationId("abc"));
     expect(notificationId("abc")).toBeGreaterThan(0);
     expect(notificationId("abc")).toBeLessThan(2 ** 31);
+  });
+});
+
+describe("diffHubFavorites (Self-organized Sessions u. a.)", () => {
+  const hub = (guid: string, over: Partial<Session> = {}) =>
+    s(guid, { source: "hub", start: "2026-12-28T14:00:00+01:00", end: "2026-12-28T15:00:00+01:00", location: "Rakete", ...over });
+  const before = favoriteHubFingerprints(sched([hub("h1"), hub("h2"), hub("h3"), s("json")]), ["h1", "h2", "h3", "json"]);
+
+  it("nimmt nur Hub-Einträge und rechnet wie der Android-Worker", () => {
+    expect(Object.keys(before).sort()).toEqual(["h1", "h2", "h3"]);
+    expect(before.h1).toBe("2026-12-28T14:00:00+01:00|2026-12-28T15:00:00+01:00|Rakete|Talk h1");
+  });
+
+  it("erkennt neue Zeit, neuen Ort und Wegfall", () => {
+    const ch = diffHubFavorites(before, sched([hub("h1", { end: "2026-12-28T15:30:00+01:00" }), hub("h2", { roomId: "r7" })]));
+    expect(ch.find((c) => c.guid === "h1")?.kinds).toEqual(["time"]);
+    expect(ch.find((c) => c.guid === "h2")?.kinds).toEqual(["room"]);
+    expect(ch.find((c) => c.guid === "h3")?.kinds).toEqual(["removed"]);
   });
 });

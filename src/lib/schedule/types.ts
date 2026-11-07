@@ -29,6 +29,8 @@ export interface Session {
   location?: string;
   /** Raum-ID im Hub */
   roomId?: string;
+  /** Ende wie vom Hub geliefert (nur bei Hub-Events; für Änderungs-Fingerabdrücke) */
+  end?: string;
 }
 
 export interface ScheduleDay {

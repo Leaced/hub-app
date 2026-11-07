@@ -62,6 +62,7 @@ export function hubEventToSession(e: HubEvent, days: ScheduleDay[], ctx: MergeCo
     kind: e.kind,
     location: e.location ?? "",
     roomId: e.room_id ?? undefined,
+    end: e.schedule_end ?? "",
   };
 }
 

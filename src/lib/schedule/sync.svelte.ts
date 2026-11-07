@@ -55,12 +55,21 @@ function rebuild(): void {
   });
 }
 
+type HubEventsListener = (eventId: string, schedule: Schedule) => void;
+const hubListeners = new Set<HubEventsListener>();
+/** Wird aufgerufen, wenn Hub-Events (neu) eingemischt wurden – für Änderungsmeldungen. */
+export function onHubEventsUpdated(fn: HubEventsListener): () => void {
+  hubListeners.add(fn);
+  return () => hubListeners.delete(fn);
+}
+
 /** Hub-Events laden (Cache, alle 30 Min. neu) und einmischen. */
 async function loadHubEvents(eventId: string): Promise<void> {
   const apply = (events: HubEvent[]) => {
     if (scheduleState.eventId !== eventId) return;
     scheduleState.hubEvents = events;
     rebuild();
+    if (scheduleState.schedule) for (const fn of hubListeners) fn(eventId, scheduleState.schedule);
   };
   try {
     apply(await cachedResource(`${eventId}:events`, EVENTS_MAX_AGE_MS, listHubEvents, apply));

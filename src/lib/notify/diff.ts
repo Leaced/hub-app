@@ -9,6 +9,40 @@ import type { Schedule, Session } from "$lib/schedule/types";
 export const fingerprint = (s: Pick<Session, "start" | "durationMin" | "room" | "title">) =>
   `${s.start}|${s.durationMin}|${s.room}|${s.title}`;
 
+/**
+ * Fingerabdruck für Einträge, die nur im Hub stehen (z. B. Self-organized Sessions) –
+ * gleich wie ScheduleWatchWorker.kt: "<schedule_start>|<schedule_end>|<room_id oder location>|<name>"
+ */
+export const hubFingerprint = (s: Pick<Session, "start" | "end" | "roomId" | "location" | "title">) =>
+  `${s.start}|${s.end ?? ""}|${s.roomId || s.location || ""}|${s.title}`;
+
+export function favoriteHubFingerprints(schedule: Schedule, favIds: string[]): Record<string, string> {
+  const fav = new Set(favIds);
+  const out: Record<string, string> = {};
+  for (const s of schedule.sessions) if (fav.has(s.guid) && s.source === "hub") out[s.guid] = hubFingerprint(s);
+  return out;
+}
+
+export function diffHubFavorites(before: Record<string, string>, schedule: Schedule): FavoriteChange[] {
+  const byGuid = new Map(schedule.sessions.filter((s) => s.source === "hub").map((s) => [s.guid, s]));
+  const changes: FavoriteChange[] = [];
+  for (const [guid, oldFp] of Object.entries(before)) {
+    const [oStart, oEnd, oRoom, ...oTitle] = oldFp.split("|");
+    const s = byGuid.get(guid);
+    if (!s) {
+      changes.push({ guid, title: oTitle.join("|"), kinds: ["removed"] });
+      continue;
+    }
+    if (hubFingerprint(s) === oldFp) continue;
+    const kinds: ChangeKind[] = [];
+    if (s.start !== oStart || (s.end ?? "") !== oEnd) kinds.push("time");
+    if ((s.roomId || s.location || "") !== oRoom) kinds.push("room");
+    if (s.title !== oTitle.join("|")) kinds.push("title");
+    changes.push({ guid, title: s.title, kinds, session: s });
+  }
+  return changes;
+}
+
 export type ChangeKind = "time" | "room" | "title" | "removed";
 
 export interface FavoriteChange {

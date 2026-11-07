@@ -5,6 +5,7 @@
 import { countUnread, listMessages } from "$lib/api/hub";
 import { ApiError } from "$lib/api/client";
 import { currentToken } from "$lib/core/settings.svelte";
+import { readMessagesWatch, writeMessagesWatch } from "$lib/notify/watch";
 
 export const inbox = $state<{ unread: number; available: boolean; lastIds: string[] }>({
   unread: 0,
@@ -19,9 +20,11 @@ export function onNewMessages(fn: NewMessagesListener): () => void {
   return () => listeners.delete(fn);
 }
 
-const SEEN_KEY = "hub-companion-seen-messages";
-
-/** Aktualisiert den Zähler; meldet neue ungelesene Nachrichten (nicht beim ersten Mal). */
+/**
+ * Aktualisiert den Zähler und meldet neue ungelesene Nachrichten. Die Liste bereits gesehener
+ * IDs teilt sich die App mit der Android-Hintergrundprüfung (watch.ts) – so wird jede
+ * Nachricht nur einmal gemeldet. Beim allerersten Abruf wird nichts gemeldet.
+ */
 export async function refreshInbox(): Promise<void> {
   if (!currentToken()) {
     inbox.unread = 0;
@@ -31,19 +34,14 @@ export async function refreshInbox(): Promise<void> {
   try {
     inbox.unread = await countUnread();
     inbox.available = true;
-    if (inbox.unread > 0) {
-      const unread = (await listMessages("received")).filter((m) => m.read === false);
-      let seen: string[] | null = null;
-      try {
-        seen = JSON.parse(localStorage.getItem(SEEN_KEY) ?? "null");
-      } catch {
-        seen = null;
-      }
-      const fresh = seen ? unread.filter((m) => !seen!.includes(m.id)) : [];
-      localStorage.setItem(SEEN_KEY, JSON.stringify(unread.map((m) => m.id).slice(0, 500)));
-      if (fresh.length) {
-        for (const fn of listeners) fn(fresh.map((m) => ({ id: m.id, subject: m.subject, from: m.sender?.username ?? "?" })));
-      }
+    const state = await readMessagesWatch();
+    if (!state) return;
+    const unread = inbox.unread > 0 ? (await listMessages("received")).filter((m) => m.read === false) : [];
+    const fresh = state.initialized ? unread.filter((m) => !state.seen.includes(m.id)) : [];
+    const seen = [...new Set([...unread.map((m) => m.id), ...state.seen])].slice(0, 500);
+    await writeMessagesWatch({ ...state, seen, initialized: true });
+    if (fresh.length) {
+      for (const fn of listeners) fn(fresh.map((m) => ({ id: m.id, subject: m.subject, from: m.sender?.username ?? "?" })));
     }
   } catch (e) {
     // 401/403: Token ohne Scope "messages"

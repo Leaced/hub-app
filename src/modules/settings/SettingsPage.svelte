@@ -6,16 +6,11 @@
   import { t } from "$lib/core/i18n";
   import { settings, updateSettings } from "$lib/core/settings.svelte";
   import TokenForm from "$lib/ui/TokenForm.svelte";
+  import NotifySettings from "./NotifySettings.svelte";
   import Button from "$lib/ui/Button.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
   import { THEMES } from "$themes/index";
   import { systemFontScale } from "$lib/core/platform";
-  import { applyNotificationSettings } from "$lib/notify/manager";
-
-  async function setNotify(patch: Partial<typeof settings>) {
-    await updateSettings(patch);
-    await applyNotificationSettings();
-  }
 
   const FONT_SCALES = [0.875, 1, 1.125, 1.25, 1.5, 1.75, 2];
 
@@ -74,30 +69,7 @@
     </select>
   </label>
 
-  <section class="stack card">
-    <h2>{t({ de: "Benachrichtigungen", en: "Notifications" })}</h2>
-    <label class="field">
-      <span>{t({ de: "Erinnerung vor Favoriten", en: "Reminder before favourites" })}</span>
-      <select value={String(settings.reminderMinutes)} onchange={(e) => setNotify({ reminderMinutes: Number(e.currentTarget.value) })}>
-        <option value="0">{t({ de: "Aus", en: "Off" })}</option>
-        {#each [5, 10, 15, 30] as m}<option value={String(m)}>{m} {t({ de: "Minuten vorher", en: "minutes before" })}</option>{/each}
-      </select>
-    </label>
-    <label class="check">
-      <input type="checkbox" checked={settings.notifyFavoriteChanges} onchange={(e) => setNotify({ notifyFavoriteChanges: e.currentTarget.checked })} />
-      <span>{t({ de: "Wenn sich ein Favorit ändert (Zeit, Raum, Titel, entfällt)", en: "When a favourite changes (time, room, title, cancelled)" })}</span>
-    </label>
-    <label class="check">
-      <input type="checkbox" checked={settings.notifyScheduleChanges} onchange={(e) => setNotify({ notifyScheduleChanges: e.currentTarget.checked })} />
-      <span>{t({ de: "Wenn eine neue Fahrplan-Version erscheint", en: "When a new schedule version is published" })}</span>
-    </label>
-    <p class="small muted">
-      {t({
-        de: "Android prüft auch bei geschlossener App etwa alle 30 Minuten (mit Internet). Unter Linux nur, solange die App offen ist.",
-        en: "Android also checks about every 30 minutes while the app is closed (with internet). On Linux only while the app is open.",
-      })}
-    </p>
-  </section>
+  <NotifySettings />
 
   <section class="stack card">
     <h2>{t({ de: "Hub-API-Token", en: "Hub API token" })} ({getEvent(settings.eventId).name})</h2>
@@ -132,19 +104,6 @@
   .field {
     display: grid;
     gap: var(--space-1);
-  }
-  .check {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-2);
-    min-height: 44px;
-  }
-  .check input {
-    width: 1.4rem;
-    height: 1.4rem;
-    margin-top: 0.1rem;
-    flex: none;
-    accent-color: var(--c-primary);
   }
   select {
     min-height: 44px;

@@ -9,7 +9,8 @@
 - Gebaut wird in GitHub Actions (`.github/workflows/build.yml`); lokal fehlen meist Android-SDK und webkit2gtk.
 - `src-tauri/gen/android` liegt im Repo und wird von Hand gepflegt (Manifest-Rechte, MainActivity.kt, ProGuard-Regeln). Nicht mit `tauri android init` überschreiben.
 - Offline-Daten (Fahrplan, Favoriten) über `src/lib/storage/idb.ts`.
-- Der Fingerabdruck für Fahrplanänderungen existiert doppelt: `src/lib/notify/diff.ts` und `ScheduleWatchWorker.kt` – immer beide gleich ändern.
+- Der Fingerabdruck für Fahrplanänderungen (schedule.json und Hub-Events) existiert doppelt: `src/lib/notify/diff.ts` und `ScheduleWatchWorker.kt` – immer beide gleich ändern.
+- Android-Schnittstellen: `window.HubCompanionSystem` (JavascriptInterface, auch für Hub-Seiten sichtbar → nur Harmloses wie fontScale) und `window.hubCompanionNative` (NativeBridge.kt, nur für App-Seiten → Zustand, Token). Nichts Sensibles über die erste.
 - Hub-Adressen nur über `src/lib/hub/links.ts`, Hub-Bezeichnungen (Event-Arten, Raumtypen …) über `src/lib/hub/labels.ts`.
 - Leitlinie: Die App soll sich wie der Hub anfühlen. Bei jeder Design-/Strukturentscheidung zuerst im Hub-Code nachsehen (plainui/jinja2, styles, create_conference.py) und für Mobilgeräte anpassen.
 - Priorität: Android-APK. Linux-Build ist vorerst auskommentiert (Ziel: Flatpak), F-Droid-Repo und Flatpak sind im Workflow skizziert.

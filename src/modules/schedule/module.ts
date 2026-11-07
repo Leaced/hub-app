@@ -5,7 +5,7 @@ export default nativeModule({
   id: "schedule",
   title: { de: "Fahrplan", en: "Schedule" },
   icon: "calendar-week",
-  section: "congress",
-  order: 10,
+  section: "conference",
+  order: 20,
   component: SchedulePage,
 });

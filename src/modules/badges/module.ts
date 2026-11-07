@@ -3,9 +3,9 @@ import BadgesPage from "./BadgesPage.svelte";
 
 export default nativeModule({
   id: "badges",
-  title: { de: "Badges", en: "Badges" },
-  icon: "award",
-  section: "personal",
+  title: { de: "Meine Badges", en: "My Badges" },
+  icon: "shield",
+  section: "mycongress",
   order: 10,
   component: BadgesPage,
 });

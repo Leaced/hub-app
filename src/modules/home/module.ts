@@ -3,8 +3,9 @@ import HomePage from "./HomePage.svelte";
 
 export default nativeModule({
   id: "home",
-  title: { de: "Start", en: "Home" },
-  icon: "house",
-  order: 0,
+  title: { de: "Willkommen", en: "Welcome" },
+  icon: "rocket-takeoff",
+  section: "conference",
+  order: 10,
   component: HomePage,
 });

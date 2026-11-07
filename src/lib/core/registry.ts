@@ -25,7 +25,8 @@ export function getModules(eventId: string): AppModule[] {
   const out = new Map(builtin.map((m) => [m.id, m]));
   for (const e of remote.config?.menu ?? []) {
     if (e.events?.length && !e.events.includes(eventId)) continue;
-    if (out.get(e.id)?.kind === "native") continue;
+    const existing = out.get(e.id);
+    if (existing && existing.kind !== "web") continue; // native Seiten/Routen sind nicht von außen änderbar
     if (e.hidden) {
       out.delete(e.id);
       continue;

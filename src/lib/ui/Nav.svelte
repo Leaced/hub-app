@@ -12,6 +12,8 @@
   import { openHubPage } from "$lib/hub/web";
   import Icon from "./Icon.svelte";
   import HubTiles from "./HubTiles.svelte";
+  import { hubMeta, svgDataUrl } from "$lib/hub/meta.svelte";
+  import { inbox } from "$lib/messages/store.svelte";
   import { tick } from "svelte";
 
   let { modules }: { modules: AppModule[] } = $props();
@@ -21,7 +23,12 @@
   const narrow = () => matchMedia("(max-width: 899px)").matches;
 
   const event = $derived(getEvent(settings.eventId));
-  const current = $derived(modules.find((m) => m.id === (route.module || "home")));
+  /** Titel der aktuellen Seite für die obere Leiste (wie hub-mobile-nav-title) */
+  const pageTitle = $derived.by(() => {
+    const entry = modules.find((m) => isActive(m));
+    return entry ? t(entry.title) : event.name;
+  });
+
   const sections = $derived(
     SECTIONS.map((s) => ({ ...s, items: modules.filter((m) => m.section === s.id) })).filter((s) => s.items.length),
   );
@@ -32,6 +39,22 @@
       e.preventDefault();
       openHubPage(m.url(event, settings.lang));
     }
+  }
+
+  function linkFor(m: AppModule): string {
+    if (m.kind === "native") return href(m.id);
+    if (m.kind === "route") return href(m.target, ...m.params);
+    return "#";
+  }
+
+  /** Aktiv: genau diese Route (Routen-Einträge) bzw. das Modul ohne passenden Routen-Eintrag */
+  function isActive(m: AppModule): boolean {
+    const mod = route.module || "home";
+    if (m.kind === "route") return mod === m.target && m.params.join("/") === route.params.slice(0, m.params.length).join("/");
+    if (m.kind === "native" && mod === m.id) {
+      return !modules.some((r) => r.kind === "route" && r.target === m.id && r.params.join("/") === route.params.slice(0, r.params.length).join("/") && r.params.length);
+    }
+    return false;
   }
 
   // Menü schließen, wenn sich die Route ändert.
@@ -65,10 +88,18 @@
 <svelte:window {onkeydown} />
 
 <header class="topbar">
-  <button bind:this={menuBtn} class="menu-btn" aria-label={t({ de: "Menü", en: "Menu" })} aria-expanded={open} aria-controls="side-menu" onclick={() => (open = !open)}>
+  <button
+    bind:this={menuBtn}
+    class="menu-btn"
+    aria-label={t({ de: "Menü", en: "Menu" }) + (inbox.unread ? `, ${inbox.unread} ${t({ de: "ungelesene Nachrichten", en: "unread messages" })}` : "")}
+    aria-expanded={open}
+    aria-controls="side-menu"
+    onclick={() => (open = !open)}
+  >
     <Icon name={open ? "x-lg" : "list"} />
+    {#if inbox.unread && !open}<span class="badge" aria-hidden="true">{inbox.unread}</span>{/if}
   </button>
-  <a class="title" href={href("home")}>{event.name}</a>
+  <span class="title">{pageTitle}</span>
 </header>
 
 {#if open}
@@ -76,9 +107,13 @@
 {/if}
 
 <nav bind:this={menuEl} id="side-menu" class="menu" class:open aria-label={t({ de: "Hauptmenü", en: "Main menu" })}>
-  <a class="brand" href={href("home")} onclick={() => (open = false)}>
-    <span class="event">{event.name}</span>
-    {#if event.motto}<span class="motto">{event.motto}</span>{/if}
+  <a class="brand" href={href("home")} onclick={() => (open = false)} aria-label={`${hubMeta.conference?.name ?? event.name} – ${t({ de: "Startseite", en: "Home" })}`}>
+    {#if hubMeta.logoSvg}
+      <img class="logo" src={svgDataUrl(hubMeta.logoSvg)} alt="" />
+    {:else}
+      <span class="event">{event.name}</span>
+      {#if event.motto}<span class="motto">{event.motto}</span>{/if}
+    {/if}
   </a>
   <div class="hub-tiles"><HubTiles onaction={() => (open = false)} /></div>
   {#each sections as s (s.id)}
@@ -87,10 +122,10 @@
       {#each s.items as m (m.id)}
         <li>
           <a
-            href={m.kind === "native" ? href(m.id) : "#"}
+            href={linkFor(m)}
             class="item"
-            class:active={current?.id === m.id}
-            aria-current={current?.id === m.id ? "page" : undefined}
+            class:active={isActive(m)}
+            aria-current={isActive(m) ? "page" : undefined}
             onclick={(e) => activate(m, e)}
           >
             <Icon name={m.icon} />
@@ -118,7 +153,21 @@
     background: var(--c-bg);
     border-bottom: 1px solid var(--c-border);
   }
+  .badge {
+    position: absolute;
+    top: 2px;
+    right: 0;
+    min-width: 1.2rem;
+    padding: 0 0.3rem;
+    border-radius: 999px;
+    background: var(--c-danger);
+    color: var(--c-bg);
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1.2rem;
+  }
   .menu-btn {
+    position: relative;
     width: 44px;
     height: 44px;
     display: grid;
@@ -181,6 +230,12 @@
     color: var(--c-text-strong);
     text-decoration: none;
   }
+  .logo {
+    display: block;
+    height: 50px;
+    width: auto;
+    max-width: 100%;
+  }
   .brand .event {
     font-family: var(--font-heading);
     font-weight: var(--fw-heading);
@@ -196,12 +251,13 @@
     margin-bottom: var(--space-3);
   }
   /* wie .hub-main-navbar__category */
+  /* wie .hub-main-navbar__category: Großbuchstaben, fett, 0.9375rem */
   .category {
     margin: var(--space-3) 0 var(--space-1);
-    color: var(--c-text-muted);
-    font-size: 0.8rem;
+    color: var(--c-category);
+    font-size: 0.9375rem;
+    font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.06em;
   }
   ul {
     list-style: none;
@@ -216,6 +272,7 @@
     min-height: 44px;
     padding: 6px var(--space-2) 6px 0;
     color: var(--c-text);
+    font-size: 0.9375rem;
     text-decoration: none;
   }
   .item:hover {

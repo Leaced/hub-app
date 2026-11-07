@@ -4,8 +4,8 @@ import AssembliesPage from "./AssembliesPage.svelte";
 export default nativeModule({
   id: "assemblies",
   title: { de: "Assemblies", en: "Assemblies" },
-  icon: "people",
-  section: "congress",
-  order: 20,
+  icon: "person-arms-up",
+  section: "conference",
+  order: 120,
   component: AssembliesPage,
 });

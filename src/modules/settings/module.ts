@@ -5,7 +5,7 @@ export default nativeModule({
   id: "settings",
   title: { de: "Einstellungen", en: "Settings" },
   icon: "gear",
-  section: "personal",
-  order: 100,
+  section: "mycongress",
+  order: 1000,
   component: SettingsPage,
 });

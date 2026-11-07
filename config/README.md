@@ -15,7 +15,7 @@ sobald das Repo öffentlich ist. Bis dahin nutzt die App die eingebauten Werte.
   `defaultTheme` (ID eines eingebauten Designs), `start`/`end` (`JJJJ-MM-TT`)
 - `menu[]`: Hub-Webseiten im Seitenmenü
   - `id`, `title` `{de, en}`, `icon` (Bootstrap-Icon-Name), `path` (relativ zum Hub der
-    Veranstaltung, keine fremden Domains), `section` (`congress`, `community`, `personal`),
+    Veranstaltung, keine fremden Domains), `section` (`conference`, `visitors`, `mycongress` – wie im Hub: Konferenz, Besucher, Mein Congress),
     `order`, `localized` (Sprachpräfix, Standard `true`), `events` (nur für diese IDs)
   - `{ "id": "wiki", "hidden": true }` blendet einen eingebauten Web-Eintrag aus
 

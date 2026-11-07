@@ -1,11 +1,13 @@
 /**
  * Modul-System.
  *
- * Jede Seite der App ist ein Modul. Es gibt zwei Arten:
+ * Jede Seite bzw. jeder Menüeintrag ist ein Modul. Es gibt drei Arten:
  *
  * 1. Native Module – eigene Svelte-Komponente, Daten z. B. aus der Hub-API.
- * 2. Web-Module – öffnen eine Seite des Hubs in der eingebauten Webansicht.
- *    Dafür reicht ein Einzeiler mit webModule(), siehe src/modules/index.ts.
+ * 2. Routen-Einträge – Menüeintrag, der eine native Seite mit Parametern öffnet
+ *    (z. B. "Mein Fahrplan" = Fahrplan mit Favoriten-Filter): routeModule().
+ * 3. Web-Module – öffnen eine Seite des Hubs in der eingebauten Webansicht bzw. einen
+ *    externen Link im Browser: webModule() / linkModule().
  *
  * Neue Seite = neues Modul anlegen und in src/modules/index.ts eintragen.
  * Das Seitenmenü baut sich automatisch aus `section` und `order` auf.
@@ -15,11 +17,14 @@ import type { EventConfig } from "$lib/config/events";
 import type { Platform } from "./platform";
 import type { Text } from "./i18n";
 
-/** Abschnitte im Seitenmenü (angelehnt an das Hub-Menü). Reihenfolge = Anzeige. */
+/**
+ * Abschnitte im Seitenmenü – wie die Kategorien im Hub
+ * (core/management/commands/create_conference.py: Konferenz, Besucher, Mein Congress).
+ */
 export const SECTIONS = [
-  { id: "congress", title: { de: "Congress", en: "Congress" } },
-  { id: "community", title: { de: "Mitmachen", en: "Participate" } },
-  { id: "personal", title: { de: "Persönlich", en: "Personal" } },
+  { id: "conference", title: { de: "Konferenz", en: "Conference" } },
+  { id: "visitors", title: { de: "Besucher", en: "Visitors" } },
+  { id: "mycongress", title: { de: "Mein Congress", en: "My Congress" } },
 ] as const;
 
 export type SectionId = (typeof SECTIONS)[number]["id"];
@@ -50,7 +55,14 @@ export interface WebModule extends ModuleBase {
   url: (event: EventConfig, lang: "de" | "en") => string;
 }
 
-export type AppModule = NativeModule | WebModule;
+export interface RouteModule extends ModuleBase {
+  kind: "route";
+  /** ID des nativen Moduls, das geöffnet wird */
+  target: string;
+  params: string[];
+}
+
+export type AppModule = NativeModule | WebModule | RouteModule;
 
 /** Kurzform für Hub-Seiten: webModule({ id, title, icon, path: "board/" }) */
 export function webModule(
@@ -62,6 +74,20 @@ export function webModule(
     kind: "web",
     url: (event, lang) => `${event.hubBase}/${localized ? lang + "/" : ""}${path.replace(/^\//, "")}`,
   };
+}
+
+/** Absoluter Link; {year} und {slug} werden aus der Veranstaltung ersetzt. */
+export function linkModule(def: Omit<WebModule, "kind" | "url"> & { href: string }): WebModule {
+  const { href, ...rest } = def;
+  return {
+    ...rest,
+    kind: "web",
+    url: (event) => href.replaceAll("{year}", event.start.slice(0, 4)).replaceAll("{slug}", event.id),
+  };
+}
+
+export function routeModule(def: Omit<RouteModule, "kind">): RouteModule {
+  return { ...def, kind: "route" };
 }
 
 export function nativeModule(def: Omit<NativeModule, "kind">): NativeModule {

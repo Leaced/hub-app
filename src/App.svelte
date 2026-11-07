@@ -1,6 +1,6 @@
 <script lang="ts">
   import { sortModules, type AppModule } from "$lib/core/modules";
-  import { platform, type Platform } from "$lib/core/platform";
+  import { platform, systemFontScale, type Platform } from "$lib/core/platform";
   import { getModules } from "$lib/core/registry";
   import { getEvent } from "$lib/config/events";
   import { navigate, route } from "$lib/core/router.svelte";
@@ -20,7 +20,8 @@
     applyTheme(resolveTheme(settings.theme, settings.eventId));
     document.documentElement.lang = settings.lang;
     // Alle Größen sind in rem → skaliert die ganze Oberfläche mit.
-    document.documentElement.style.fontSize = `${Math.round((settings.fontScale || 1) * 100)}%`;
+    // System-Schriftgröße (Android) × eigene Einstellung der App.
+    document.documentElement.style.fontSize = `${Math.round(systemFontScale() * (settings.fontScale || 1) * 100)}%`;
   });
 
   // Barrierefreiheit: Bei Seitenwechsel Fokus auf die Überschrift setzen und ansagen.

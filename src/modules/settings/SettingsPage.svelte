@@ -10,6 +10,7 @@
   import Button from "$lib/ui/Button.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
   import { THEMES } from "$themes/index";
+  import { systemFontScale } from "$lib/core/platform";
 
   const NEEDED_SCOPES = ["read_private", "interact"];
   const FONT_SCALES = [0.875, 1, 1.125, 1.25, 1.5, 1.75, 2];
@@ -72,12 +73,15 @@
   </label>
 
   <label class="field">
-    <span>{t({ de: "Schriftgröße", en: "Text size" })}</span>
+    <span>{t({ de: "Schriftgröße (zusätzlich zum System)", en: "Text size (on top of system)" })}</span>
     <select value={String(settings.fontScale)} onchange={(e) => updateSettings({ fontScale: Number(e.currentTarget.value) })}>
       {#each FONT_SCALES as f}<option value={String(f)}>{Math.round(f * 100)} %</option>{/each}
     </select>
     <span class="small muted">
-      {t({ de: "Gilt für die ganze App (nicht für Hub-Webseiten).", en: "Applies to the whole app (not Hub web pages)." })}
+      {t({
+        de: `Die Schriftgröße aus den Systemeinstellungen (${Math.round(systemFontScale() * 100)} %) wird übernommen; Hub-Webseiten folgen nur dieser.`,
+        en: `The system text size (${Math.round(systemFontScale() * 100)} %) is applied; Hub web pages follow only that.`,
+      })}
     </span>
   </label>
 

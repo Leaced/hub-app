@@ -45,13 +45,19 @@ pub fn decide(url: &Url, app_origin: &Url) -> Decision {
     }
 }
 
-/// Wird in jede Seite eingefügt. Auf Hub-Seiten erscheint ein Knopf "Zurück zur App".
+/// Wird in jede Seite eingefügt. Auf Hub-Seiten erscheint ein Knopf "Zurück zur App"
+/// und die System-Schriftgröße (Android) wird übernommen.
 pub fn init_script(app_origin: &str) -> String {
     format!(
         r#"(function () {{
   var APP = {origin};
   // location.origin ist bei eigenen Schemes (tauri://) teils "null", daher selbst zusammensetzen.
   if (location.protocol + "//" + location.host === APP || window.top !== window) return;
+  // Android: System-Schriftgröße auch auf Hub-Seiten anwenden (Bridge aus MainActivity.kt).
+  try {{
+    var fs = window.HubCompanionSystem && window.HubCompanionSystem.fontScale();
+    if (fs && Math.abs(fs - 1) > 0.01) document.documentElement.style.fontSize = Math.round(fs * 100) + "%";
+  }} catch (e) {{}}
   function add() {{
     if (document.getElementById("hub-companion-back")) return;
     var a = document.createElement("a");

@@ -9,6 +9,7 @@
   import { navigate } from "$lib/core/router.svelte";
   import { settings } from "$lib/core/settings.svelte";
   import { hubMeta, svgDataUrl } from "$lib/hub/meta.svelte";
+  import HubLogo from "$lib/ui/HubLogo.svelte";
   import { openHubPage } from "$lib/hub/web";
   import Button from "$lib/ui/Button.svelte";
   import { THEMES, resolveTheme } from "$themes/index";
@@ -31,11 +32,11 @@
 </script>
 
 <section class="hero">
-  {#if hubMeta.logoSvg && hubMeta.eventId === event.id}
-    <img class="logo" src={svgDataUrl(hubMeta.logoSvg)} alt={conf?.name ?? event.name} />
-  {:else}
-    <p class="eyebrow">{event.name}</p>
-  {/if}
+  <div class="logo">
+    <HubLogo eventId={event.id} alt={conf?.name ?? event.name} height="auto">
+      {#snippet fallback()}<p class="eyebrow">{event.name}</p>{/snippet}
+    </HubLogo>
+  </div>
   <h1 tabindex="-1">{conf?.name ?? event.motto ?? event.name}</h1>
   {#if event.motto && conf?.name}<p class="motto">{event.motto}</p>{/if}
   <p class="muted">{fmt(start)} – {fmt(end)}</p>
@@ -76,10 +77,11 @@
     padding: var(--space-4) 0;
   }
   .logo {
-    display: block;
     width: min(100%, 22rem);
-    height: auto;
     margin-bottom: var(--space-3);
+  }
+  .logo :global(.hub-logo) {
+    width: 100%;
   }
   .eyebrow {
     margin: 0;

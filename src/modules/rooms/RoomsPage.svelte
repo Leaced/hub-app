@@ -1,5 +1,6 @@
 <!-- Räume (/rooms/): Liste nach Raumtyp gruppiert, wie die Raumseite des Hubs; Detail mit allen Angaben. -->
 <script lang="ts">
+  import { untrack } from "svelte";
   import type { Room } from "$lib/api/types";
   import { getEvent } from "$lib/config/events";
   import { t } from "$lib/core/i18n";
@@ -21,8 +22,11 @@
   const eventId = $derived(getEvent(settings.eventId).id);
   $effect(() => {
     if (hubMeta.eventId !== eventId || !hubMeta.rooms.length) {
-      loading = true;
-      loadHubMeta(eventId).finally(() => (loading = false));
+      const id = eventId;
+      untrack(() => {
+        loading = true;
+        loadHubMeta(id).finally(() => (loading = false));
+      });
     }
   });
 

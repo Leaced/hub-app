@@ -5,6 +5,7 @@
  * Der angezeigte Fahrplan = schedule.json + Events aus der Hub-API (/events/, alle 30 Min.),
  * damit auch Self-organized Sessions und Events ohne Raum enthalten sind (merge.ts).
  */
+import { untrack } from "svelte";
 import { listHubEvents } from "$lib/api/hub";
 import type { HubEvent } from "$lib/api/types";
 import { pickTranslated } from "$lib/core/i18n";
@@ -210,7 +211,11 @@ export function onFavoritesChanged(fn: FavListener): () => void {
   return () => favListeners.delete(fn);
 }
 function emitFavorites() {
-  for (const fn of favListeners) fn(favorites.eventId, [...favorites.ids]);
+  // Zuhörer laufen ohne Abhängigkeitsverfolgung: Aufrufe aus einem $effect heraus sollen
+  // den Effekt nicht an favorites binden (sonst Endlosschleife, siehe SchedulePage).
+  untrack(() => {
+    for (const fn of favListeners) fn(favorites.eventId, [...favorites.ids]);
+  });
 }
 
 async function readFav(eventId: string): Promise<FavStored> {
@@ -234,7 +239,9 @@ export async function loadFavorites(eventId: string): Promise<void> {
   const id = getEvent(eventId).id;
   favorites.eventId = id;
   favorites.syncError = "";
-  favorites.ids = favoritesEnabled() ? (await readFav(id)).ids : [];
+  const ids = favoritesEnabled() ? (await readFav(id)).ids : [];
+  if (favorites.eventId !== id) return;
+  favorites.ids = ids;
   emitFavorites();
   void syncFavorites();
 }

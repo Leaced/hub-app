@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy } from "svelte";
+  import { onDestroy, untrack } from "svelte";
   import { getEvent } from "$lib/config/events";
   import { t } from "$lib/core/i18n";
   import { settings } from "$lib/core/settings.svelte";
@@ -41,14 +41,19 @@
   $effect(() => {
     if (pendingNow && sched) {
       pendingNow = false;
-      jumpToNow();
+      untrack(jumpToNow);
     }
   });
 
   const eventId = $derived(getEvent(settings.eventId).id);
+  // Laden nur bei Wechsel der Veranstaltung: Die Ladefunktionen lesen und schreiben selbst
+  // Zustand – ohne untrack würde der Effekt sich endlos selbst neu auslösen.
   $effect(() => {
-    loadSchedule(eventId);
-    loadFavorites(eventId);
+    const id = eventId;
+    untrack(() => {
+      void loadSchedule(id);
+      void loadFavorites(id);
+    });
   });
 
   // Uhr für "läuft"/"vorbei" – jede Minute aktualisieren

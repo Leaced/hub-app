@@ -4,6 +4,7 @@
   Routen: #/messages, #/messages/sent, #/messages/m/<id>, #/messages/new[/<user>[/<antwort-auf-id>]]
 -->
 <script lang="ts">
+  import { untrack } from "svelte";
   import { listMessages } from "$lib/api/hub";
   import type { Message } from "$lib/api/types";
   import { t } from "$lib/core/i18n";
@@ -33,7 +34,7 @@
   }
 
   $effect(() => {
-    void refreshInbox();
+    untrack(() => void refreshInbox());
   });
 </script>
 

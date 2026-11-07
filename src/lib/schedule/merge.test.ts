@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { HubEvent } from "$lib/api/types";
-import { fallbackDays, mergeSchedule, type MergeContext } from "./merge";
+import { fallbackDays, mergeSchedule, text, type MergeContext } from "./merge";
 import type { Schedule } from "./types";
 
 const ctx: MergeContext = {
@@ -47,5 +47,42 @@ describe("mergeSchedule", () => {
     const s = mergeSchedule(json, [ev("x", { kind: "official", name: "anderer Name" }), ev("y"), ev("z", { schedule_start: null })], ctx)!;
     expect(s.sessions.map((x) => x.guid)).toEqual(["x", "y"]);
     expect(s.sessions[0]).toMatchObject({ title: "Talk", kind: "official", source: "schedule" });
+  });
+});
+
+describe("text", () => {
+  it("macht aus allem einen String", () => {
+    expect(text(null)).toBe("");
+    expect(text("de")).toBe("de");
+    expect(text(["de", "en"])).toBe("de, en");
+    expect(text({ de: "Hallo", en: "Hello" }, (t) => t?.de ?? "")).toBe("Hallo");
+    expect(text([{ tag: "de" }, { name: "English" }])).toBe("de, English");
+    expect(text({ foo: 1 })).toBe("");
+  });
+});
+
+describe("mergeSchedule mit älteren API-Formaten", () => {
+  it("stürzt bei Listen/Übersetzungsobjekten nicht ab", () => {
+    const odd = {
+      id: "e1",
+      slug: "x",
+      kind: "sos",
+      name: { de: "Sitzung", en: "Session" },
+      language: ["de", "en"],
+      abstract: { de: "Kurz", en: "Short" },
+      schedule_start: "2025-12-27T12:00:00+01:00",
+      schedule_end: null,
+      speakers: [null, { display_name: "A" }],
+    } as unknown as HubEvent;
+    const ctx: MergeContext = {
+      rooms: [],
+      tracks: [],
+      hubUi: "https://h/de",
+      pick: (t) => t?.de ?? "",
+      fallback: { title: "39C3", acronym: "39c3", start: "2025-12-27", end: "2025-12-30", timeZone: "Europe/Berlin" },
+    };
+    const s = mergeSchedule(null, [odd, null as unknown as HubEvent], ctx)!;
+    expect(s.sessions).toHaveLength(1);
+    expect(s.sessions[0]).toMatchObject({ title: "Sitzung", language: "de, en", abstract: "Kurz", persons: ["A"] });
   });
 });

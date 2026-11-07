@@ -2,6 +2,7 @@
   Abschnitt "Benachrichtigen": Erlaubnis, Erinnerungen, Meldungsarten, Hintergrundprüfung (Android).
 -->
 <script lang="ts">
+  import { untrack } from "svelte";
   import { t } from "$lib/core/i18n";
   import { isMobile } from "$lib/core/platform";
   import { currentToken, settings, updateSettings } from "$lib/core/settings.svelte";
@@ -22,8 +23,10 @@
     status = await nativeStatus();
   }
   $effect(() => {
-    isMobile().then((m) => (mobile = m));
-    void refreshStatus();
+    untrack(() => {
+      isMobile().then((m) => (mobile = m));
+      void refreshStatus();
+    });
   });
 
   async function set(patch: Parameters<typeof updateSettings>[0]) {

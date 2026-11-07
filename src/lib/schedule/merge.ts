@@ -18,6 +18,23 @@ export interface MergeContext {
 
 const DAY_MS = 86_400_000;
 
+/**
+ * Feld aus der API sicher als Text: Ältere Hub-Versionen (z. B. 39C3) liefern manche Felder
+ * als Übersetzungsobjekt oder Liste statt als String. Nie eine Ausnahme werfen.
+ */
+export function text(v: unknown, pick?: MergeContext["pick"]): string {
+  if (v == null) return "";
+  if (typeof v === "string") return v;
+  if (typeof v === "number" || typeof v === "boolean") return String(v);
+  if (Array.isArray(v)) return v.map((x) => text(x, pick)).filter(Boolean).join(", ");
+  if (typeof v === "object") {
+    const o = v as Record<string, unknown>;
+    if (pick && ("preferred" in o || "de" in o || "en" in o)) return pick(o as Parameters<MergeContext["pick"]>[0]);
+    for (const k of ["preferred", "en", "de", "name", "tag", "display_name", "username"]) if (typeof o[k] === "string") return o[k] as string;
+  }
+  return "";
+}
+
 /** Tage aus Start-/Enddatum, Tageswechsel um 06:00 Uhr Ortszeit (+01:00 im Dezember). */
 export function fallbackDays(start: string, end: string): ScheduleDay[] {
   const days: ScheduleDay[] = [];
@@ -30,10 +47,10 @@ export function fallbackDays(start: string, end: string): ScheduleDay[] {
 }
 
 export function hubEventToSession(e: HubEvent, days: ScheduleDay[], ctx: MergeContext): Session | null {
-  if (!e.schedule_start) return null;
+  if (!e || typeof e.id !== "string" || typeof e.schedule_start !== "string") return null;
   const startMs = Date.parse(e.schedule_start);
   if (!Number.isFinite(startMs)) return null;
-  const endParsed = e.schedule_end ? Date.parse(e.schedule_end) : NaN;
+  const endParsed = typeof e.schedule_end === "string" ? Date.parse(e.schedule_end) : NaN;
   const endMs = Number.isFinite(endParsed) && endParsed > startMs ? endParsed : startMs;
   const day =
     days.find((d) => startMs >= d.startMs && startMs < d.endMs)?.index ??
@@ -42,7 +59,7 @@ export function hubEventToSession(e: HubEvent, days: ScheduleDay[], ctx: MergeCo
   const track = e.track_id != null ? ctx.tracks.find((t) => t.id === e.track_id) : undefined;
   return {
     guid: e.id,
-    title: e.name || "?",
+    title: text(e.name, ctx.pick) || "?",
     subtitle: "",
     start: e.schedule_start,
     startMs,
@@ -52,17 +69,17 @@ export function hubEventToSession(e: HubEvent, days: ScheduleDay[], ctx: MergeCo
     room: room?.name ?? "",
     track: track?.name ?? "",
     type: "",
-    language: e.language ?? "",
-    abstract: e.abstract ?? "",
-    description: ctx.pick(e.description),
-    persons: (e.speakers ?? []).map((p) => p.display_name || p.username || "").filter(Boolean),
-    url: e.slug ? `${ctx.hubUi}/event/${encodeURIComponent(e.slug)}/` : "",
+    language: text(e.language),
+    abstract: text(e.abstract, ctx.pick),
+    description: text(e.description, ctx.pick),
+    persons: (Array.isArray(e.speakers) ? e.speakers : []).map((p) => text(p?.display_name) || text(p?.username)).filter(Boolean),
+    url: typeof e.slug === "string" && e.slug ? `${ctx.hubUi}/event/${encodeURIComponent(e.slug)}/` : "",
     links: [],
     source: "hub",
     kind: e.kind,
-    location: e.location ?? "",
-    roomId: e.room_id ?? undefined,
-    end: e.schedule_end ?? "",
+    location: text(e.location, ctx.pick),
+    roomId: typeof e.room_id === "string" ? e.room_id : undefined,
+    end: text(e.schedule_end),
   };
 }
 
@@ -78,12 +95,12 @@ export function mergeSchedule(json: Schedule | null, events: HubEvent[], ctx: Me
     tracks: [],
     sessions: [],
   };
-  const byId = new Map(events.map((e) => [e.id, e]));
+  const byId = new Map((Array.isArray(events) ? events : []).filter((e) => e && typeof e.id === "string").map((e) => [e.id, e]));
   const sessions: Session[] = base.sessions.map((s) => {
     const e = byId.get(s.guid);
     if (!e) return s;
     byId.delete(s.guid);
-    return { ...s, kind: e.kind, location: s.location || e.location || "", roomId: e.room_id ?? undefined };
+    return { ...s, kind: e.kind, location: s.location || text(e.location, ctx.pick), roomId: typeof e.room_id === "string" ? e.room_id : undefined };
   });
   for (const e of byId.values()) {
     const s = hubEventToSession(e, base.days, ctx);

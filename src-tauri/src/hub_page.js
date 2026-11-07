@@ -67,20 +67,30 @@
   // --- Einrichtung: Token anlegen und übernehmen ---------------------------------------
   var FLAG = "hub-companion-setup";
   var SCOPES = ["profile", "read_private", "interact", "read_favorites", "write_favorites", "messages"];
-  // Kennzeichen von der App: #hub-companion-setup-<sprache>; bleibt für die Anmeldung im Tab
+  // Kennzeichen von der App: #hub-companion-setup-<sprache>. Es gilt nur für die Anmeldung und
+  // die Token-Seite (alles unter /accounts/) und höchstens 15 Minuten. Jede andere Hub-Seite
+  // beendet die Einrichtung – sonst erschiene der Hinweis später auf ganz normalen Seiten.
+  var SETUP_MAX_MS = 15 * 60 * 1000;
   var setup = false;
   try {
     var m0 = location.hash.match(/^#hub-companion-setup(?:-(de|en))?$/);
     if (m0) {
-      sessionStorage.setItem(FLAG, m0[1] || "en");
+      sessionStorage.setItem(FLAG, JSON.stringify({ lang: m0[1] || "en", at: Date.now() }));
       history.replaceState(null, "", location.pathname + location.search);
     }
-    var stored = sessionStorage.getItem(FLAG);
-    if (stored) {
+    var stored = JSON.parse(sessionStorage.getItem(FLAG) || "null");
+    var fresh = stored && typeof stored.at === "number" && Date.now() - stored.at < SETUP_MAX_MS;
+    if (fresh && location.pathname.indexOf("/accounts/") >= 0) {
       setup = true;
-      appLang = stored === "1" ? "" : stored;
+      appLang = stored.lang || "";
+    } else if (stored) {
+      sessionStorage.removeItem(FLAG);
     }
-  } catch (e) {}
+  } catch (e) {
+    try {
+      sessionStorage.removeItem(FLAG);
+    } catch (e2) {}
+  }
 
   function endSetup() {
     try {

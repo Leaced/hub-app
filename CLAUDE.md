@@ -4,8 +4,9 @@
 - Neue Seiten nur als Modul (`src/modules/…` + Eintrag in `src/modules/index.ts`), nie direkt in `App.svelte`.
 - Farben/Abstände/Schriften nur über CSS-Variablen aus `src/themes/base.css`. Keine festen Farbwerte in Komponenten.
 - Hub-API-Aufrufe nur über `src/lib/api/` (Endpunkte in `hub.ts`). Typen aus dem Hub-Code `src/apiv2/schemas` ableiten.
-- Neue Domains für API oder Webansicht: `src-tauri/capabilities/default.json` bzw. `src-tauri/src/navigation.rs` anpassen und begründen.
-- Vor dem Commit: `npm run check && npm test && npm run build`. Rust-Logik in `navigation.rs` hat Unit-Tests.
+- Alle Netzwerkzugriffe über `src/lib/core/net.ts` (`httpRead`/`httpFetch`: HTTP-Plugin, Zeitüberschreitung). Kein eigenes `fetch` und keine Anfrage ohne Zeitgrenze.
+- Neue Domains für API oder Webansicht: `src-tauri/capabilities/default.json` bzw. `src-tauri/core/src/navigation.rs` (und `isCccHost`/`isHubWebHost` in `net.ts`) anpassen und begründen.
+- Vor dem Commit: `npm run check && npm test && npm run build`. Rust-Logik ohne Tauri liegt im Paket `src-tauri/core` (Navigationsregeln, Absturzbericht) und hat Unit-Tests: `cargo test -p hub-companion-core --manifest-path src-tauri/Cargo.toml` (läuft auch in der CI).
 - Gebaut wird in GitHub Actions (`.github/workflows/build.yml`); lokal fehlen meist Android-SDK und webkit2gtk.
 - `src-tauri/gen/android` liegt im Repo und wird von Hand gepflegt (Manifest-Rechte, MainActivity.kt, ProGuard-Regeln). Nicht mit `tauri android init` überschreiben.
 - Offline-Daten (Fahrplan, Favoriten) über `src/lib/storage/idb.ts`.
@@ -20,5 +21,6 @@
 - Das Seitenmenü kommt aus dem Hub selbst (`src/lib/hub/site.svelte.ts` liest es aus der Hub-Startseite, `src/lib/hub/menu.ts` baut daraus das App-Menü). Neue native Seiten erscheinen dort automatisch, wenn `linkTarget()` (`wiki.ts`) Hub-Adressen auf sie abbildet. Das eingebaute Menü (`src/modules/index.ts` + `MODULE_REQUIREMENTS` in `features.svelte.ts`) ist nur der Rückfall.
 - In `$effect` keine Ladefunktionen direkt aufrufen, die selbst Zustand lesen und schreiben – mit `untrack` kapseln (sonst `effect_update_depth_exceeded`). API-Felder in der Oberfläche nie ungeprüft als String behandeln (ältere Hub-Versionen liefern andere Formate).
 - Absturzberichte: `src/lib/crash/reports.svelte.ts` (Oberfläche), `src-tauri/src/crash.rs` (Rust), `CrashReporter.kt` (Android). Nichts automatisch versenden, Tokens entfernen.
-- Skript für Hub-Seiten in der Webansicht (Zurück-Knopf, Schriftgröße, Token-Übernahme bei der Einrichtung): `src-tauri/src/hub_page.js`, eingebunden über `navigation.rs`. Läuft beim Seitenstart – DOM erst in `start()` anfassen. Alles Sichtbare über die Bootstrap-Variablen des Hubs (`--bs-*`) gestalten.
-- HTML aus dem Hub (Wiki) nur über `sanitize()` in `src/lib/hub/wiki.ts` anzeigen; Links über `linkTarget()` in App-Routen umschreiben.
+- Skript für Hub-Seiten in der Webansicht (Zurück-Knopf, Schriftgröße, Token-Übernahme bei der Einrichtung): `src-tauri/core/src/hub_page.js`, eingebunden über `navigation.rs`. Läuft beim Seitenstart – DOM erst in `start()` anfassen. Alles Sichtbare über die Bootstrap-Variablen des Hubs (`--bs-*`) gestalten.
+- HTML aus dem Hub nur über `sanitize()` in `src/lib/hub/wiki.ts` anzeigen (Tests in `pages.test.ts`); Links über `linkTarget()` in App-Routen umschreiben. Hub-Seiten laden: `fetchHubDoc()` (`fetch.ts`); Wiki: `pages.ts`.
+- Große geladene Daten (Fahrplan, Listen) als `$state.raw` halten und nur als Ganzes ersetzen, nie im Inneren ändern.

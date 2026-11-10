@@ -6,6 +6,9 @@ Nicht vom CCC. Läuft auf **Android** und **Linux** (Tauri 2, Svelte 5).
 - Aufbau, Menü und Bezeichnungen wie im Hub: Kategorien Konferenz / Besucher / Mein Congress, sechs Kacheln, Logo der Veranstaltung aus `/conference/`
 - **Willkommen** mit Logo, Daten, dem Inhalt der Hub-Startseite (bereinigt; Links öffnen
   möglichst die passende App-Seite) und der Meta-Navigation des Hubs (`/metanav/`, mit Grafiken)
+- **Wiki** nativ lesbar: Seiten, Seitenliste mit Suche, Sprungmarken, Hinweiskästen; Wiki-Links öffnen in der App.
+  Gelesene Seiten bleiben offline verfügbar. Bearbeiten, Verlauf und Seiten nur für Angemeldete öffnen im Hub
+  (dafür gibt es keine API – die App liest die öffentlichen Seiten des Hubs)
 - **Streams** nativ: Livestreams (streaming.media.ccc.de, HLS über die Webansicht bzw. hls.js, Audio-only,
   Übersetzung) und Aufzeichnungen (media.ccc.de); im Fahrplan „Live ansehen“ / „Aufzeichnung ansehen“
 - **Assemblies** und **Projekte** nativ, mit Favoriten (Hub-Konto)
@@ -47,7 +50,7 @@ beides ist im Workflow bereits skizziert.
 
 ## API-Token
 
-Die Einrichtung legt den Token im Hub selbst an (Skript `src-tauri/src/hub_page.js` auf der Token-Seite:
+Die Einrichtung legt den Token im Hub selbst an (Skript `src-tauri/core/src/hub_page.js` auf der Token-Seite:
 Formular ausfüllen, nach dem Erstellen den einmalig angezeigten Token an die App übergeben; die App zeigt
 vor dem Speichern, zu welchem Konto er gehört). Von Hand: pro Veranstaltung ein Token aus dem Hub mit den Scopes
 `profile`, `read_private`, `interact`, `read_favorites`, `write_favorites`, `messages`. Ohne Token gibt es nur die
@@ -79,11 +82,17 @@ src/
     storage/idb.ts        IndexedDB für Offline-Daten
     notify/               Erinnerungen, Änderungserkennung (diff.ts), Vergleichsbasis (watch.ts)
     hub/links.ts          Adressen von Hub-Seiten (Backoffice, Konto, Nachrichten …)
+    hub/site.svelte.ts    Seitenmenü und Startseite aus dem Hub (kein API dafür: HTML lesen)
+    hub/pages.ts wiki.ts  Wiki lesen, HTML bereinigen, Links in App-Seiten umschreiben
+    core/net.ts           alle Netzwerkzugriffe (HTTP-Plugin, Zeitüberschreitung)
 src-tauri/
   gen/android/            Android-Projekt (im Repo): MainActivity.kt (Schriftgröße, Bridge),
                           ScheduleWatchWorker.kt (Hintergrundprüfung des Fahrplans)
   src/lib.rs              Fenster, Plugins
-  src/navigation.rs       Welche URLs in der App laden dürfen, "← App"-Knopf
+  core/                   Logik ohne Tauri, mit Tests (laufen auch in der CI):
+    src/navigation.rs     welche URLs in der App laden dürfen
+    src/hub_page.js       Skript für Hub-Seiten ("App"-Knopf, Token-Übernahme)
+    src/crash.rs          Format der Absturzberichte
   capabilities/           Rechte (nur für die App-Oberfläche, nicht für Hub-Seiten)
 ```
 

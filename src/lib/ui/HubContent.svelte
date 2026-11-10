@@ -13,7 +13,24 @@
   let { html }: { html: string } = $props();
   let busy = $state(false);
 
+  let root: HTMLElement | undefined = $state();
+
+  /** Sprungmarke innerhalb des Inhalts: hinscrollen und Fokus setzen (# gehört dem Router) */
+  function jump(id: string) {
+    const el = root?.querySelector<HTMLElement>(`[id="${CSS.escape(id)}"]`);
+    if (!el) return;
+    el.tabIndex = -1;
+    el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    el.focus({ preventScroll: true });
+  }
+
   async function onclick(e: MouseEvent) {
+    const anchor = (e.target as Element | null)?.closest?.("a[data-anchor]");
+    if (anchor) {
+      e.preventDefault();
+      jump(anchor.getAttribute("data-anchor") ?? "");
+      return;
+    }
     const a = (e.target as Element | null)?.closest?.("a[data-target]");
     if (!a) return;
     let target: LinkTarget;
@@ -43,7 +60,7 @@
 
 <!-- Inhalt ist bereinigt (nur erlaubte Elemente/Attribute), siehe sanitize() -->
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-<div class="hub-content" {onclick} aria-busy={busy}>{@html html}</div>
+<div class="hub-content" bind:this={root} {onclick} aria-busy={busy}>{@html html}</div>
 {#if busy}<p class="sr-only" aria-live="polite">{t({ de: "Wird geöffnet …", en: "Opening …" })}</p>{/if}
 
 <style>
@@ -92,6 +109,35 @@
   .hub-content :global(blockquote) {
     padding-left: var(--space-3);
     border-left: 3px solid var(--c-secondary);
+  }
+  /* Wiki-Seite, die es noch nicht gibt (im Hub: a.internal-nonexist) */
+  .hub-content :global(a[data-missing]) {
+    text-decoration-style: dashed;
+    color: var(--c-text-muted);
+  }
+  /* Hinweiskästen (im Hub: .hub-alert) */
+  .hub-content :global(aside) {
+    margin: 0 0 var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    border-left: 4px solid var(--c-secondary);
+    border-radius: var(--radius);
+  }
+  .hub-content :global(aside[data-alert="warning"]) {
+    border-left-color: var(--c-warning);
+  }
+  .hub-content :global(aside[data-alert="danger"]) {
+    border-left-color: var(--c-danger);
+  }
+  .hub-content :global(aside[data-alert="success"]) {
+    border-left-color: var(--c-success);
+  }
+  .hub-content :global(aside > :last-child) {
+    margin-bottom: 0;
+  }
+  .hub-content :global(:is(h2, h3, h4, h5, h6)[id]) {
+    scroll-margin-top: 4.5rem;
   }
   .hub-content :global(table) {
     display: block;

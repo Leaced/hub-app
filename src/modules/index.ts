@@ -32,6 +32,7 @@ import events from "./events/module";
 import crash from "./crash/module";
 import profile from "./profile/module";
 import streams from "./streams/module";
+import wiki from "./wiki/module";
 
 /** Seiten, die auch ohne Token erreichbar sind (alles andere braucht eine Anmeldung). */
 export const PUBLIC_MODULES = ["login", "events", "crash"];
@@ -44,8 +45,8 @@ export const modules: AppModule[] = [
   routeModule({ id: "sos", title: { de: "Self-organized Sessions", en: "Self-organized Sessions" }, icon: "person-video3", section: "conference", order: 21, target: "schedule", params: ["sos"] }),
   linkModule({ id: "lightning", title: { de: "Lightning Talks", en: "Lightning Talks" }, icon: "lightning", section: "conference", order: 22, href: "https://c3lt.de/" }),
   streams, // 50 – nativ (streaming.media.ccc.de + media.ccc.de)
-  webModule({ id: "wiki", title: { de: "Wiki", en: "Wiki" }, icon: "book", section: "conference", order: 110, path: "wiki/start" }),
-  webModule({ id: "wiki-history", title: { de: "Letzte Änderungen (Wiki)", en: "Recent changes (Wiki)" }, icon: "book", section: "conference", order: 111, path: "wiki/history/" }),
+  wiki, // 110 – nativ lesbar, Bearbeiten im Hub
+  webModule({ id: "wiki-history", title: { de: "Letzte Änderungen (Wiki)", en: "Recent changes (Wiki)" }, icon: "book", section: "conference", order: 111, path: "wiki_/history/" }),
   webModule({ id: "exchanges", title: { de: "Tauschbörsen", en: "Exchanges" }, icon: "shop", section: "conference", order: 113, path: "exchanges/" }),
   assemblies, // 120
   projects, // 300
@@ -55,7 +56,7 @@ export const modules: AppModule[] = [
 
   // --- Besucher ---
   linkModule({ id: "tickets", title: { de: "Tickets", en: "Tickets" }, icon: "ticket-perforated", section: "visitors", order: 10, href: "https://events.ccc.de/congress/{year}/infos/tickets.html" }),
-  webModule({ id: "venue", title: { de: "Gebäude", en: "Venue" }, icon: "buildings", section: "visitors", order: 15, path: "wiki/venue" }),
+  routeModule({ id: "venue", title: { de: "Gebäude", en: "Venue" }, icon: "buildings", section: "visitors", order: 15, target: "wiki", params: ["p", "venue"] }),
   webModule({ id: "board", title: { de: "Bulletin Board", en: "Bulletin Board" }, icon: "clipboard-fill", section: "visitors", order: 20, path: "board/" }),
   linkModule({ id: "faq", title: { de: "FAQ", en: "FAQ" }, icon: "patch-question", section: "visitors", order: 30, href: "https://events.ccc.de/congress/{year}/infos/fundamentals-and-faq.html" }),
 

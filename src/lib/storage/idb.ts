@@ -58,7 +58,12 @@ export async function cachedResource<T>(
   }
   const refresh = async () => {
     const value = await load();
-    await idbSet("cache", key, { at: Date.now(), value: JSON.parse(JSON.stringify(value)) }).catch(() => {});
+    const at = Date.now();
+    // Frische Daten sind einfache Objekte und lassen sich direkt speichern. Nur falls doch
+    // reaktive Proxys darin stecken (nicht klonbar), über JSON kopieren.
+    await idbSet("cache", key, { at, value })
+      .catch(() => idbSet("cache", key, { at, value: JSON.parse(JSON.stringify(value)) }))
+      .catch(() => {});
     return value;
   };
   if (hit) {
@@ -70,4 +75,30 @@ export async function cachedResource<T>(
     return hit.value;
   }
   return refresh();
+}
+
+/**
+ * Aufräumen: Einträge des Offline-Caches löschen, die lange nicht erneuert wurden
+ * (z. B. Wiki-Seiten und Listen vergangener Veranstaltungen). Gibt die Anzahl zurück.
+ */
+export async function pruneCache(maxAgeMs: number, now = Date.now()): Promise<number> {
+  const d = await db();
+  return new Promise((resolve, reject) => {
+    let removed = 0;
+    const tx = d.transaction("cache", "readwrite");
+    const req = tx.objectStore("cache").openCursor();
+    req.onsuccess = () => {
+      const cursor = req.result;
+      if (!cursor) return;
+      const at = (cursor.value as { at?: unknown } | null)?.at;
+      if (typeof at !== "number" || now - at > maxAgeMs) {
+        cursor.delete();
+        removed++;
+      }
+      cursor.continue();
+    };
+    tx.oncomplete = () => resolve(removed);
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
 }

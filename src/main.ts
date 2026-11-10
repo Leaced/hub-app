@@ -9,6 +9,10 @@ import { collectNativeCrashes, installCrashHandlers, recordCrash } from "$lib/cr
 import { modules } from "$modules/index";
 import App from "./App.svelte";
 import { initNotifications } from "$lib/notify/manager";
+import { pruneCache } from "$lib/storage/idb";
+
+/** Offline-Cache: Einträge, die 60 Tage nicht erneuert wurden, fliegen raus */
+const CACHE_KEEP_MS = 60 * 24 * 60 * 60 * 1000;
 
 // Zuerst: Fehler ab hier landen in den Fehlerberichten (Einstellungen → Fehlerberichte)
 installCrashHandlers();
@@ -35,6 +39,8 @@ async function start() {
   void collectNativeCrashes();
   // Fahrplan im Hintergrund aktuell halten, Erinnerungen/Änderungen melden
   initNotifications();
+  // Etwas später, wenn die App steht: alten Offline-Cache aufräumen (z. B. vergangene Veranstaltungen)
+  setTimeout(() => void pruneCache(CACHE_KEEP_MS).catch(() => {}), 15_000);
 }
 
 /** Start fehlgeschlagen: ohne Svelte eine schlichte Fehlermeldung zeigen. */

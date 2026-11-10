@@ -132,7 +132,7 @@
     gap: var(--space-1);
   }
   select {
-    min-height: 44px;
+    min-height: 2.75rem;
     padding: 0 var(--space-3);
     background: var(--c-surface);
     border: 1px solid var(--c-border);

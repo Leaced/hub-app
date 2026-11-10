@@ -40,8 +40,8 @@
     border-color: var(--c-primary);
   }
   .art {
-    width: 64px;
-    height: 64px;
+    width: 4rem;
+    height: 4rem;
     display: grid;
     place-items: center;
     font-size: 2.2rem;
@@ -51,8 +51,8 @@
     color: var(--c-primary);
   }
   img {
-    max-width: 64px;
-    max-height: 64px;
+    max-width: 4rem;
+    max-height: 4rem;
     border-radius: var(--radius);
   }
   .name {

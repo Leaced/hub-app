@@ -190,7 +190,7 @@
   }
   @media (min-width: 900px) {
     .content {
-      margin-left: 260px;
+      margin-left: 16.25rem;
       padding: var(--space-5);
     }
   }

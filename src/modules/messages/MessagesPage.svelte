@@ -94,7 +94,7 @@
     margin-bottom: var(--space-3);
   }
   .tabs a {
-    min-height: 44px;
+    min-height: 2.75rem;
     display: inline-flex;
     align-items: center;
     padding: 0 var(--space-3);

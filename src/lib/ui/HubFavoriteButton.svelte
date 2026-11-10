@@ -38,8 +38,8 @@
 
 <style>
   .fav {
-    width: 44px;
-    height: 44px;
+    width: 2.75rem;
+    height: 2.75rem;
     flex: none;
     display: grid;
     place-items: center;

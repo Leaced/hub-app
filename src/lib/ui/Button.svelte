@@ -30,7 +30,7 @@
     align-items: center;
     justify-content: center;
     gap: var(--space-2);
-    min-height: 44px;
+    min-height: 2.75rem;
     padding: 0 var(--space-4);
     border-radius: var(--radius);
     border: 1px solid transparent;

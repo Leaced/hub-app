@@ -72,7 +72,7 @@
   }
   input,
   textarea {
-    min-height: 44px;
+    min-height: 2.75rem;
     padding: var(--space-2) var(--space-3);
     background: var(--c-surface);
     border: 1px solid var(--c-border);

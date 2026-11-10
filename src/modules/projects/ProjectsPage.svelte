@@ -81,7 +81,7 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
-    min-height: 44px;
+    min-height: 2.75rem;
     padding: 0 var(--space-3);
     background: var(--c-surface);
     color: var(--c-text);

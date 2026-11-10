@@ -232,7 +232,7 @@
   .count {
     position: absolute;
     top: 4px;
-    right: 6px;
+    right: 0.375rem;
     min-width: 1.2rem;
     padding: 0 0.3rem;
     border-radius: 999px;
@@ -267,7 +267,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    min-height: 44px;
+    min-height: 2.75rem;
     padding: 0 var(--space-2);
     background: none;
     border: 0;
@@ -299,13 +299,13 @@
   .search input {
     flex: 1;
     min-width: 0;
-    min-height: 44px;
+    min-height: 2.75rem;
     padding: 0 var(--space-3);
     background: transparent;
     border: 0;
   }
   .search button {
-    width: 44px;
+    width: 2.75rem;
     background: none;
     border: 0;
     color: var(--c-text);

@@ -85,7 +85,7 @@
   }
   .badges {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(8.75rem, 1fr));
     gap: var(--space-2);
   }
 </style>

@@ -70,15 +70,28 @@
     view.day = today?.index ?? sched.days[0]?.index ?? 0;
   });
 
+  // Filter: Suchwörter und Favoriten nur einmal aufbereiten, Suchtext je Eintrag merken –
+  // sonst wird bei jedem Tastendruck für jeden Eintrag alles neu zusammengebaut.
+  const words = $derived(view.query.trim().toLowerCase().split(/\s+/).filter(Boolean));
+  const favoriteSet = $derived(view.onlyFavorites && favoritesEnabled() ? new Set(favorites.ids) : null);
+  const haystacks = new WeakMap<Session, string>();
+  function haystack(s: Session): string {
+    let h = haystacks.get(s);
+    if (h === undefined) {
+      h = `${s.title} ${s.subtitle} ${s.persons.join(" ")} ${s.track} ${s.room}`.toLowerCase();
+      haystacks.set(s, h);
+    }
+    return h;
+  }
+
   function matches(s: Session): boolean {
     if (s.day !== view.day) return false;
     if (view.room === NO_ROOM ? !!s.room : view.room && s.room !== view.room) return false;
     if (view.kind && s.kind !== view.kind) return false;
-    if (view.onlyFavorites && favoritesEnabled() && !favorites.ids.includes(s.guid)) return false;
-    const q = view.query.trim().toLowerCase();
-    if (!q) return true;
-    const hay = `${s.title} ${s.subtitle} ${s.persons.join(" ")} ${s.track} ${s.room}`.toLowerCase();
-    return q.split(/\s+/).every((w) => hay.includes(w));
+    if (favoriteSet && !favoriteSet.has(s.guid)) return false;
+    if (!words.length) return true;
+    const hay = haystack(s);
+    return words.every((w) => hay.includes(w));
   }
 
   const groups = $derived.by(() => {
@@ -204,8 +217,8 @@
 
 <style>
   .icon-btn {
-    width: 44px;
-    height: 44px;
+    width: 2.75rem;
+    height: 2.75rem;
     display: grid;
     place-items: center;
     background: none;
@@ -247,7 +260,7 @@
     flex-direction: row;
     align-items: center;
     gap: var(--space-1);
-    min-height: 44px;
+    min-height: 2.75rem;
     padding: 0 var(--space-3);
     white-space: nowrap;
     background: var(--c-surface);
@@ -273,7 +286,7 @@
   }
   select {
     width: 100%;
-    min-height: 44px;
+    min-height: 2.75rem;
     padding: 0 var(--space-3);
     background: var(--c-surface);
     border: 1px solid var(--c-border);

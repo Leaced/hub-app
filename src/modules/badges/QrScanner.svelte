@@ -122,7 +122,7 @@
   }
   .frame {
     position: relative;
-    width: min(70vw, 300px);
+    width: min(70vw, 18.75rem);
     aspect-ratio: 1;
     border: 3px solid var(--c-primary);
     box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45);

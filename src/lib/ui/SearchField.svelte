@@ -18,13 +18,13 @@
     border: 1px solid var(--c-border);
     border-radius: var(--radius);
     padding: 0 var(--space-3);
-    min-height: 44px;
+    min-height: 2.75rem;
   }
   input {
     flex: 1;
     background: transparent;
     border: 0;
     outline: none;
-    min-height: 42px;
+    min-height: 2.625rem;
   }
 </style>

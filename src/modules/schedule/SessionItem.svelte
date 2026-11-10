@@ -38,6 +38,9 @@
     background: var(--c-surface);
     border: 1px solid var(--c-border);
     border-radius: var(--radius);
+    /* Lange Listen: Einträge außerhalb des Bildschirms erst beim Scrollen aufbauen */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 6rem;
   }
   .item.running {
     border-color: var(--c-primary);

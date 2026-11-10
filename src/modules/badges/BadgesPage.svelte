@@ -184,7 +184,7 @@
   }
   .input {
     min-width: 0;
-    min-height: 44px;
+    min-height: 2.75rem;
     padding: 0 var(--space-3);
     background: var(--c-bg);
     border: 1px solid var(--c-border);
@@ -223,7 +223,7 @@
   }
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(8.75rem, 1fr));
     gap: var(--space-2);
   }
 </style>

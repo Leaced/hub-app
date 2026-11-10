@@ -58,7 +58,7 @@
     padding: 0;
   }
   .linkbtn {
-    min-height: 44px;
+    min-height: 2.75rem;
     background: none;
     border: 0;
     color: var(--c-secondary);

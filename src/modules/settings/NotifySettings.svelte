@@ -164,7 +164,7 @@
     gap: var(--space-1);
   }
   select {
-    min-height: 44px;
+    min-height: 2.75rem;
     padding: 0 var(--space-3);
     background: var(--c-bg);
     border: 1px solid var(--c-border);
@@ -185,7 +185,7 @@
     display: flex;
     align-items: flex-start;
     gap: var(--space-2);
-    min-height: 44px;
+    min-height: 2.75rem;
   }
   .check input {
     width: 1.4rem;

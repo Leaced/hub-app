@@ -190,8 +190,8 @@
   }
   .menu-btn {
     position: relative;
-    width: 44px;
-    height: 44px;
+    width: 2.75rem;
+    height: 2.75rem;
     display: grid;
     place-items: center;
     background: none;
@@ -223,7 +223,7 @@
     bottom: 0;
     left: 0;
     z-index: 50;
-    width: min(86vw, 300px);
+    width: min(86vw, 18.75rem);
     overflow-y: auto;
     padding: calc(var(--space-4) + env(safe-area-inset-top)) var(--space-4) var(--space-5);
     background: var(--c-bg);
@@ -285,8 +285,8 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    min-height: 44px;
-    padding: 6px var(--space-2) 6px 0;
+    min-height: 2.75rem;
+    padding: 0.375rem var(--space-2) 0.375rem 0;
     color: var(--c-text);
     font-size: 0.9375rem;
     text-decoration: none;
@@ -313,7 +313,7 @@
       transform: none;
       visibility: visible;
       transition: none;
-      width: 260px;
+      width: 16.25rem;
       box-shadow: none;
     }
     .backdrop,

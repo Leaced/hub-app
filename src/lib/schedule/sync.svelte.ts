@@ -6,7 +6,9 @@
  * damit auch Self-organized Sessions und Events ohne Raum enthalten sind (merge.ts).
  */
 import { untrack } from "svelte";
-import { listHubEvents } from "$lib/api/hub";
+import { ApiError } from "$lib/api/client";
+import { listFavoriteEventIds, listHubEvents, setHubFavorite } from "$lib/api/hub";
+import { httpRead } from "$lib/core/net";
 import type { HubEvent } from "$lib/api/types";
 import { pickTranslated } from "$lib/core/i18n";
 import { settings } from "$lib/core/settings.svelte";
@@ -14,7 +16,6 @@ import { hubMeta } from "$lib/hub/meta.svelte";
 import { cachedResource } from "$lib/storage/idb";
 import { mergeSchedule } from "./merge";
 import { getEvent, type EventConfig } from "$lib/config/events";
-import { isTauri } from "$lib/core/platform";
 import { currentToken } from "$lib/core/settings.svelte";
 import { idbDelete, idbGet, idbSet } from "$lib/storage/idb";
 import { parseSchedule } from "./parse";
@@ -30,17 +31,23 @@ interface Stored {
   url: string;
 }
 
-export const scheduleState = $state<{
-  eventId: string;
+/**
+ * Die großen Daten (tausende Einträge) sind `$state.raw`: Sie werden immer als Ganzes ersetzt,
+ * nie im Inneren geändert. Ohne tiefe Reaktivität entfällt ein Proxy je Objekt – das macht
+ * Filtern und Suchen im Fahrplan deutlich leichter.
+ */
+class ScheduleState {
+  eventId = $state("");
   /** zusammengeführter Fahrplan (schedule.json + Hub-Events) */
-  schedule: Schedule | null;
+  schedule = $state.raw<Schedule | null>(null);
   /** nur schedule.json */
-  json: Schedule | null;
-  hubEvents: HubEvent[];
-  fetchedAt: number | null;
-  loading: boolean;
-  error: string;
-}>({ eventId: "", schedule: null, json: null, hubEvents: [], fetchedAt: null, loading: false, error: "" });
+  json = $state.raw<Schedule | null>(null);
+  hubEvents = $state.raw<HubEvent[]>([]);
+  fetchedAt = $state<number | null>(null);
+  loading = $state(false);
+  error = $state("");
+}
+export const scheduleState = new ScheduleState();
 
 const EVENTS_MAX_AGE_MS = 30 * 60 * 1000;
 
@@ -108,10 +115,6 @@ export function scheduleUrls(ev: EventConfig): string[] {
   return [...new Set(urls)];
 }
 
-async function httpFetch(): Promise<typeof fetch> {
-  return isTauri() ? ((await import("@tauri-apps/plugin-http")).fetch as typeof fetch) : fetch;
-}
-
 /** Lädt den Fahrplan der Veranstaltung: Speicher sofort, Netz bei Bedarf. */
 export async function loadSchedule(eventId: string, force = false): Promise<void> {
   const ev = getEvent(eventId);
@@ -144,28 +147,30 @@ export async function loadSchedule(eventId: string, force = false): Promise<void
   scheduleState.loading = true;
   scheduleState.error = "";
   try {
-    const f = await httpFetch();
     let lastError = "";
     for (const url of scheduleUrls(ev)) {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
       try {
         const headers: Record<string, string> = { Accept: "application/json" };
         if (stored?.etag && stored.url === url) headers["If-None-Match"] = stored.etag;
-        const res = await f(url, { headers, signal: ctrl.signal });
-        if (res.status === 304 && stored) {
+        // Antwort innerhalb der Zeitgrenze auch lesen und auswerten (große Datei, langsames Netz)
+        const result = await httpRead(url, { headers, timeoutMs: TIMEOUT_MS }, async (res) => {
+          if (res.status === 304) return { kind: "unchanged" as const };
+          if (!res.ok) return { kind: "error" as const, message: `HTTP ${res.status}` };
+          return { kind: "ok" as const, schedule: parseSchedule(await res.json()), etag: res.headers.get("ETag") };
+        });
+        if (result.kind === "unchanged" && stored) {
           stored.fetchedAt = Date.now();
           await idbSet("schedules", ev.id, stored);
           if (scheduleState.eventId === ev.id) scheduleState.fetchedAt = stored.fetchedAt;
           return;
         }
-        if (!res.ok) {
-          lastError = `HTTP ${res.status}`;
+        if (result.kind !== "ok") {
+          lastError = result.kind === "error" ? result.message : "HTTP 304";
           continue;
         }
-        const schedule = parseSchedule(await res.json());
-        const next: Stored = { schedule, etag: res.headers.get("ETag"), fetchedAt: Date.now(), url };
-        await idbSet("schedules", ev.id, $state.snapshot(next) as Stored).catch(() => {});
+        const { schedule } = result;
+        const next: Stored = { schedule, etag: result.etag, fetchedAt: Date.now(), url };
+        await idbSet("schedules", ev.id, next).catch(() => {});
         if (scheduleState.eventId === ev.id) {
           scheduleState.json = schedule;
           scheduleState.fetchedAt = next.fetchedAt;
@@ -174,9 +179,7 @@ export async function loadSchedule(eventId: string, force = false): Promise<void
         for (const fn of scheduleListeners) fn(ev.id, scheduleState.schedule ?? schedule, { etag: next.etag, url });
         return;
       } catch (e) {
-        lastError = e instanceof Error ? (e.name === "AbortError" ? "Zeitüberschreitung" : e.message) : String(e);
-      } finally {
-        clearTimeout(timer);
+        lastError = e instanceof Error ? e.message : String(e);
       }
     }
     if (scheduleState.eventId === ev.id) scheduleState.error = lastError || "Unbekannter Fehler";
@@ -277,8 +280,6 @@ export function syncFavorites(): Promise<void> {
 
 async function doSync(): Promise<void> {
   if (!favoritesEnabled() || !favorites.eventId) return;
-  const { listFavoriteEventIds, setHubFavorite } = await import("$lib/api/hub");
-  const { ApiError } = await import("$lib/api/client");
   const eventId = favorites.eventId;
   favorites.syncing = true;
   favorites.syncError = "";

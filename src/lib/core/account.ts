@@ -21,5 +21,3 @@ export async function storeToken(token: string): Promise<void> {
   void resetFavorites(id);
   void applyNotificationSettings();
 }
-
-export const logout = () => storeToken("");

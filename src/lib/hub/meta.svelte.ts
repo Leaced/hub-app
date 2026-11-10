@@ -5,23 +5,25 @@
 import { getConference, listMetaNav, listRooms, listTracks } from "$lib/api/hub";
 import type { Conference, MetaNavItem, Room, Track } from "$lib/api/types";
 import { getEvent } from "$lib/config/events";
-import { isTauri } from "$lib/core/platform";
+import { httpRead } from "$lib/core/net";
 import { cachedResource } from "$lib/storage/idb";
 
 const DAY = 24 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
 
-export const hubMeta = $state<{
-  eventId: string;
-  conference: Conference | null;
+/** Listen sind `$state.raw`: Sie werden nur als Ganzes ersetzt (kein Proxy je Eintrag nötig). */
+class HubMeta {
+  eventId = $state("");
+  conference = $state.raw<Conference | null>(null);
   /** Logo als SVG-Quelltext */
-  logoSvg: string | null;
-  metanav: MetaNavItem[];
-  rooms: Room[];
-  tracks: Track[];
+  logoSvg = $state<string | null>(null);
+  metanav = $state.raw<MetaNavItem[]>([]);
+  rooms = $state.raw<Room[]>([]);
+  tracks = $state.raw<Track[]>([]);
   /** Erster Ladevorgang für eventId abgeschlossen (auch wenn Listen leer sind) */
-  ready: boolean;
-}>({ eventId: "", conference: null, logoSvg: null, metanav: [], rooms: [], tracks: [], ready: false });
+  ready = $state(false);
+}
+export const hubMeta = new HubMeta();
 
 /** Laufende Ladevorgänge je Veranstaltung – mehrere Aufrufer teilen sich einen. */
 const inflight = new Map<string, Promise<void>>();
@@ -71,10 +73,10 @@ export function logoUrls(hubBase: string, logo: string | null | undefined): stri
 }
 
 async function fetchText(url: string): Promise<string> {
-  const f: typeof fetch = isTauri() ? ((await import("@tauri-apps/plugin-http")).fetch as typeof fetch) : fetch;
-  const res = await f(url, { headers: { Accept: "image/svg+xml,*/*" } });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const text = await res.text();
+  const text = await httpRead(url, { headers: { Accept: "image/svg+xml,*/*" } }, (res) => {
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.text();
+  });
   const start = text.indexOf("<svg");
   if (start < 0 || !text.includes("</svg>")) throw new Error("kein SVG");
   // Der Hub liefert das Logo als text/html; nur den SVG-Teil übernehmen.

@@ -6,14 +6,14 @@
  * "Zurück zur App"-Knopf ein und öffnet alle anderen Links im System-Browser.
  * Die Anmeldung am Hub bleibt als Cookie erhalten.
  */
+import { isHubWebHost } from "$lib/core/net";
 import { isTauri } from "$lib/core/platform";
 
 /** Darf in der eingebauten Webansicht laufen (wie navigation.rs: https, *.ccc.de, *.cccv.de)? */
 export function isHubUrl(url: string): boolean {
   try {
     const u = new URL(url);
-    const h = u.hostname;
-    return u.protocol === "https:" && (h === "ccc.de" || h.endsWith(".ccc.de") || h === "cccv.de" || h.endsWith(".cccv.de"));
+    return u.protocol === "https:" && isHubWebHost(u.hostname);
   } catch {
     return false;
   }

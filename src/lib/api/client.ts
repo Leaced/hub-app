@@ -6,7 +6,7 @@
  */
 import { getEvent } from "$lib/config/events";
 import { currentToken, settings } from "$lib/core/settings.svelte";
-import { isTauri } from "$lib/core/platform";
+import { httpRead } from "$lib/core/net";
 import type { ApiErrorItem } from "./types";
 
 export class ApiError extends Error {
@@ -19,19 +19,6 @@ export class ApiError extends Error {
   }
 }
 
-type FetchFn = typeof globalThis.fetch;
-let fetchImpl: FetchFn | null = null;
-
-async function getFetch(): Promise<FetchFn> {
-  if (fetchImpl) return fetchImpl;
-  if (isTauri()) {
-    const http = await import("@tauri-apps/plugin-http");
-    fetchImpl = http.fetch as FetchFn;
-  } else {
-    fetchImpl = globalThis.fetch.bind(globalThis);
-  }
-  return fetchImpl;
-}
 
 export interface RequestOptions {
   method?: "GET" | "POST" | "PATCH" | "DELETE" | "OPTIONS";
@@ -43,6 +30,8 @@ export interface RequestOptions {
   token?: string;
   /** Andere Veranstaltung als die gewählte (z. B. beim Hinzufügen). */
   base?: { apiBase: string; apiV2Prefix: string };
+  /** Zeitgrenze für Anfrage und Antwort (Standard: 20 s) */
+  timeoutMs?: number;
 }
 
 export function v2Url(path: string, query?: RequestOptions["query"], base?: RequestOptions["base"]): string {
@@ -55,7 +44,6 @@ export function v2Url(path: string, query?: RequestOptions["query"], base?: Requ
 }
 
 export async function apiV2<T>(path: string, opts: RequestOptions = {}): Promise<T> {
-  const fetch = await getFetch();
   const headers: Record<string, string> = {
     Accept: "application/json",
     "Accept-Language": settings.lang,
@@ -70,8 +58,10 @@ export async function apiV2<T>(path: string, opts: RequestOptions = {}): Promise
     body = JSON.stringify(opts.body);
   }
 
-  const res = await fetch(v2Url(path, opts.query, opts.base), { method: opts.method ?? "GET", headers, body });
-  const text = await res.text();
+  const { res, text } = await httpRead(v2Url(path, opts.query, opts.base), { method: opts.method ?? "GET", headers, body, timeoutMs: opts.timeoutMs }, async (res) => ({
+    res,
+    text: await res.text(),
+  }));
   let json: unknown = null;
   try {
     json = text ? JSON.parse(text) : null;

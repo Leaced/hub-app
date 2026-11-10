@@ -1,11 +1,12 @@
 /**
- * HTML aus dem Hub in der App anzeigen (z. B. die Hub-Startseite, siehe site.svelte.ts).
+ * HTML aus dem Hub in der App anzeigen (Hub-Startseite: site.svelte.ts, Wiki: pages.ts).
  * Für diese Seiten gibt es keine API; die App lädt sie als HTML, entfernt alles Aktive
  * (Skripte, Formulare, Stile, Ereignisse) und schreibt Links um:
  * Hub-Seiten, die es nativ gibt, öffnen sich in der App, andere Hub-Seiten in der
  * Webansicht, alles andere im Browser.
  */
 import type { EventConfig } from "$lib/config/events";
+import { isHubWebHost } from "$lib/core/net";
 
 export type LinkTarget =
   | { kind: "app"; route: string[] }
@@ -15,8 +16,20 @@ export type LinkTarget =
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function isCccHost(h: string): boolean {
-  return h === "ccc.de" || h.endsWith(".ccc.de") || h === "cccv.de" || h.endsWith(".cccv.de");
+/** Unterseiten einer Wiki-Seite, die es nur im Hub gibt (plainui/urls/i18n.py: static_page_patterns) */
+const WIKI_HUB_ONLY = new Set(["edit", "history", "source", "diff"]);
+
+/**
+ * Wiki-Adressen: wiki/<seite>/, wiki/<namensraum>/<seite>/, wiki/list/, wiki/<namensraum>/list/.
+ * null = bleibt im Hub (Bearbeiten, Verlauf, Quelltext, Vergleich).
+ */
+function wikiTarget(rest: string[]): LinkTarget | null {
+  if (!rest.length) return { kind: "app", route: ["wiki"] };
+  if (rest.length > 2) return null;
+  const last = rest[rest.length - 1];
+  if (last === "list") return { kind: "app", route: ["wiki", "list", ...rest.slice(0, -1)] };
+  if (rest.length === 2 && WIKI_HUB_ONLY.has(last)) return null;
+  return { kind: "app", route: ["wiki", "p", ...rest] };
 }
 
 /** Wohin führt ein Link? (rein, ohne Netz – testbar) */
@@ -31,7 +44,7 @@ export function linkTarget(raw: string, ev: Pick<EventConfig, "hubBase">): LinkT
   if (u.protocol !== "https:" && u.protocol !== "http:") return null;
   const base = new URL(ev.hubBase.replace(/\/+$/, "") + "/");
   if (u.protocol !== base.protocol || u.host !== base.host || !u.pathname.startsWith(base.pathname)) {
-    return u.protocol === "https:" && isCccHost(u.hostname) ? { kind: "hub", url: u.href } : { kind: "external", url: u.href };
+    return u.protocol === "https:" && isHubWebHost(u.hostname) ? { kind: "hub", url: u.href } : { kind: "external", url: u.href };
   }
   const hub = { kind: "hub" as const, url: u.href };
   const parts = u.pathname.slice(base.pathname.length).split("/").filter(Boolean).map(decodeURIComponent);
@@ -71,6 +84,8 @@ export function linkTarget(raw: string, ev: Pick<EventConfig, "hubBase">): LinkT
       return b && !UUID.test(b) ? { kind: "app", route: ["users", b] } : hub;
     case "pm":
       return { kind: "app", route: ["messages"] };
+    case "wiki":
+      return wikiTarget(parts.slice(1)) ?? hub;
     case "me":
       if (b === "manage_badges") return { kind: "app", route: ["badges", "manage"] };
       return b ? hub : { kind: "app", route: ["profile"] };
@@ -85,9 +100,21 @@ const DROP = new Set(["script", "style", "iframe", "object", "embed", "form", "i
 const KEEP = new Set([
   "p", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "a", "strong", "em", "b", "i", "u", "code", "pre", "blockquote",
   "br", "hr", "img", "table", "thead", "tbody", "tfoot", "tr", "th", "td", "del", "s", "sup", "sub", "details", "summary",
-  "figure", "figcaption", "dl", "dt", "dd", "mark", "small", "kbd",
+  "figure", "figcaption", "dl", "dt", "dd", "mark", "small", "kbd", "aside",
 ]);
-const ATTRS: Record<string, string[]> = { a: ["href"], img: ["src", "alt", "width", "height"], th: ["colspan", "rowspan"], td: ["colspan", "rowspan"], ol: ["start"] };
+const ATTRS: Record<string, string[]> = {
+  a: ["href"],
+  img: ["src", "alt", "width", "height"],
+  th: ["colspan", "rowspan"],
+  td: ["colspan", "rowspan"],
+  ol: ["start"],
+  aside: ["data-alert"],
+};
+const HEADINGS = new Set(["h2", "h3", "h4", "h5", "h6"]);
+const ALERT_KINDS = new Set(["info", "warning", "danger", "success"]);
+/** Vorsatz für Sprungmarken aus dem Hub, damit sie nie mit IDs der App kollidieren */
+export const ANCHOR_PREFIX = "w-";
+const anchorId = (id: string | null | undefined) => (id && /^[^\s"'<>]{1,100}$/.test(id) ? ANCHOR_PREFIX + id : null);
 
 /** Bereinigt einen Knoten in-place; base dient zum Auflösen relativer Adressen. */
 export function sanitize(root: Element, base: string, ev: Pick<EventConfig, "hubBase">): void {
@@ -101,16 +128,31 @@ export function sanitize(root: Element, base: string, ev: Pick<EventConfig, "hub
     // Überschriften eine Ebene tiefer: h1 gehört der App-Seite
     if (tag === "h1") {
       const h = doc.createElement("h2");
+      const id = anchorId(el.getAttribute("id"));
+      if (id) h.setAttribute("id", id);
       h.append(...el.childNodes);
       el.replaceWith(h);
+      continue;
+    }
+    // Hinweiskästen des Hubs (Markdown „AlertBlock“, components/alert.html.j2)
+    if (el.classList.contains("hub-alert")) {
+      const box = doc.createElement("aside");
+      const kind = [...el.classList].find((c) => c.startsWith("hub-alert--"))?.slice(11) ?? "";
+      box.setAttribute("data-alert", ALERT_KINDS.has(kind) ? kind : "info");
+      box.append(...el.childNodes);
+      el.replaceWith(box);
       continue;
     }
     if (!KEEP.has(tag)) {
       el.replaceWith(...el.childNodes); // auspacken, Inhalt behalten
       continue;
     }
+    // vor dem Entfernen der Attribute merken
+    const id = HEADINGS.has(tag) ? anchorId(el.getAttribute("id")) : null;
+    const missing = tag === "a" && el.classList.contains("internal-nonexist");
     const allowed = ATTRS[tag] ?? [];
     for (const attr of [...el.attributes]) if (!allowed.includes(attr.name)) el.removeAttribute(attr.name);
+    if (id) el.setAttribute("id", id);
     if (tag === "img") {
       const src = el.getAttribute("src");
       try {
@@ -126,6 +168,21 @@ export function sanitize(root: Element, base: string, ev: Pick<EventConfig, "hub
       }
     } else if (tag === "a") {
       const href = el.getAttribute("href");
+      // Sprungmarke innerhalb der Seite (HubContent scrollt dorthin; die App nutzt # für Routen)
+      if (href?.startsWith("#") && href.length > 1) {
+        let name = href.slice(1);
+        try {
+          name = decodeURIComponent(name);
+        } catch {
+          /* so lassen */
+        }
+        const target = anchorId(name);
+        if (target) {
+          el.setAttribute("href", "#" + target);
+          el.setAttribute("data-anchor", target);
+        } else el.removeAttribute("href");
+        continue;
+      }
       let abs: string | null = null;
       try {
         abs = href && !href.startsWith("#") ? new URL(href, base).href : null;
@@ -140,6 +197,8 @@ export function sanitize(root: Element, base: string, ev: Pick<EventConfig, "hub
       el.setAttribute("href", target.kind === "app" ? "#/" + target.route.map(encodeURIComponent).join("/") : abs!);
       el.setAttribute("data-target", JSON.stringify(target));
       if (target.kind === "external") el.setAttribute("rel", "noopener noreferrer");
+      // Wiki-Seite, die es (noch) nicht gibt
+      if (missing) el.setAttribute("data-missing", "");
     }
   }
 }

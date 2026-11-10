@@ -10,16 +10,18 @@
 
   let { load, children }: { load: () => Promise<T>; children: Snippet<[T]> } = $props();
 
-  let state = $state<{ status: "loading" } | { status: "ok"; data: T } | { status: "error"; error: string }>({
+  // raw: Geladene Daten (oft Listen mit hunderten Einträgen) werden nur als Ganzes ersetzt –
+  // ohne tiefe Reaktivität spart das einen Proxy je Objekt.
+  let result = $state.raw<{ status: "loading" } | { status: "ok"; data: T } | { status: "error"; error: string }>({
     status: "loading",
   });
 
   async function run() {
-    state = { status: "loading" };
+    result = { status: "loading" };
     try {
-      state = { status: "ok", data: await load() };
+      result = { status: "ok", data: await load() };
     } catch (e) {
-      state = { status: "error", error: e instanceof Error ? e.message : String(e) };
+      result = { status: "error", error: e instanceof Error ? e.message : String(e) };
     }
   }
 
@@ -28,15 +30,15 @@
   });
 </script>
 
-{#if state.status === "loading"}
+{#if result.status === "loading"}
   <div class="loading"><Spinner label={t({ de: "Lädt …", en: "Loading …" })} /></div>
-{:else if state.status === "error"}
+{:else if result.status === "error"}
   <div class="stack" role="alert">
-    <p>{t({ de: "Konnte nicht geladen werden:", en: "Could not load:" })} <span class="muted">{state.error}</span></p>
+    <p>{t({ de: "Konnte nicht geladen werden:", en: "Could not load:" })} <span class="muted">{result.error}</span></p>
     <div><Button variant="ghost" icon="arrow-clockwise" onclick={run}>{t({ de: "Nochmal", en: "Retry" })}</Button></div>
   </div>
 {:else}
-  {@render children(state.data)}
+  {@render children(result.data)}
 {/if}
 
 <style>

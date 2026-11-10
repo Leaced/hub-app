@@ -10,8 +10,8 @@
  * Zwischengespeichert pro Veranstaltung und Sprache (6 Stunden, offline nutzbar).
  */
 import type { EventConfig } from "$lib/config/events";
-import { isTauri } from "$lib/core/platform";
 import { cachedResource } from "$lib/storage/idb";
+import { fetchHubDoc, type HubDoc } from "./fetch";
 import { sanitize } from "./wiki";
 
 export interface HubNavItem {
@@ -86,32 +86,22 @@ function extractContent(doc: Document, base: string, ev: EventConfig): string | 
   return root.textContent?.trim() ? html : null;
 }
 
-async function fetchDoc(url: string): Promise<{ doc: Document; url: string } | null> {
-  const f: typeof fetch = isTauri() ? ((await import("@tauri-apps/plugin-http")).fetch as typeof fetch) : fetch;
-  const res = await f(url, { headers: { Accept: "text/html" } });
-  if (!res.ok) return null;
-  const finalUrl = res.url || url;
-  // Weiterleitung zur Anmeldung/zum Ticket = nicht öffentlich
-  if (/\/accounts\/(login|ticket)|\/ticket\/redeem/.test(finalUrl)) return null;
-  return { doc: new DOMParser().parseFromString(await res.text(), "text/html"), url: finalUrl };
-}
-
 export async function fetchHubSite(ev: EventConfig, lang: string): Promise<HubSite> {
   const site: HubSite = { content: null, nav: null, published: null };
   let reached = false;
   let lastError: unknown = null;
   // Startseite (index), Einstieg (landing → index), Wiki-Startseite als Rückfall
   for (const path of ["index/", "", "wiki/hub/start/"]) {
-    let page: Awaited<ReturnType<typeof fetchDoc>> = null;
+    let page: HubDoc;
     try {
-      page = await fetchDoc(`${ev.hubBase}/${lang}/${path}`);
+      page = await fetchHubDoc(`${ev.hubBase}/${lang}/${path}`);
       reached = true;
     } catch (e) {
       lastError = e;
-      page = null;
+      continue;
     }
-    if (!page) continue;
-    if (path === "index/") site.published = !/\/under_construction\/?$/.test(new URL(page.url).pathname);
+    if (page.status !== "ok" && page.status !== "unpublished") continue;
+    if (path === "index/") site.published = page.status === "ok";
     site.nav ??= parseNav(page.doc, page.url);
     site.content ??= extractContent(page.doc, page.url, ev);
     if (site.nav && site.content) break;

@@ -10,6 +10,7 @@
  * Pfade innerhalb des Hubs der jeweiligen Veranstaltung öffnen, Veranstaltungen nur
  * https-Adressen unter *.ccc.de nutzen. Alles andere wird verworfen.
  */
+import { httpRead, isCccHost } from "$lib/core/net";
 import { isTauri } from "$lib/core/platform";
 import { SECTIONS, type SectionId } from "$lib/core/modules";
 import type { EventConfig } from "./events";
@@ -63,7 +64,7 @@ export function safeHttpsCccUrl(v: unknown): string | null {
   try {
     const u = new URL(v);
     const h = u.hostname;
-    if (u.protocol !== "https:" || !(h === "ccc.de" || h.endsWith(".ccc.de")) || u.username || u.password) return null;
+    if (u.protocol !== "https:" || !isCccHost(h) || u.username || u.password) return null;
     return v.replace(/\/+$/, "");
   } catch {
     return null;
@@ -161,13 +162,10 @@ export async function loadCachedRemoteConfig(): Promise<void> {
 /** Holt die aktuelle Konfiguration aus dem Netz. Fehler werden still ignoriert. */
 export async function refreshRemoteConfig(): Promise<boolean> {
   try {
-    const fetchFn: typeof fetch = isTauri() ? ((await import("@tauri-apps/plugin-http")).fetch as typeof fetch) : fetch;
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
-    const res = await fetchFn(REMOTE_CONFIG_URL, { signal: ctrl.signal, headers: { Accept: "application/json" } });
-    clearTimeout(timer);
-    if (!res.ok) return false;
-    const raw = await res.json();
+    const raw = await httpRead(REMOTE_CONFIG_URL, { timeoutMs: TIMEOUT_MS, headers: { Accept: "application/json" } }, (res) =>
+      res.ok ? res.json() : null,
+    );
+    if (raw === null) return false;
     const cfg = parseRemoteConfig(raw);
     if (!cfg) return false;
     const at = new Date().toISOString();

@@ -9,6 +9,7 @@
  * Nur https unter *.ccc.de – mehr erlaubt auch das HTTP-Plugin nicht (capabilities/default.json).
  */
 import { apiV2 } from "$lib/api/client";
+import { isCccHost } from "$lib/core/net";
 import type { Conference } from "$lib/api/types";
 import type { EventConfig } from "./events";
 
@@ -19,10 +20,6 @@ export interface HubCandidate {
 
 const TIMEOUT_MS = 8000;
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
-
-function isCccHost(h: string): boolean {
-  return h === "ccc.de" || h.endsWith(".ccc.de");
-}
 
 /** Hub- und API-Adresse aus einer eingegebenen Adresse (Hub-Seite oder API) ableiten. */
 export function deriveFromUrl(input: string): HubCandidate | null {
@@ -58,10 +55,6 @@ export function deriveFromUrl(input: string): HubCandidate | null {
   };
 }
 
-function withTimeout<T>(p: Promise<T>): Promise<T> {
-  return Promise.race([p, new Promise<T>((_, reject) => setTimeout(() => reject(new Error("Zeitüberschreitung")), TIMEOUT_MS))]);
-}
-
 function slugToId(slug: string, fallback: string): string {
   const id = slug
     .toLowerCase()
@@ -78,9 +71,7 @@ export async function probe(c: HubCandidate): Promise<EventConfig> {
   let last: unknown = new Error("nicht gefunden");
   for (const prefix of ["", "/v2"]) {
     try {
-      const res = await withTimeout(
-        apiV2<{ data: Conference }>("/conference/", { auth: false, base: { apiBase: c.apiBase, apiV2Prefix: prefix } }),
-      );
+      const res = await apiV2<{ data: Conference }>("/conference/", { auth: false, timeoutMs: TIMEOUT_MS, base: { apiBase: c.apiBase, apiV2Prefix: prefix } });
       const conf = res?.data;
       if (!conf || typeof conf.name !== "string") throw new Error("keine Veranstaltung");
       const year = new Date().getFullYear().toString();

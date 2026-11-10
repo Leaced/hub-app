@@ -153,7 +153,6 @@ export const getConference = async () => (await apiV2<DataWrapper<Conference>>("
 export const listMetaNav = () => apiV2<MetaNavItem[]>("/metanav/", { auth: false });
 
 export const listRooms = () => fetchAll<Room>("/rooms/", { sortBy: "name", sortOrder: "asc" });
-export const getRoom = async (id: string) => (await apiV2<DataWrapper<Room>>(`/rooms/${id}/`)).data;
 
 export async function listTracks(): Promise<Track[]> {
   const res = await apiV2<Track[] | Paginated<Track>>("/conference/tracks/", { auth: false });

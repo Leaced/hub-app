@@ -13,7 +13,7 @@
  */
 import { countOf } from "$lib/api/hub";
 import type { EventConfig } from "$lib/config/events";
-import { isTauri } from "$lib/core/platform";
+import { httpFetch, withTimeout } from "$lib/core/net";
 import { cachedResource, idbSet } from "$lib/storage/idb";
 
 const MAX_AGE_MS = 6 * 60 * 60 * 1000;
@@ -62,10 +62,6 @@ export function moduleAvailable(moduleId: string, eventId: string): boolean {
   return req.every((k) => features.flags[k] !== false);
 }
 
-function timeout<T>(p: Promise<T>): Promise<T> {
-  return Promise.race([p, new Promise<T>((_, reject) => setTimeout(() => reject(new Error("timeout")), TIMEOUT_MS))]);
-}
-
 /** Ergebnis der Weiterleitungs-Prüfung: true = verfügbar, false = nicht, undefined = unklar. */
 export function interpretFeatureResponse(status: number, type?: string): boolean | undefined {
   if (type === "opaqueredirect" || (status >= 300 && status < 400)) return true;
@@ -76,13 +72,8 @@ export function interpretFeatureResponse(status: number, type?: string): boolean
 async function probeHubFeature(ev: EventConfig, lang: string, slug: string): Promise<boolean | undefined> {
   const url = `${ev.hubBase}/${lang}/feature/${slug}/`;
   try {
-    let res: Response;
-    if (isTauri()) {
-      const { fetch } = await import("@tauri-apps/plugin-http");
-      res = await timeout(fetch(url, { method: "GET", maxRedirections: 0 }));
-    } else {
-      res = await timeout(fetch(url, { method: "GET", redirect: "manual" }));
-    }
+    // Weiterleitung nicht verfolgen: maxRedirections für das HTTP-Plugin, redirect für den Browser
+    const res = await httpFetch(url, { timeoutMs: TIMEOUT_MS, maxRedirections: 0, redirect: "manual" });
     return interpretFeatureResponse(res.status, res.type);
   } catch {
     return undefined;
@@ -91,11 +82,10 @@ async function probeHubFeature(ev: EventConfig, lang: string, slug: string): Pro
 
 async function scheduleJsonExists(ev: EventConfig): Promise<boolean | undefined> {
   const urls = [...new Set([ev.scheduleUrl, `${ev.apiBase}/schedule.json`].filter(Boolean) as string[])];
-  const f: typeof fetch = isTauri() ? ((await import("@tauri-apps/plugin-http")).fetch as typeof fetch) : fetch;
   let sure = true;
   for (const url of urls) {
     try {
-      const res = await timeout(f(url, { method: "HEAD" }));
+      const res = await httpFetch(url, { method: "HEAD", timeoutMs: TIMEOUT_MS });
       if (res.ok) return true;
     } catch {
       sure = false;
@@ -105,7 +95,7 @@ async function scheduleJsonExists(ev: EventConfig): Promise<boolean | undefined>
 }
 
 const count = (ev: EventConfig, path: string, query?: Record<string, string>) =>
-  timeout(countOf(path, query, { apiBase: ev.apiBase, apiV2Prefix: ev.apiV2Prefix })).then(
+  withTimeout(countOf(path, query, { apiBase: ev.apiBase, apiV2Prefix: ev.apiV2Prefix }), TIMEOUT_MS).then(
     (n) => n > 0,
     () => undefined,
   );

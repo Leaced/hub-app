@@ -19,12 +19,29 @@ describe("linkTarget", () => {
     expect(linkTarget(`${H}/de/event/${id}/`, ev)).toEqual({ kind: "app", route: ["schedule", "s", id] });
   });
   it("andere Hub-Seiten in der Webansicht, Fremdes im Browser", () => {
-    expect(linkTarget(`${H}/de/wiki/venue/`, ev)).toEqual({ kind: "hub", url: `${H}/de/wiki/venue/` });
+    expect(linkTarget(`${H}/de/wiki/venue/edit/`, ev)).toEqual({ kind: "hub", url: `${H}/de/wiki/venue/edit/` });
+    expect(linkTarget(`${H}/de/wiki_/history/`, ev)?.kind).toBe("hub");
     expect(linkTarget(`${H}/de/me/manage_badges/`, ev)).toEqual({ kind: "app", route: ["badges", "manage"] });
     expect(linkTarget("https://events.ccc.de/congress/2026/infos/", ev)?.kind).toBe("hub");
     expect(linkTarget("https://events.ccc.de/congress/2025/hub/de/assemblies/", ev)?.kind).toBe("hub");
     expect(linkTarget("https://example.org/", ev)).toEqual({ kind: "external", url: "https://example.org/" });
     expect(linkTarget("http://events.ccc.de/", ev)?.kind).toBe("external");
     expect(linkTarget("javascript:alert(1)", ev)).toBeNull();
+  });
+});
+
+describe("linkTarget (Wiki)", () => {
+  it("Seiten und Seitenliste öffnen die App", () => {
+    expect(linkTarget(`${H}/de/wiki/`, ev)).toEqual({ kind: "app", route: ["wiki"] });
+    expect(linkTarget(`${H}/de/wiki/venue/`, ev)).toEqual({ kind: "app", route: ["wiki", "p", "venue"] });
+    expect(linkTarget(`${H}/en/wiki/team/plan/`, ev)).toEqual({ kind: "app", route: ["wiki", "p", "team", "plan"] });
+    expect(linkTarget(`${H}/de/wiki/list/`, ev)).toEqual({ kind: "app", route: ["wiki", "list"] });
+    expect(linkTarget(`${H}/de/wiki/team/list/`, ev)).toEqual({ kind: "app", route: ["wiki", "list", "team"] });
+  });
+  it("Bearbeiten, Verlauf, Quelltext bleiben im Hub", () => {
+    for (const sub of ["edit", "history", "source", "diff"]) {
+      expect(linkTarget(`${H}/de/wiki/venue/${sub}/`, ev)?.kind).toBe("hub");
+      expect(linkTarget(`${H}/de/wiki/team/plan/${sub}/`, ev)?.kind).toBe("hub");
+    }
   });
 });

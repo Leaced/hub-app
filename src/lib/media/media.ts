@@ -9,23 +9,17 @@
  * Beide liegen unter *.ccc.de (HTTP-Plugin erlaubt). Die Videos selbst kommen von
  * cdn.c3voc.de bzw. den Spiegelservern von media.ccc.de (CSP: media-src).
  */
-import { isTauri } from "$lib/core/platform";
+import { httpRead } from "$lib/core/net";
 
 const STREAMS_URL = "https://streaming.media.ccc.de/streams/v2.json";
 const MEDIA_API = "https://api.media.ccc.de/public";
 const TIMEOUT_MS = 10_000;
 
 async function getJson<T>(url: string): Promise<T> {
-  const f: typeof fetch = isTauri() ? ((await import("@tauri-apps/plugin-http")).fetch as typeof fetch) : fetch;
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
-  try {
-    const res = await f(url, { headers: { Accept: "application/json" }, signal: ctrl.signal });
+  return httpRead(url, { headers: { Accept: "application/json" }, timeoutMs: TIMEOUT_MS }, async (res) => {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return (await res.json()) as T;
-  } finally {
-    clearTimeout(timer);
-  }
+  });
 }
 
 const str = (v: unknown): string => (typeof v === "string" ? v : "");

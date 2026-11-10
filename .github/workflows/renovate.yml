@@ -4,6 +4,9 @@ name: Renovate
 # Benötigt das Secret RENOVATE_TOKEN: Fine-grained Token nur für dieses Repo mit
 #   Contents, Pull requests, Issues, Workflows: Read and write  (Metadata: Read)
 # Mit dem Standard-GITHUB_TOKEN würden die Renovate-PRs keine CI-Läufe auslösen.
+#
+# Fehlt das Secret, schlägt der Lauf nicht fehl: Er zeigt dann nur an, welche Updates es
+# gäbe (wie „Abhängigkeiten prüfen“), und weist in der Zusammenfassung auf das Secret hin.
 on:
   schedule:
     - cron: "17 3 * * *" # täglich 03:17 UTC
@@ -13,8 +16,36 @@ concurrency:
   group: renovate
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
+  token:
+    name: Token prüfen
+    runs-on: ubuntu-26.04
+    outputs:
+      present: ${{ steps.check.outputs.present }}
+    steps:
+      - id: check
+        env:
+          HAS_TOKEN: ${{ secrets.RENOVATE_TOKEN != '' }}
+        run: |
+          echo "present=$HAS_TOKEN" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_TOKEN" != "true" ]; then
+            echo "::warning title=RENOVATE_TOKEN fehlt::Renovate legt keine PRs an. Secret RENOVATE_TOKEN anlegen (siehe Kommentar in .github/workflows/renovate.yml)."
+            {
+              echo "### Renovate legt keine PRs an"
+              echo "Das Secret \`RENOVATE_TOKEN\` fehlt. Unten steht nur, welche Updates es gäbe."
+              echo ""
+              echo "Einrichten: GitHub → Settings → Developer settings → Fine-grained tokens → nur dieses Repo,"
+              echo "Rechte *Contents, Pull requests, Issues, Workflows: Read and write*. Dann im Repo unter"
+              echo "Settings → Secrets and variables → Actions als \`RENOVATE_TOKEN\` speichern."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   renovate:
+    needs: token
+    if: needs.token.outputs.present == 'true'
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
@@ -27,3 +58,9 @@ jobs:
           RENOVATE_ONBOARDING: "false"
           RENOVATE_PLATFORM_COMMIT: "true"
           LOG_LEVEL: info
+
+  # Ohne Token: nur nachsehen, nichts ändern
+  report:
+    needs: token
+    if: needs.token.outputs.present != 'true'
+    uses: ./.github/workflows/deps-report.yml

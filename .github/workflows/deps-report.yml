@@ -5,6 +5,8 @@ name: Abhängigkeiten prüfen
 # der CI erreichbar sind (z. B. Googles Maven-Repository).
 on:
   workflow_dispatch:
+  # von renovate.yml, wenn das Secret RENOVATE_TOKEN fehlt
+  workflow_call:
 
 jobs:
   report:

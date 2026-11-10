@@ -5,7 +5,7 @@
 //!   Dort gibt es keinen Zugriff auf Tauri-Befehle (Capabilities gelten nur lokal).
 //! - Alles andere öffnet der System-Browser.
 
-use tauri::Url;
+use url::Url;
 
 /// Domains, die in der App-Webansicht geöffnet werden dürfen (inkl. Subdomains).
 pub const ALLOWED_DOMAINS: &[&str] = &["ccc.de", "cccv.de"];

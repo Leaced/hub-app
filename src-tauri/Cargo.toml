@@ -6,6 +6,10 @@ authors = ["Leaced"]
 license = "MIT"
 edition = "2021"
 
+# Logik ohne Tauri liegt im Paket core/ (Tests laufen damit auch in der CI).
+[workspace]
+members = ["core"]
+
 [lib]
 # Der Suffix _lib verhindert Namenskonflikte zwischen lib und bin (v. a. unter Windows).
 name = "hub_companion_lib"
@@ -23,6 +27,7 @@ tauri-plugin-os = "2"
 tauri-plugin-notification = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+hub-companion-core = { path = "core" }
 
 # Klein und schnell: https://v2.tauri.app/concept/size/
 [profile.release]

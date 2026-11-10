@@ -13,6 +13,10 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
+# Die Jobs lesen nur den Code; Artefakte und Caches brauchen keine weiteren Rechte.
+permissions:
+  contents: read
+
 jobs:
   check:
     name: Frontend prüfen
@@ -26,6 +30,10 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm test
+      # Rust-Logik ohne Tauri (Navigationsregeln, Absturzbericht): braucht weder Android-SDK
+      # noch webkit2gtk und ist in Sekunden gebaut. Rust ist auf den Runnern vorinstalliert.
+      - name: Rust-Tests (core)
+        run: cargo test --locked -p hub-companion-core --manifest-path src-tauri/Cargo.toml
 
   # --- Linux: vorerst aus. Ziel ist später Flatpak (siehe Skizze am Ende). ---
   # Der .deb-Build hat bereits funktioniert und kann zum Testen wieder einkommentiert werden.

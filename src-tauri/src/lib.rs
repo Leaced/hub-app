@@ -1,7 +1,6 @@
 mod crash;
-mod navigation;
 
-use navigation::{decide, init_script, Decision};
+use hub_companion_core::navigation::{decide, init_script, Decision};
 use tauri::{Url, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_opener::OpenerExt;
 

@@ -74,7 +74,7 @@ describe("parseSchedule", () => {
     const a = parseSchedule(sample).sessions.find((x) => x.guid === "a")!;
     expect(a.durationMin).toBe(40);
     expect(a.endMs - a.startMs).toBe(40 * 60_000);
-    expect(a.persons).toEqual(["Ada", "Grace"]);
+    expect(a.persons.map((p) => p.name)).toEqual(["Ada", "Grace"]);
     expect(a.links).toEqual([{ url: "https://example.org", title: "Ex" }]);
   });
 

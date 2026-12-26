@@ -26,7 +26,7 @@ const MAX_AGE_MS = 15 * 60 * 1000;
 const TIMEOUT_MS = 45_000;
 
 /** Erhöhen, wenn parse.ts neue Felder liest – sonst bliebe bei unverändertem Fahrplan (304) der alte Stand. */
-const FORMAT = 2;
+const FORMAT = 3;
 
 interface Stored {
   format?: number;

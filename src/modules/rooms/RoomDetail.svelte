@@ -92,7 +92,7 @@
     <h2>{t({ de: "Nächste Veranstaltungen", en: "Upcoming events" })}</h2>
     {#if upcoming.length}
       <ul class="sessions">
-        {#each upcoming.slice(0, 20) as s (s.guid)}<SessionItem {s} {tz} {now} />{/each}
+        {#each upcoming.slice(0, 20) as s (s.guid)}<SessionItem {s} {tz} {now} day />{/each}
       </ul>
     {:else}
       <p class="muted">{t({ de: "Keine anstehenden Einträge im Fahrplan.", en: "No upcoming entries in the schedule." })}</p>

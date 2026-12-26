@@ -4,7 +4,7 @@
    - Livestream, wenn dort gerade gestreamt wird und der Raum eindeutig ist (streamLink)
    - Aufzeichnung auf media.ccc.de
    - Weg in c3nav, wenn c3nav den Ort kennt (places: der erste Treffer zählt, z. B. Raum, sonst Assembly)
-   - Teilen und „Im Hub öffnen“, wenn es eine Hub-Seite gibt
+   - Teilen, „Im Hub öffnen“ und Melden, wenn es eine Hub-Seite gibt
 -->
 <script lang="ts">
   import { untrack, type Snippet } from "svelte";

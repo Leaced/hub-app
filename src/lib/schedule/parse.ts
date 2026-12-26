@@ -2,7 +2,7 @@
  * Liest schedule.json im c3voc/frab-Format (https://c3voc.de/schedule/schema.json),
  * so wie Hub und Fahrplan-App es nutzen. Tolerant gegenüber fehlenden Feldern.
  */
-import type { Schedule, ScheduleDay, Session } from "./types";
+import type { Person, Schedule, ScheduleDay, Session } from "./types";
 
 type Json = Record<string, any>;
 
@@ -14,6 +14,17 @@ export function durationToMinutes(v: unknown): number {
   return m ? Number(m[1]) * 60 + Number(m[2]) : 0;
 }
 
+function parsePerson(p: Json | null): Person {
+  return {
+    name: str(p?.public_name || p?.name || p?.full_public_name),
+    // Profil im Hub: …/hub/user/<slug>/, andere Fahrpläne verlinken irgendwohin
+    slug: str(p?.url).match(/\/hub\/(?:[a-z]{2}\/)?user\/([^/?#]+)\/?$/)?.[1] ?? "",
+    username: "",
+    avatar: /^https:\/\//.test(str(p?.avatar)) ? str(p?.avatar) : "",
+    bio: str(p?.biography),
+  };
+}
+
 function parseEvent(e: Json, day: number, fallbackRoom: string): Session | null {
   const guid = str(e.guid || e.id);
   const start = str(e.date);
@@ -21,7 +32,7 @@ function parseEvent(e: Json, day: number, fallbackRoom: string): Session | null 
   if (!guid || !Number.isFinite(startMs)) return null;
   const durationMin = durationToMinutes(e.duration);
   const persons = Array.isArray(e.persons)
-    ? e.persons.map((p: Json) => str(p?.public_name || p?.name || p?.full_public_name)).filter(Boolean)
+    ? e.persons.map(parsePerson).filter((p: Person) => p.name)
     : [];
   const links = Array.isArray(e.links)
     ? e.links

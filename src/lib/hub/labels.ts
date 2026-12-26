@@ -1,11 +1,12 @@
 /** Bezeichnungen wie im Hub (core/locale/de|en/LC_MESSAGES/django.po), damit die App vertraut klingt. */
 import type { Text } from "$lib/core/i18n";
 
-export const EVENT_KIND: Record<string, Text> = {
-  official: { de: "offiziell", en: "official" },
-  assembly: { de: "durch Assembly organisiert", en: "managed by an assembly" },
-  sos: { de: "von Teilnehmenden selbst organisiert", en: "self-organized session (by a participant)" },
-  lightning: { de: "Lightning Talk", en: "lightning talk" },
+/** Art einer Veranstaltung mit Symbol, wie die Marken im Hub (events/detail.html.j2) */
+export const EVENT_KIND: Record<string, { label: Text; icon: string }> = {
+  official: { label: { de: "offiziell", en: "official" }, icon: "star-fill" },
+  assembly: { label: { de: "Assembly-Event", en: "Assembly event" }, icon: "person-arms-up" },
+  sos: { label: { de: "Self-organized Session", en: "Self-organized session" }, icon: "person-video3" },
+  lightning: { label: { de: "Lightning Talk", en: "Lightning talk" }, icon: "lightning-fill" },
 };
 
 /** Kurzform für Filter-Chips */

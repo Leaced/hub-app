@@ -14,6 +14,7 @@
   import { hubMeta } from "$lib/hub/meta.svelte";
   import { openChanges } from "$lib/schedule/changes.svelte";
   import { favorites, favoritesEnabled, loadFavorites, loadSchedule, scheduleState } from "$lib/schedule/sync.svelte";
+  import { personNames } from "$lib/schedule/persons";
   import type { Session } from "$lib/schedule/types";
   import Button from "$lib/ui/Button.svelte";
   import Icon from "$lib/ui/Icon.svelte";
@@ -128,7 +129,7 @@
   function haystack(s: Session): string {
     let h = haystacks.get(s);
     if (h === undefined) {
-      h = `${s.title} ${s.subtitle} ${s.persons.join(" ")} ${s.track} ${s.room}`.toLowerCase();
+      h = `${s.title} ${s.subtitle} ${personNames(s).join(" ")} ${s.track} ${s.room}`.toLowerCase();
       haystacks.set(s, h);
     }
     return h;
@@ -270,7 +271,7 @@
 </script>
 
 {#if detail}
-  <SessionDetail guid={params[1]} />
+  <SessionDetail guid={params[1]} {trackColor} />
 {:else if changes}
   <ChangesPage />
 {:else}

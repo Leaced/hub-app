@@ -98,11 +98,14 @@
     if (mode === "list") return [];
     const all = { id: "all", icon: "list-ul", label: t({ de: "Alle Wiki-Seiten", en: "All wiki pages" }), run: () => navigate("wiki", "list") };
     if (page?.status !== "ok") return [all];
+    const [share, hub, ...report] = hubActions(event, urlOf(), page.title);
     return [
       all,
-      ...hubActions(event, urlOf(), page.title),
+      share,
+      hub,
       { id: "edit", icon: "pencil", label: t({ de: "Bearbeiten", en: "Edit" }), run: () => open("edit") },
       { id: "history", icon: "clock-history", label: t({ de: "Verlauf", en: "History" }), run: () => open("history") },
+      ...report,
     ];
   });
 </script>

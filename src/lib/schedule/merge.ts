@@ -4,7 +4,7 @@
  * Einträge aus schedule.json haben Vorrang; gleiche IDs werden nur um Art/Ort/Raum ergänzt.
  */
 import type { HubEvent, Room, Track } from "$lib/api/types";
-import type { Schedule, ScheduleDay, Session } from "./types";
+import type { Person, Schedule, ScheduleDay, Session } from "./types";
 
 export interface MergeContext {
   rooms: Room[];
@@ -52,6 +52,18 @@ function recordedInRoom(room: Room | undefined): boolean | undefined {
   return room && room.recording_state !== "unknown" ? false : undefined;
 }
 
+function hubPersons(e: HubEvent): Person[] {
+  return (Array.isArray(e.speakers) ? e.speakers : [])
+    .map((p) => ({ name: text(p?.display_name) || text(p?.username), slug: "", username: text(p?.username), avatar: "", bio: "" }))
+    .filter((p) => p.name);
+}
+
+/** Der Fahrplan kennt Text und Bild, der Hub den Benutzernamen (für Profil und Nachrichten) */
+function mergePersons(own: Person[], hub: Person[]): Person[] {
+  if (!own.length) return hub;
+  return own.map((p) => ({ ...p, username: hub.find((h) => h.name === p.name)?.username ?? "" }));
+}
+
 /** Seite des Events im Hub, "" = Slug unbekannt */
 const eventUrl = (e: HubEvent, ctx: MergeContext) => (typeof e.slug === "string" && e.slug ? `${ctx.hubUi}/event/${encodeURIComponent(e.slug)}/` : "");
 
@@ -81,7 +93,7 @@ export function hubEventToSession(e: HubEvent, days: ScheduleDay[], ctx: MergeCo
     language: text(e.language),
     abstract: text(e.abstract, ctx.pick),
     description: text(e.description, ctx.pick),
-    persons: (Array.isArray(e.speakers) ? e.speakers : []).map((p) => text(p?.display_name) || text(p?.username)).filter(Boolean),
+    persons: hubPersons(e),
     url: eventUrl(e, ctx),
     links: [],
     source: "hub",
@@ -112,7 +124,7 @@ export function mergeSchedule(json: Schedule | null, events: HubEvent[], ctx: Me
     if (!e) return s;
     byId.delete(s.guid);
     const room = e.room_id ? ctx.rooms.find((r) => r.id === e.room_id) : undefined;
-    return { ...s, url: s.url || eventUrl(e, ctx), kind: e.kind, recorded: s.recorded ?? recordedInRoom(room), location: s.location || text(e.location, ctx.pick), roomId: typeof e.room_id === "string" ? e.room_id : undefined, assemblyId: typeof e.assembly_id === "string" ? e.assembly_id : undefined };
+    return { ...s, url: s.url || eventUrl(e, ctx), persons: mergePersons(s.persons, hubPersons(e)), kind: e.kind, recorded: s.recorded ?? recordedInRoom(room), location: s.location || text(e.location, ctx.pick), roomId: typeof e.room_id === "string" ? e.room_id : undefined, assemblyId: typeof e.assembly_id === "string" ? e.assembly_id : undefined };
   });
   for (const e of byId.values()) {
     const s = hubEventToSession(e, base.days, ctx);

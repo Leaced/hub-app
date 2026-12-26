@@ -19,6 +19,7 @@
   import Icon from "$lib/ui/Icon.svelte";
   import { buildCalendar, STEP_MIN } from "./calendar";
   import { cameBack } from "$lib/core/scroll";
+  import { personNames } from "$lib/schedule/persons";
   import { time } from "./format";
   import { calendarScroll } from "./view.svelte";
 
@@ -163,7 +164,7 @@
                         {/if}
                       </span>
                       <span class="sr-only">{time(i.s.startMs, tz)}–{time(i.s.endMs, tz)}</span>
-                      {#if i.s.persons.length}<span class="persons">{i.s.persons.join(", ")}</span>{/if}
+                      {#if i.s.persons.length}<span class="persons">{personNames(i.s).join(", ")}</span>{/if}
                     </span>
                     {#if i.s.language || i.s.track}
                       <span class="foot">

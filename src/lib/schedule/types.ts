@@ -1,5 +1,15 @@
 /** Aufbereitetes Fahrplan-Modell der App (unabhängig vom Quellformat). */
 
+export interface Person {
+  name: string;
+  /** Kennung in der Adresse der Profilseite im Hub, "" = unbekannt */
+  slug: string;
+  /** Benutzername (nur aus der Hub-API), "" = unbekannt */
+  username: string;
+  avatar: string;
+  bio: string;
+}
+
 export interface Session {
   guid: string;
   title: string;
@@ -18,7 +28,7 @@ export interface Session {
   language: string;
   abstract: string;
   description: string;
-  persons: string[];
+  persons: Person[];
   url: string;
   links: { url: string; title: string }[];
   /** Herkunft: schedule.json oder nur aus der Events-API des Hubs */

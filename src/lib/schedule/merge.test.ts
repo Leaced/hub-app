@@ -83,6 +83,6 @@ describe("mergeSchedule mit älteren API-Formaten", () => {
     };
     const s = mergeSchedule(null, [odd, null as unknown as HubEvent], ctx)!;
     expect(s.sessions).toHaveLength(1);
-    expect(s.sessions[0]).toMatchObject({ title: "Sitzung", language: "de, en", abstract: "Kurz", persons: ["A"] });
+    expect(s.sessions[0]).toMatchObject({ title: "Sitzung", language: "de, en", abstract: "Kurz", persons: [expect.objectContaining({ name: "A" })] });
   });
 });

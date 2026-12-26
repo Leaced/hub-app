@@ -44,7 +44,7 @@
     a.setAttribute("aria-label", tr("Zurück zur App", "Back to the app"));
     a.style.cssText = BASE + "left:max(.75rem,env(safe-area-inset-left));bottom:calc(.75rem + env(safe-area-inset-bottom));";
     a.innerHTML =
-      '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 16 16" fill="currentColor" style="all:initial;display:block;width:1.1em;height:1.1em;fill:currentColor">' +
+      '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 16 16" fill="currentColor" style="all:initial;color:inherit;font-size:inherit;display:block;width:1.1em;height:1.1em;fill:currentColor">' +
       '<path fill-rule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8"/></svg>';
     var label = document.createElement("span");
     label.textContent = "App";

@@ -6,9 +6,10 @@
   import { favoritesEnabled } from "$lib/schedule/sync.svelte";
   import { EVENT_KIND_SHORT } from "$lib/hub/labels";
   import Icon from "$lib/ui/Icon.svelte";
-  import { time } from "./format";
+  import { personNames } from "$lib/schedule/persons";
+  import { dayLabel, time } from "./format";
 
-  let { s, tz, now, color }: { s: Session; tz: string; now: number; color?: string } = $props();
+  let { s, tz, now, color, day = false }: { s: Session; tz: string; now: number; color?: string; /** Tag vor die Uhrzeit */ day?: boolean } = $props();
   const running = $derived(now >= s.startMs && now < s.endMs);
   const past = $derived(now >= s.endMs);
 </script>
@@ -18,12 +19,12 @@
     <span class="title">{s.title}</span>
     {#if s.subtitle}<span class="subtitle small">{s.subtitle}</span>{/if}
     <span class="meta small muted">
-      {time(s.startMs, tz)}–{time(s.endMs, tz)} · {s.room || s.location || t({ de: "ohne Raum", en: "no room" })}{s.language
+      {day ? `${dayLabel(s.startMs, tz)} ` : ""}{time(s.startMs, tz)}–{time(s.endMs, tz)} · {s.room || s.location || t({ de: "ohne Raum", en: "no room" })}{s.language
         ? ` · ${s.language.toUpperCase()}`
         : ""}
       {#if running}<strong class="live">· {t({ de: "läuft", en: "now" })}</strong>{/if}
     </span>
-    {#if s.persons.length}<span class="persons small">{s.persons.join(", ")}</span>{/if}
+    {#if s.persons.length}<span class="persons small">{personNames(s).join(", ")}</span>{/if}
     {#if s.recorded === false && s.kind === "official"}
       <span class="small muted"><Icon name="camera-video-off" /> {t({ de: "nicht aufgezeichnet", en: "not recorded" })}</span>
     {/if}

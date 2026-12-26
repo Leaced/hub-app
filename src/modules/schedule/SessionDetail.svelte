@@ -11,12 +11,13 @@
   import Spinner from "$lib/ui/Spinner.svelte";
   import FavoriteButton from "./FavoriteButton.svelte";
   import { hubMeta, roomByName } from "$lib/hub/meta.svelte";
-  import { EVENT_KIND, ROOM_RECORDING, ROOM_RECORDING_ICON } from "$lib/hub/labels";
-  import { longDate, time } from "./format";
+  import { EVENT_KIND } from "$lib/hub/labels";
+  import { personId } from "$lib/schedule/persons";
+  import { dayName, languageNames, longDate, textOn, time } from "./format";
   import { onDestroy } from "svelte";
   import { recordingLink } from "$lib/media/media";
 
-  let { guid }: { guid: string } = $props();
+  let { guid, trackColor }: { guid: string; trackColor: (name: string) => string | undefined } = $props();
 
   const s = $derived(scheduleState.schedule?.sessions.find((x) => x.guid === guid));
   const tz = $derived(scheduleState.schedule?.timeZone ?? "Europe/Berlin");
@@ -60,45 +61,60 @@
   <article class="stack">
     {#if s.subtitle}<p class="subtitle">{s.subtitle}</p>{/if}
 
-    <dl class="facts">
-      <dt><Icon name="calendar-event" label={t({ de: "Zeit", en: "Time" })} /></dt>
-      <dd>{longDate(s.startMs, tz)}, {time(s.startMs, tz)}–{time(s.endMs, tz)} ({s.durationMin} min)</dd>
-      <dt><Icon name="geo-alt" label={t({ de: "Ort", en: "Location" })} /></dt>
-      <dd>
-        {#if room}
-          <a href={href("rooms", room.id)}>{room.name}</a>
-        {:else}
-          {s.room || s.location || t({ de: "ohne Raum", en: "no room" })}
-        {/if}
-        {#if s.location && s.room}<span class="muted"> · {s.location}</span>{/if}
-        {#if place?.subtitle}<span class="muted"> · {place.subtitle}</span>{/if}
-      </dd>
+    <!-- Aufbau wie im Hub (events/detail.html.j2) -->
+    <p class="when">
+      <span class="muted">{dayName(scheduleState.schedule?.days ?? [], s.startMs, tz)}</span>
+      <strong>{time(s.startMs, tz)}–{time(s.endMs, tz)}</strong>
+      <span class="place">
+        <Icon name="geo-alt" label={t({ de: "Ort", en: "Location" })} />
+        <span>
+          {#if room}
+            <a href={href("rooms", room.id)}>{room.name}</a>
+          {:else}
+            {s.room || s.location || t({ de: "ohne Raum", en: "no room" })}
+          {/if}
+          {#if s.location && s.room}<span class="small muted"> · {s.location}</span>{/if}
+          {#if place?.subtitle}<span class="small muted"> · {place.subtitle}</span>{/if}
+        </span>
+      </span>
+    </p>
+    {#if s.language}
+      <p><Icon name="translate" label={t({ de: "Sprache", en: "Language" })} /> {languageNames(s.language)}</p>
+    {/if}
+    {#if s.persons.length}
+      <div class="persons">
+        <span class="muted" id="ev-persons">{t({ de: "Vortragende", en: "Speakers" })}</span>
+        <ul aria-labelledby="ev-persons">
+          {#each s.persons as p}
+            <li>{#if personId(p)}<a href={href("users", personId(p))}>{p.name}</a>{:else}{p.name}{/if}</li>
+          {/each}
+        </ul>
+      </div>
+    {/if}
+    <ul class="tags">
       {#if s.recorded !== undefined}
-        <dt><Icon name={s.recorded ? "record-circle" : "camera-video-off"} label={t({ de: "Aufzeichnung", en: "Recording" })} /></dt>
-        <dd>{s.recorded ? t({ de: "wird aufgezeichnet", en: "will be recorded" }) : t({ de: "wird nicht aufgezeichnet", en: "will not be recorded" })}</dd>
-      {:else if room}
-        <dt><Icon name={ROOM_RECORDING_ICON[room.recording_state] ?? "question-circle"} label={t({ de: "Aufzeichnung", en: "Recording" })} /></dt>
-        <dd>{t(ROOM_RECORDING[room.recording_state] ?? ROOM_RECORDING.unknown)}</dd>
+        <li class="tag" class:recorded={s.recorded} class:unrecorded={!s.recorded}>
+          <Icon name={s.recorded ? "camera-video-fill" : "camera-video-off"} />
+          {s.recorded ? t({ de: "aufgezeichnet", en: "recorded" }) : t({ de: "nicht aufgezeichnet", en: "not recorded" })}
+        </li>
       {/if}
-      {#if s.kind}
-        <dt><Icon name="people" label={t({ de: "Art", en: "Kind" })} /></dt>
-        <dd>{t(EVENT_KIND[s.kind] ?? s.kind)}</dd>
-      {/if}
-      {#if s.persons.length}
-        <dt><Icon name="person" label={t({ de: "Personen", en: "Speakers" })} /></dt>
-        <dd>{s.persons.join(", ")}</dd>
+      {#if s.kind && EVENT_KIND[s.kind]}
+        {@const kind = EVENT_KIND[s.kind]}
+        <li>
+          {#if s.assemblyId && s.kind === "assembly"}
+            <a class="tag" href={href("assemblies", s.assemblyId)}><Icon name={kind.icon} /> {t(kind.label)}</a>
+          {:else}
+            <span class="tag"><Icon name={kind.icon} /> {t(kind.label)}</span>
+          {/if}
+        </li>
       {/if}
       {#if s.track}
-        <dt><Icon name="tag" label="Track" /></dt>
-        <dd>{s.track}{s.type ? ` · ${s.type}` : ""}</dd>
+        {@const color = trackColor(s.track)}
+        <li class="tag" style:background={color} style:border-color={color} style:color={color && textOn(color)}>{s.track}</li>
       {/if}
-      {#if s.language}
-        <dt><Icon name="translate" label={t({ de: "Sprache", en: "Language" })} /></dt>
-        <dd>{s.language.toUpperCase()}</dd>
-      {/if}
-    </dl>
+    </ul>
 
-    {#if s.abstract}<p class="text abstract">{s.abstract}</p>{/if}
+    {#if s.abstract}<p class="text">{s.abstract}</p>{/if}
     {#if s.description && s.description !== s.abstract}<p class="text">{s.description}</p>{/if}
 
     {#if s.links.length}
@@ -117,24 +133,71 @@
     margin: 0;
     color: var(--c-text-muted);
   }
-  .facts {
+  p,
+  ul {
+    margin: 0;
+  }
+  ul {
+    padding: 0;
+    list-style: none;
+  }
+  .when {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+    font-size: 1.1rem;
+  }
+  .place {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-1);
+  }
+  .persons {
     display: grid;
-    grid-template-columns: auto 1fr;
-    gap: var(--space-2) var(--space-3);
-    margin: 0;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 var(--space-3);
   }
-  dt {
-    color: var(--c-secondary);
+  .persons li {
+    display: inline;
   }
-  dd {
-    margin: 0;
+  .persons li + li::before {
+    content: ", ";
+  }
+  /* mehr Fläche zum Antippen, ohne die Zeilen auseinanderzuziehen */
+  .persons a,
+  .place a {
+    padding-block: 0.4rem;
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 0.1rem var(--space-2);
+    background: var(--c-tag);
+    border: 1px solid var(--c-tag-border);
+    border-radius: var(--radius);
+    color: var(--c-text);
+    font-size: var(--fs-small);
+  }
+  .recorded {
+    background: var(--c-success);
+    border-color: var(--c-success);
+    color: var(--c-on-success);
+  }
+  .unrecorded {
+    background: none;
+    border-color: var(--c-danger);
+    color: var(--c-danger);
   }
   .text {
     white-space: pre-wrap;
     margin: 0;
-  }
-  .abstract {
-    font-weight: 700;
   }
   .links {
     list-style: none;

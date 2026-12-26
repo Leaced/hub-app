@@ -15,6 +15,7 @@ Nicht vom CCC. Läuft auf **Android** und **Linux** (Tauri 2, Svelte 5).
 - **Räume** nativ (`/rooms/`): Typ, Plätze, Aufzeichnung, Beschreibung, nächste Einträge
 - **Nachrichten** nativ (`/messages/`): Posteingang/-ausgang, lesen, antworten, löschen, neue DN mit Empfänger-Vorschlägen, Zähler für ungelesene
 - **Profile** (`/users/`) und **eigenes Profil** nativ (`/auth/me/`: Angaben, Badges, Favoriten; Bearbeiten im Hub)
+- **Vortragende** anklickbar: Text, Bild und alle Veranstaltungen der Person, auch offline aus dem Fahrplan
 - **Badges**: eigene Sammlung, alle Badges, **QR-Scanner** zum Einlösen (ohne Google-Dienste, jsQR), Link einfügen (überall)
 - **Fahrplan** nativ und offline: schedule.json + Events-API (Self-organized Sessions, Events ohne Raum), Filter nach Tag/Raum/Art, Suche, Favoriten, „Jetzt“
 - **Einrichtung in drei Schritten** (einfache Sprache): Konto vorhanden oder neu anlegen → „Mit Hub verbinden“

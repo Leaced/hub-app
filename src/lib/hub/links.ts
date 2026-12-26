@@ -30,6 +30,17 @@ export function hubLinks(ev: EventConfig, lang: "de" | "en") {
   };
 }
 
+/**
+ * „Melden“ für eine Hub-Seite, wie build_report_url im Hub (core/jinja2/environment.py).
+ * key: Suchbegriff für die Moderation, normalerweise der Slug
+ */
+export function reportLink(ev: Pick<EventConfig, "hubBase">, lang: "de" | "en", url: string, key = ""): string {
+  const page = `${ev.hubBase}/${lang}/${shareLink(ev, url).slice(ev.hubBase.length + 1)}`;
+  const query = new URLSearchParams({ kind: "url", kind_data: page, next: new URL(page).pathname });
+  if (key) query.set("lookup_key", key);
+  return `${ev.hubBase}/${lang}/report/?${query}`;
+}
+
 /** Adresse zum Weitergeben: ohne Sprache – der Hub nimmt dann die der Person, die sie öffnet. */
 export function shareLink(ev: Pick<EventConfig, "hubBase">, url: string): string {
   for (const lang of ["de", "en"]) {

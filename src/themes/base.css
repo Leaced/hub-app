@@ -44,6 +44,10 @@
   --c-menu-item: var(--c-text);
   --c-menu-icon: currentColor;
   --menu-category-case: uppercase;
+  /* Marken (Art, aufgezeichnet …) */
+  --c-tag: var(--c-surface-2);
+  --c-tag-border: var(--c-border);
+  --c-on-success: #fff;
   /* Rahmen von Eingabefeldern */
   --c-input-border: var(--c-border);
 

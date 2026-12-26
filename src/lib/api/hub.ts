@@ -73,6 +73,18 @@ export async function countOf(path: string, query: Query = {}, base?: { apiBase:
   return r.pagination?.total ?? r.data?.length ?? 0;
 }
 
+/**
+ * Anzahl der Einträge und, falls die API danach sortieren kann, der zuletzt angelegte – zeigt mit
+ * einer kleinen Antwort, ob eine Liste noch stimmt. Nach Anlage sortieren geht nur bei Assemblies
+ * (Hub: apiv2/schemas/pagination.py, validate_sort_by).
+ */
+export async function probeList(kind: "assemblies" | "projects" | "badges"): Promise<{ total: number; newest: string | null }> {
+  const byDate = kind === "assemblies";
+  const query = { pageSize: 1, page: 1, ...(byDate ? { sortBy: "created", sortOrder: "desc" } : {}) };
+  const r = await apiV2<Paginated<{ id: string }>>(`/${kind}/`, { query });
+  return { total: r.pagination.total, newest: byDate ? (r.data[0]?.id ?? null) : null };
+}
+
 /** ID eines Eintrags anhand seines Slugs (für Links aus Hub-Seiten). null = nicht gefunden. */
 export async function findIdBySlug(type: "assemblies" | "projects" | "events" | "rooms", slug: string): Promise<string | null> {
   const r = await apiV2<Paginated<{ id: string; slug?: string }>>(`/${type}/`, { query: { slug, pageSize: 1, page: 1 } });
@@ -82,13 +94,15 @@ export async function findIdBySlug(type: "assemblies" | "projects" | "events" | 
 
 // --- Assemblies ---------------------------------------------------------------
 
-export const listAssemblies = () => fetchAll<Assembly>("/assemblies/", { sortBy: "name", sortOrder: "asc" });
+// Ganze Listen: Seiten nehmen loadList() aus $lib/hub/lists.ts (gespeichert, lädt nur nach, was nötig ist)
+
+export const listAssemblies = () => fetchAll<Assembly>("/assemblies/", { sortBy: "name", sortOrder: "asc" }, 40, false);
 
 export const getAssembly = async (id: string) => (await apiV2<DataWrapper<Assembly>>(`/assemblies/${id}/`)).data;
 
 // --- Projekte -----------------------------------------------------------------
 
-export const listProjects = () => fetchAll<Project>("/projects/", { sortBy: "name", sortOrder: "asc" });
+export const listProjects = () => fetchAll<Project>("/projects/", { sortBy: "name", sortOrder: "asc" }, 40, false);
 
 // --- Favoriten des Kontos (für das eigene Profil, wie „Meine Favoriten“ im Hub) ---------
 
@@ -141,6 +155,9 @@ export async function setHubFavorite(eventId: string, on: boolean): Promise<void
 // Gleiche Scopes wie bei Events (read_favorites/write_favorites).
 
 export type FavoriteKind = "assemblies" | "projects" | "events";
+
+export const listFavoriteIds = async (kind: Exclude<FavoriteKind, "events">): Promise<string[]> =>
+  (await fetchAll<{ id: string }>(`/${kind}/`, { favorited: "true" }, 40, false)).map((x) => x.id);
 
 export async function setHubFavoriteOf(kind: FavoriteKind, id: string, on: boolean): Promise<void> {
   clearCache();

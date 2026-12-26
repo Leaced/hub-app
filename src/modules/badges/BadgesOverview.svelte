@@ -4,14 +4,15 @@
 </script>
 
 <script lang="ts">
-  import { listAssemblies, listBadges, listMyBadges, redeemBadge } from "$lib/api/hub";
+  import { listMyBadges, redeemBadge } from "$lib/api/hub";
   import { ApiError } from "$lib/api/client";
-  import type { Badge, BadgeCategory } from "$lib/api/types";
+  import type { Assembly, Badge, BadgeCategory } from "$lib/api/types";
   import { allowedHubHosts, getEvent, getEvents } from "$lib/config/events";
   import { pickTranslated, t } from "$lib/core/i18n";
   import { href, replaceRoute } from "$lib/core/router.svelte";
   import { cameBack } from "$lib/core/scroll";
   import { settings } from "$lib/core/settings.svelte";
+  import { loadList } from "$lib/hub/lists";
   import { extractRedeemToken, linkEvent } from "$lib/hub/redeem";
   import { nativeAvailable, nativeCall } from "$lib/native/bridge";
   import Async from "$lib/ui/Async.svelte";
@@ -37,11 +38,22 @@
   let canScan = $state(false);
   scannerAvailable().then((v) => (canScan = v));
 
-  /** Namen der Assemblies sind Beiwerk für die Suche: ohne sie erscheint die Liste trotzdem */
-  async function load(own: boolean) {
-    const [badges, mine, assemblies] = await Promise.all([own ? listMyBadges() : listBadges(), listMyBadges().catch(() => []), listAssemblies().catch(() => [])]);
-    return { badges, mine: new Set(mine.map((b) => b.id)), names: new Map(assemblies.map((a) => [a.id, a.name])) };
+  interface Data {
+    badges: Badge[];
+    mine: Set<string>;
+    names: Map<string, string>;
   }
+  const load = (own: boolean) => async (update: (data: Data) => void): Promise<Data> => {
+    const mine = listMyBadges();
+    const data: Data = { badges: [], mine: new Set(), names: new Map() };
+    const show = (part: Partial<Data>) => update({ ...Object.assign(data, part) });
+    data.badges = await (own ? mine : loadList("badges", (l) => show({ badges: l })));
+    // Häkchen und Namen der Assemblies (für die Suche) sind Beiwerk: Die Liste wartet nicht darauf
+    mine.then((l) => show({ mine: new Set(l.map((b) => b.id)) })).catch(() => {});
+    const names = (l: Assembly[]) => show({ names: new Map(l.map((a) => [a.id, a.name])) });
+    loadList("assemblies", names).then(names, () => {});
+    return data;
+  };
 
   function categoriesOf(list: Badge[]): { c: BadgeCategory; count: number }[] {
     const out = new Map<string, { c: BadgeCategory; count: number }>();
@@ -196,7 +208,7 @@
     {#if tab === "manage"}
       <ManageBadges />
     {:else}
-      <Async load={() => load(tab === "mine")} keep="badges-{tab}">
+      <Async load={load(tab === "mine")} keep="badges-{tab}">
         {#snippet children({ badges, mine, names })}
           {@const categories = categoriesOf(badges)}
           <!-- In der anderen Liste kann es die gewählte Kategorie nicht geben -->

@@ -1,5 +1,8 @@
 <script lang="ts">
-  import { getAssembly, listBadges } from "$lib/api/hub";
+  import { listBadges } from "$lib/api/hub";
+  import type { Assembly } from "$lib/api/types";
+  import { loadHubFavorites } from "$lib/hub/favorites.svelte";
+  import { loadAssembly } from "$lib/hub/lists";
   import { getEvent } from "$lib/config/events";
   import { pickTranslated, t } from "$lib/core/i18n";
   import { settings } from "$lib/core/settings.svelte";
@@ -12,15 +15,12 @@
   import { hubLinks, webLinks } from "$lib/hub/links";
 
   let { id }: { id: string } = $props();
-
-  const load = async () => {
-    const [assembly, badges] = await Promise.all([getAssembly(id), listBadges(id).catch(() => [])]);
-    return { assembly, badges };
-  };
+  void loadHubFavorites("assemblies");
+  const load = (update: (a: Assembly) => void) => loadAssembly(id, update);
 </script>
 
 <Async {load}>
-  {#snippet children({ assembly, badges })}
+  {#snippet children(assembly)}
     <DetailHeader
       title={assembly.name}
       url={hubLinks(getEvent(settings.eventId), settings.lang).assembly(assembly.slug)}
@@ -39,12 +39,16 @@
 
       <LinkList links={webLinks(assembly.links)} />
 
-      {#if badges.length}
-        <h2>{t({ de: "Badges", en: "Badges" })}</h2>
-        <div class="badges">
-          {#each badges as b (b.id)}<BadgeTile badge={b} />{/each}
-        </div>
-      {/if}
+      <Async load={() => listBadges(id).catch(() => [])}>
+        {#snippet children(badges)}
+          {#if badges.length}
+            <h2>{t({ de: "Badges", en: "Badges" })}</h2>
+            <div class="badges">
+              {#each badges as b (b.id)}<BadgeTile badge={b} />{/each}
+            </div>
+          {/if}
+        {/snippet}
+      </Async>
     </div>
   {/snippet}
 </Async>

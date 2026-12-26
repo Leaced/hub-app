@@ -1,11 +1,12 @@
 <!-- Ein Badge, wie badges/detail.html.j2 im Hub: Bild, Fundort, Assembly, Kategorie, Beschreibung. -->
 <script lang="ts">
-  import { getAssembly, getBadge, listBadges, listMyBadges } from "$lib/api/hub";
+  import { getBadge, listBadges, listMyBadges } from "$lib/api/hub";
   import { getEvent } from "$lib/config/events";
   import { pickTranslated, t } from "$lib/core/i18n";
   import { href } from "$lib/core/router.svelte";
   import { settings } from "$lib/core/settings.svelte";
   import { hubLinks } from "$lib/hub/links";
+  import { loadAssembly } from "$lib/hub/lists";
   import Async from "$lib/ui/Async.svelte";
   import DetailHeader from "$lib/ui/DetailHeader.svelte";
   import Icon from "$lib/ui/Icon.svelte";
@@ -18,7 +19,7 @@
     const badge = await getBadge(id);
     // Beiwerk: Fehlt etwas davon, erscheint das Badge trotzdem
     const [assembly, siblings, mine] = await Promise.all([
-      getAssembly(badge.assembly_id).catch(() => null),
+      loadAssembly(badge.assembly_id).catch(() => null),
       listBadges(badge.assembly_id).catch(() => []),
       listMyBadges().catch(() => []),
     ]);

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { listAssemblies } from "$lib/api/hub";
+  import { untrack } from "svelte";
+  import { loadList } from "$lib/hub/lists";
   import type { Assembly } from "$lib/api/types";
   import { t } from "$lib/core/i18n";
   import { href } from "$lib/core/router.svelte";
@@ -10,12 +11,17 @@
   import SearchField from "$lib/ui/SearchField.svelte";
   import AssemblyDetail from "./AssemblyDetail.svelte";
   import HubFavoriteButton from "$lib/ui/HubFavoriteButton.svelte";
-  import { isFavorite } from "$lib/hub/favorites.svelte";
+  import { isFavorite, loadHubFavorites } from "$lib/hub/favorites.svelte";
   import { currentToken } from "$lib/core/settings.svelte";
 
   let { params }: { params: string[] } = $props();
   let query = $state("");
   let onlyFav = $state(false);
+
+  const load = (update: (list: Assembly[]) => void) => loadList("assemblies", update);
+  $effect(() => {
+    if (!params[0]) untrack(() => void loadHubFavorites("assemblies"));
+  });
 
   function matches(a: Assembly, q: string): boolean {
     if (!q) return true;
@@ -33,7 +39,7 @@
   <PageHeader title={t({ de: "Assemblies", en: "Assemblies" })} />
   <div class="stack">
     <SearchField bind:value={query} placeholder={t({ de: "Suchen (Name, Ort, Tag)", en: "Search (name, location, tag)" })} />
-    <Async load={listAssemblies} keep="assemblies">
+    <Async {load} keep="assemblies">
       {#snippet children(list)}
         {@const shown = list.filter((a) => matches(a, query) && (!onlyFav || isFavorite("assemblies", a.id, a.favorited)))}
         {#if currentToken()}

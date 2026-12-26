@@ -5,6 +5,8 @@
 import { clearCache, revokeToken } from "$lib/api/hub";
 import { ApiError } from "$lib/api/client";
 import { getEvent } from "$lib/config/events";
+import { forgetHubFavorites } from "$lib/hub/favorites.svelte";
+import { forgetLists } from "$lib/hub/lists";
 import { applyNotificationSettings } from "$lib/notify/manager";
 import { resetFavorites } from "$lib/schedule/sync.svelte";
 import { checkAccess } from "./access.svelte";
@@ -21,6 +23,8 @@ export async function storeToken(token: string): Promise<void> {
   await setToken(id, token.trim());
   clearCache();
   void resetFavorites(id);
+  // Vorher wegräumen, damit die nächste Seite nichts vom alten Konto zeigt
+  await Promise.all([forgetLists(id), forgetHubFavorites(id)]);
   void applyNotificationSettings();
   void checkAccess(true);
 }

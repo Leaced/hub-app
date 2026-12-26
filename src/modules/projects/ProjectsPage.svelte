@@ -1,11 +1,12 @@
 <!-- Projekte (/projects/): Suche und Filter Favoriten, Assembly, SoP wie im Hub (components/list_projects.html.j2). -->
 <script lang="ts">
-  import { listAssemblies, listProjects } from "$lib/api/hub";
-  import type { Project } from "$lib/api/types";
+  import { untrack } from "svelte";
+  import { loadList } from "$lib/hub/lists";
+  import type { Assembly, Project } from "$lib/api/types";
   import { pickTranslated, t } from "$lib/core/i18n";
   import { href } from "$lib/core/router.svelte";
   import { currentToken } from "$lib/core/settings.svelte";
-  import { isFavorite } from "$lib/hub/favorites.svelte";
+  import { isFavorite, loadHubFavorites } from "$lib/hub/favorites.svelte";
   import Async from "$lib/ui/Async.svelte";
   import HubFavoriteButton from "$lib/ui/HubFavoriteButton.svelte";
   import Icon from "$lib/ui/Icon.svelte";
@@ -20,11 +21,23 @@
   /** Projekt einer Assembly oder Self-organized Project (keine Assembly, Hub: Project.is_self_organized) */
   let type = $state<"" | "assembly" | "sop">("");
 
-  const load = async () => {
-    // Namen der Assemblies sind Beiwerk: ohne sie erscheint die Liste trotzdem
-    const [projects, assemblies] = await Promise.all([listProjects(), listAssemblies().catch(() => [])]);
-    return { projects, names: new Map(assemblies.map((a) => [a.id, a.name])) };
-  };
+  interface Data {
+    projects: Project[];
+    names: Map<string, string>;
+  }
+  async function load(update: (data: Data) => void): Promise<Data> {
+    const data: Data = { projects: [], names: new Map() };
+    const show = (part: Partial<Data>) => update({ ...Object.assign(data, part) });
+    data.projects = await loadList("projects", (l) => show({ projects: l }));
+    // Namen der Assemblies sind Beiwerk: Die Liste wartet nicht auf sie
+    const names = (l: Assembly[]) => show({ names: new Map(l.map((a) => [a.id, a.name])) });
+    loadList("assemblies", names).then(names, () => {});
+    return data;
+  }
+
+  $effect(() => {
+    if (!params[0]) untrack(() => void loadHubFavorites("projects"));
+  });
 
   function matches(p: Project, names: Map<string, string>): boolean {
     if (onlyFav && !isFavorite("projects", p.id, p.favorited)) return false;

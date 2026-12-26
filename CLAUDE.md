@@ -50,3 +50,4 @@
 - Links aus der API (`{ link, name }`) immer durch `webLinks()` und mit `LinkList.svelte` anzeigen.
 - Fremde Adressen: `openExternal()` fragt vorher nach (`leaving.svelte.ts`, wie die Zwischenseite des Hubs). `openNow()` nur in `LeaveDialog.svelte`.
 - Tauschbörsen (`src/lib/hub/exchanges.ts`): wie das Wiki aus dem HTML, nur lesend. Anlegen und Bearbeiten erst, wenn es eine API gibt; dasselbe gilt für das eigene Profil und das Annehmen von Badges.
+- Assemblies, Projekte und Badges liegen auf dem Gerät (`src/lib/hub/lists.ts`): Seiten nehmen `loadList()`/`loadAssembly()`/`loadProject()` mit `<Async {load}>` (`load` bekommt `update` für nachgeladene Daten), nie `list…()` aus `hub.ts` direkt. Nachgefragt wird mit einer kleinen Abfrage (`probeList`), ganz geladen nur bei Änderung oder nach drei Stunden. Das Feld `favorited` darin veraltet – immer `isFavorite()` und `loadHubFavorites()`.

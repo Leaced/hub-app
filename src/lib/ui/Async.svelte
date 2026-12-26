@@ -3,6 +3,8 @@
   <Async load={() => listAssemblies()}>{#snippet children(data)} … {/snippet}</Async>
   keep="name": Geht man auf die Seite zurück, erscheint sofort der letzte Stand (für die
   Scroll-Position, auch ohne Netz) und wird im Hintergrund erneuert.
+  Lädt die Funktion im Hintergrund nach (z. B. loadList), gibt sie neue Daten an update weiter:
+  const load = (update: (list: Project[]) => void) => loadList("projects", update);
 -->
 <script module lang="ts">
   const kept = new Map<string, unknown>();
@@ -17,7 +19,7 @@
   import Button from "./Button.svelte";
   import Spinner from "./Spinner.svelte";
 
-  let { load, keep, children }: { load: () => Promise<T>; keep?: string; children: Snippet<[T]> } = $props();
+  let { load, keep, children }: { load: (update: (data: T) => void) => Promise<T>; keep?: string; children: Snippet<[T]> } = $props();
   // Je Veranstaltung und Konto getrennt
   const key = $derived(keep ? `${getEvent(settings.eventId).id}|${currentToken()}|${settings.lang}|${keep}` : "");
 
@@ -33,8 +35,14 @@
     const old = key && cameBack() ? kept.get(key) : undefined;
     result = old === undefined ? { status: "loading" } : { status: "ok", data: old as T };
     try {
-      const data = await load();
-      if (id !== latest) return;
+      let updated = false;
+      const data = await load((newer) => {
+        if (id !== latest) return;
+        updated = true;
+        if (key) kept.set(key, newer);
+        result = { status: "ok", data: newer };
+      });
+      if (id !== latest || updated) return;
       if (key) kept.set(key, data);
       result = { status: "ok", data };
     } catch (e) {

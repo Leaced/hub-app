@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { getProject } from "$lib/api/hub";
+  import type { Project } from "$lib/api/types";
+  import { loadHubFavorites } from "$lib/hub/favorites.svelte";
+  import { loadProject } from "$lib/hub/lists";
   import { getEvent } from "$lib/config/events";
   import { pickTranslated, t } from "$lib/core/i18n";
   import { href } from "$lib/core/router.svelte";
@@ -12,9 +14,11 @@
   import LinkList from "$lib/ui/LinkList.svelte";
 
   let { id }: { id: string } = $props();
+  void loadHubFavorites("projects");
+  const load = (update: (p: Project) => void) => loadProject(id, update);
 </script>
 
-<Async load={() => getProject(id)}>
+<Async {load}>
   {#snippet children(p)}
     <DetailHeader
       title={p.name}

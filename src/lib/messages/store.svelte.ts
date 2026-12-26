@@ -7,10 +7,10 @@ import { ApiError } from "$lib/api/client";
 import { currentToken } from "$lib/core/settings.svelte";
 import { readMessagesWatch, writeMessagesWatch } from "$lib/notify/watch";
 
-export const inbox = $state<{ unread: number; available: boolean; lastIds: string[] }>({
+export const inbox = $state<{ unread: number; available: boolean; unreadIds: string[] }>({
   unread: 0,
   available: false,
-  lastIds: [],
+  unreadIds: [],
 });
 
 type NewMessagesListener = (msgs: { id: string; subject: string; from: string }[]) => void;
@@ -28,6 +28,7 @@ export function onNewMessages(fn: NewMessagesListener): () => void {
 export async function refreshInbox(): Promise<void> {
   if (!currentToken()) {
     inbox.unread = 0;
+    inbox.unreadIds = [];
     inbox.available = false;
     return;
   }
@@ -37,6 +38,7 @@ export async function refreshInbox(): Promise<void> {
     const state = await readMessagesWatch();
     if (!state) return;
     const unread = inbox.unread > 0 ? (await listMessages("received")).filter((m) => m.read === false) : [];
+    inbox.unreadIds = unread.map((m) => m.id);
     const fresh = state.initialized ? unread.filter((m) => !state.seen.includes(m.id)) : [];
     const seen = [...new Set([...unread.map((m) => m.id), ...state.seen])].slice(0, 500);
     await writeMessagesWatch({ ...state, seen, initialized: true });

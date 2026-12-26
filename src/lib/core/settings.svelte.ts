@@ -29,10 +29,14 @@ export interface Settings {
   reminderMinutes: number;
   /** Benachrichtigen, wenn sich ein Favorit ändert (Zeit, Raum, Titel, entfällt). */
   notifyFavoriteChanges: boolean;
-  /** Benachrichtigen, wenn eine neue Fahrplan-Version erscheint. */
+  /** Benachrichtigen, wenn sich der Fahrplan ändert (neu, geändert, entfällt). */
   notifyScheduleChanges: boolean;
   /** Benachrichtigen bei neuen persönlichen Nachrichten. */
   notifyMessages: boolean;
+  /** Diese Anlässe als Benachrichtigung des Systems melden */
+  notifyPush: boolean;
+  /** Diese Anlässe als Popup beim Öffnen der App melden */
+  notifyPopup: boolean;
   /** Hintergrundprüfung (Android) alle N Minuten, 0 = aus. */
   backgroundMinutes: number;
   /** API-Token je Veranstaltung (jeder Congress hat seinen eigenen Hub). Ohne Token nur Anmeldung. */
@@ -50,6 +54,8 @@ const DEFAULTS: Settings = {
   notifyFavoriteChanges: true,
   notifyScheduleChanges: true,
   notifyMessages: true,
+  notifyPush: true,
+  notifyPopup: true,
   backgroundMinutes: 30,
   apiTokens: {},
 };

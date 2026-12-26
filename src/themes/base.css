@@ -26,6 +26,10 @@
   --c-warning: #ffc107;
   --c-danger: #dc3545;
   --c-focus: var(--c-secondary);
+  /* Fahrplan-Änderungen: neu, geändert, entfällt */
+  --c-added: #3dbd7d;
+  --c-changed: #fd8a2e;
+  --c-removed: #f2707c;
   /* Überschriften und Menü-Kategorien – Designs mit zwei Akzentfarben setzen sie farbig */
   --c-heading-1: var(--c-text-strong);
   --c-heading-2: var(--c-text-strong);

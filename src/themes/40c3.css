@@ -91,6 +91,9 @@
   --c-success: #15ada3;
   --c-warning: #f88a30;
   --c-danger: #ea6f82;
+  --c-added: #75b44b;
+  --c-changed: #f88a30;
+  --c-removed: #ea6f82;
   --c-focus: #ebedf0;
   color-scheme: dark;
 }
@@ -115,6 +118,9 @@
   --c-success: #0b625c;
   --c-warning: #a34b00;
   --c-danger: #a3244f;
+  --c-added: #2f6a1a;
+  --c-changed: #a34b00;
+  --c-removed: #a3244f;
   --c-focus: #001300;
   --shadow: 0 2px 8px rgba(0, 19, 0, 0.12);
   color-scheme: light;

@@ -19,15 +19,21 @@ import org.json.JSONObject
  * Vergleichsbasis laufen.
  *
  * Protokoll (JSON-Strings): {id, cmd, key?, value?, minutes?} → Antwort {id, ok, value?, error?}
- *   get/set key ∈ {watch, messages}: gespeicherter Zustand (siehe ScheduleWatchWorker)
+ *   get/set key ∈ {watch, messages, snapshot}: gespeicherter Zustand (siehe ScheduleWatchWorker)
  *   interval minutes: Hintergrundprüfung alle N Minuten (0 = aus)
  *   runNow: Hintergrundprüfung sofort einmal ausführen
  *   exactAlarmSettings: Systemeinstellung "Wecker & Erinnerungen" öffnen (Android 12+)
  *   notificationSettings: Benachrichtigungs-Einstellungen der App öffnen
+ *   notify key, title, body, channel, route: sofort melden (route = Seite beim Antippen)
+ *   takeRoute: Seite, die über eine Benachrichtigung geöffnet werden soll (einmalig)
  *   takeCrash: gespeicherten Absturzbericht abholen und löschen (siehe CrashReporter)
  */
 object NativeBridge {
-  private val KEYS = mapOf("watch" to ScheduleWatchWorker.KEY_STATE, "messages" to ScheduleWatchWorker.KEY_MESSAGES)
+  private val KEYS = mapOf(
+    "watch" to ScheduleWatchWorker.KEY_STATE,
+    "messages" to ScheduleWatchWorker.KEY_MESSAGES,
+    "snapshot" to ScheduleWatchWorker.KEY_SNAPSHOT,
+  )
   private val ORIGINS = setOf("http://tauri.localhost", "https://tauri.localhost")
 
   fun install(context: Context, webView: WebView) {
@@ -68,6 +74,10 @@ object NativeBridge {
         ScheduleWatchWorker.enqueue(ctx, replace = true)
       }
       "runNow" -> ScheduleWatchWorker.runOnce(ctx)
+      "notify" -> ScheduleWatchWorker.notify(
+        ctx, req.getString("key"), req.getString("channel"), req.getString("title"), req.optString("body"), req.optString("route"),
+      )
+      "takeRoute" -> res.put("value", NotificationRoute.take())
       "takeCrash" -> res.put("value", CrashReporter.take(ctx))
       "exactAlarmSettings" -> {
         if (Build.VERSION.SDK_INT >= 31) {

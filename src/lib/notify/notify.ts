@@ -6,6 +6,8 @@
  *   solange die App offen ist; sofortige Benachrichtigungen funktionieren normal.
  */
 import { isMobile, isTauri } from "$lib/core/platform";
+import { nativeAvailable, nativeCall } from "$lib/native/bridge";
+import { notificationId } from "./diff";
 
 type Plugin = typeof import("@tauri-apps/plugin-notification");
 let plugin: Plugin | null = null;
@@ -40,12 +42,30 @@ export async function ensurePermission(ask = true): Promise<boolean> {
   return (await p.requestPermission()) === "granted";
 }
 
-export async function notifyNow(id: number, title: string, body: string, channelId = CHANNEL_CHANGES): Promise<void> {
+/** Seiten, die eine Benachrichtigung beim Antippen öffnen darf (gleich in MainActivity.kt) */
+export type NotifyRoute = "schedule/changes" | "schedule/changes/favorites" | "messages";
+
+/**
+ * Sofort melden. Gleicher key = ersetzt die vorige Meldung. route: Seite beim Antippen.
+ * Android: über NativeBridge und damit genau wie die Hintergrundprüfung – gleiche IDs (keine
+ * doppelten Meldungen) und dasselbe Verhalten beim Antippen, auch wenn die App beendet ist.
+ */
+export async function notifyNow(key: string, title: string, body: string, opts: { channel?: string; route?: NotifyRoute } = {}): Promise<void> {
+  const channel = opts.channel ?? CHANNEL_CHANGES;
+  if (nativeAvailable()) {
+    await nativeCall("notify", { key, title, body, channel, route: opts.route ?? "" }).catch(() => {});
+    return;
+  }
+  const id = notificationId(key);
   const p = await get();
   if (p) {
-    if (await p.isPermissionGranted()) p.sendNotification({ id, title, body, channelId });
+    if (await p.isPermissionGranted()) p.sendNotification({ id, title, body, channelId: channel });
   } else if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-    new Notification(title, { body, tag: String(id) });
+    const n = new Notification(title, { body, tag: String(id) });
+    n.onclick = () => {
+      window.focus();
+      if (opts.route) location.hash = `#/${opts.route}`;
+    };
   }
 }
 
@@ -99,6 +119,6 @@ export async function replaceReminders(list: Planned[]): Promise<void> {
   // Desktop/Browser: Timer, solange die App offen ist (max. ~24 Tage Vorlauf)
   for (const r of future) {
     const delay = r.at - now;
-    if (delay < 2 ** 31 - 1) timers.set(r.id, setTimeout(() => notifyNow(r.id, r.title, r.body, CHANNEL_REMINDERS), delay));
+    if (delay < 2 ** 31 - 1) timers.set(r.id, setTimeout(() => notifyNow(`rem:${r.id}`, r.title, r.body, { channel: CHANNEL_REMINDERS }), delay));
   }
 }

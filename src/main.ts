@@ -9,6 +9,7 @@ import { collectNativeCrashes, installCrashHandlers, recordCrash } from "$lib/cr
 import { modules } from "$modules/index";
 import App from "./App.svelte";
 import { initNotifications } from "$lib/notify/manager";
+import { nativeAvailable, nativeCall } from "$lib/native/bridge";
 import { pruneCache } from "$lib/storage/idb";
 
 /** Offline-Cache: Einträge, die 60 Tage nicht erneuert wurden, fliegen raus */
@@ -23,6 +24,11 @@ async function start() {
   void refreshRemoteConfig();
   registerModules(modules);
 
+  // Über eine Benachrichtigung geöffnet → deren Seite (geprüft in MainActivity.kt)
+  if (nativeAvailable()) {
+    const target = await nativeCall<string>("takeRoute").catch(() => "");
+    if (target) location.hash = `#/${target}`;
+  }
   // Rückkehr aus einer Hub-Seite: vorherige Route wiederherstellen.
   if (!location.hash) {
     let back: string | null = null;

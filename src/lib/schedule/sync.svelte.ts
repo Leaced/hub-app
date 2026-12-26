@@ -14,12 +14,12 @@ import { pickTranslated } from "$lib/core/i18n";
 import { settings } from "$lib/core/settings.svelte";
 import { hubMeta } from "$lib/hub/meta.svelte";
 import { cachedResource } from "$lib/storage/idb";
-import { mergeSchedule } from "./merge";
+import { hubEventToSession, mergeSchedule, type MergeContext } from "./merge";
 import { getEvent, type EventConfig } from "$lib/config/events";
 import { currentToken } from "$lib/core/settings.svelte";
 import { idbDelete, idbGet, idbSet } from "$lib/storage/idb";
 import { parseSchedule } from "./parse";
-import type { Schedule } from "./types";
+import type { Schedule, Session } from "./types";
 
 const MAX_AGE_MS = 15 * 60 * 1000;
 const TIMEOUT_MS = 30_000;
@@ -55,19 +55,31 @@ export const scheduleState = new ScheduleState();
 
 const EVENTS_MAX_AGE_MS = 30 * 60 * 1000;
 
-/** Setzt den angezeigten Fahrplan aus schedule.json + Hub-Events neu zusammen. */
-function rebuild(): void {
+function mergeContext(): MergeContext {
   const ev = getEvent(scheduleState.eventId);
-  scheduleState.schedule = mergeSchedule(scheduleState.json, scheduleState.hubEvents, {
+  return {
     rooms: hubMeta.eventId === ev.id ? hubMeta.rooms : [],
     tracks: hubMeta.eventId === ev.id ? hubMeta.tracks : [],
     hubUi: `${ev.hubBase}/${settings.lang}`,
     pick: (t) => pickTranslated(t),
     fallback: { title: ev.name, acronym: ev.id, start: ev.start, end: ev.end, timeZone: "Europe/Berlin" },
-  });
+  };
 }
 
-type HubEventsListener = (eventId: string, schedule: Schedule) => void;
+/** Setzt den angezeigten Fahrplan aus schedule.json + Hub-Events neu zusammen. */
+function rebuild(): void {
+  scheduleState.schedule = mergeSchedule(scheduleState.json, scheduleState.hubEvents, mergeContext());
+}
+
+/** Einträge, die nur im Hub stehen (nicht in schedule.json) – für den Vergleich zweier Stände */
+function hubOnly(events: HubEvent[]): Session[] {
+  const inJson = new Set(scheduleState.json?.sessions.map((s) => s.guid));
+  const ctx = mergeContext();
+  return events.filter((e) => e && !inJson.has(e.id)).flatMap((e) => hubEventToSession(e, [], ctx) ?? []);
+}
+
+/** diff: Einträge nur aus dem Hub vor und nach dem Laden (fehlt beim ersten Laden) */
+type HubEventsListener = (eventId: string, schedule: Schedule, diff: { before: Session[]; after: Session[] } | null) => void;
 const hubListeners = new Set<HubEventsListener>();
 /** Wird aufgerufen, wenn Hub-Events (neu) eingemischt wurden – für Änderungsmeldungen. */
 export function onHubEventsUpdated(fn: HubEventsListener): () => void {
@@ -79,12 +91,20 @@ export function onHubEventsUpdated(fn: HubEventsListener): () => void {
 async function loadHubEvents(eventId: string, force: boolean): Promise<void> {
   const apply = (events: HubEvent[]) => {
     if (scheduleState.eventId !== eventId) return;
+    const before = scheduleState.hubEvents;
     scheduleState.hubEvents = events;
     rebuild();
-    if (scheduleState.schedule) for (const fn of hubListeners) fn(eventId, scheduleState.schedule);
+    const diff = before.length && events.length ? { before: hubOnly(before), after: hubOnly(events) } : null;
+    if (scheduleState.schedule) for (const fn of hubListeners) fn(eventId, scheduleState.schedule, diff);
   };
   try {
     if (force) {
+      // Direkt nach dem Start (z. B. über eine Benachrichtigung) ist der letzte Stand noch nicht
+      // geladen – ohne ihn gäbe es nichts zu vergleichen.
+      if (!scheduleState.hubEvents.length) {
+        const cached = await idbGet<{ value: HubEvent[] }>("cache", `${eventId}:events`).catch(() => undefined);
+        if (cached?.value?.length && !scheduleState.hubEvents.length) apply(cached.value);
+      }
       const events = await listHubEvents();
       await idbSet("cache", `${eventId}:events`, { at: Date.now(), value: events }).catch(() => {});
       return apply(events);
@@ -100,7 +120,13 @@ export function refreshMergedSchedule(): void {
   if (scheduleState.eventId) rebuild();
 }
 
-type ScheduleListener = (eventId: string, schedule: Schedule, meta: { etag: string | null; url: string }) => void;
+/** previous: vorheriger Stand derselben Quelle, null = keiner (dann gibt es nichts zu vergleichen) */
+type ScheduleListener = (
+  eventId: string,
+  schedule: Schedule,
+  meta: { etag: string | null; url: string },
+  diff: { before: Session[]; after: Session[] } | null,
+) => void;
 const scheduleListeners = new Set<ScheduleListener>();
 /** Wird aufgerufen, wenn ein neuer Fahrplanstand aus dem Netz geladen wurde. */
 export function onScheduleUpdated(fn: ScheduleListener): () => void {
@@ -189,7 +215,8 @@ export async function loadSchedule(eventId: string, force = false): Promise<void
           scheduleState.fetchedAt = next.fetchedAt;
           rebuild();
         }
-        for (const fn of scheduleListeners) fn(ev.id, scheduleState.schedule ?? schedule, { etag: next.etag, url });
+        const diff = stored && stored.url === url ? { before: stored.schedule.sessions, after: schedule.sessions } : null;
+        for (const fn of scheduleListeners) fn(ev.id, scheduleState.schedule ?? schedule, { etag: next.etag, url }, diff);
         return;
       } catch (e) {
         lastError = e instanceof Error ? e.message : String(e);

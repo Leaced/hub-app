@@ -8,7 +8,6 @@
   import { currentToken, settings, updateSettings } from "$lib/core/settings.svelte";
   import { inbox } from "$lib/messages/store.svelte";
   import { nativeAvailable, nativeCall, nativeStatus, type NativeStatus } from "$lib/native/bridge";
-  import { notificationId } from "$lib/notify/diff";
   import { applyNotificationSettings } from "$lib/notify/manager";
   import { ensurePermission, notifyNow } from "$lib/notify/notify";
   import Button from "$lib/ui/Button.svelte";
@@ -41,7 +40,7 @@
   }
 
   async function test() {
-    await notifyNow(notificationId("test"), t({ de: "Test", en: "Test" }), t({ de: "Benachrichtigungen funktionieren.", en: "Notifications work." }));
+    await notifyNow("test", t({ de: "Test", en: "Test" }), t({ de: "Benachrichtigungen funktionieren.", en: "Notifications work." }));
   }
 
   async function runNow() {
@@ -55,7 +54,7 @@
 <section class="stack card" aria-labelledby="notify-title">
   <h2 id="notify-title">{t({ de: "Benachrichtigen", en: "Notifications" })}</h2>
 
-  {#if permitted === false}
+  {#if permitted === false && (settings.notifyPush || settings.reminderMinutes)}
     <div class="hint" role="status">
       <p>{t({ de: "Benachrichtigungen sind für die App nicht erlaubt.", en: "Notifications are not allowed for the app." })}</p>
       <Button icon="bell" onclick={allow}>{t({ de: "Erlauben", en: "Allow" })}</Button>
@@ -84,7 +83,7 @@
   {/if}
 
   <fieldset>
-    <legend>{t({ de: "Melden, wenn …", en: "Notify when …" })}</legend>
+    <legend>{t({ de: "Informieren, wenn …", en: "Tell me when …" })}</legend>
     <label class="check">
       <input type="checkbox" checked={settings.notifyFavoriteChanges} onchange={(e) => set({ notifyFavoriteChanges: e.currentTarget.checked })} />
       <span>
@@ -93,7 +92,7 @@
     </label>
     <label class="check">
       <input type="checkbox" checked={settings.notifyScheduleChanges} onchange={(e) => set({ notifyScheduleChanges: e.currentTarget.checked })} />
-      <span>{t({ de: "eine neue Fahrplan-Version erscheint", en: "a new schedule version is published" })}</span>
+      <span>{t({ de: "sich der Fahrplan ändert (neu, geändert, entfällt)", en: "the schedule changes (new, changed, cancelled)" })}</span>
     </label>
     <label class="check">
       <input type="checkbox" checked={settings.notifyMessages} onchange={(e) => set({ notifyMessages: e.currentTarget.checked })} />
@@ -106,7 +105,19 @@
     {/if}
   </fieldset>
 
-  {#if native}
+  <fieldset>
+    <legend>{t({ de: "… und zwar", en: "… by" })}</legend>
+    <label class="check">
+      <input type="checkbox" checked={settings.notifyPush} onchange={(e) => set({ notifyPush: e.currentTarget.checked })} />
+      <span>{t({ de: "als Push-Benachrichtigung", en: "push notification" })}</span>
+    </label>
+    <label class="check">
+      <input type="checkbox" checked={settings.notifyPopup} onchange={(e) => set({ notifyPopup: e.currentTarget.checked })} />
+      <span>{t({ de: "als Popup beim Öffnen der App", en: "a popup when opening the app" })}</span>
+    </label>
+  </fieldset>
+
+  {#if native && settings.notifyPush}
     <label class="field">
       <span>{t({ de: "Hintergrundprüfung bei geschlossener App", en: "Background check while the app is closed" })}</span>
       <select value={String(settings.backgroundMinutes)} onchange={(e) => set({ backgroundMinutes: Number(e.currentTarget.value) })}>
@@ -123,7 +134,7 @@
     {#if status}
       <p class="small">{t({ de: "Letzte Prüfung", en: "Last check" })}: {fmt(status.lastRun)}</p>
     {/if}
-  {:else}
+  {:else if !native}
     <p class="small muted">
       {mobile
         ? ""
@@ -133,7 +144,7 @@
 
   <div class="row">
     <Button variant="ghost" icon="bell" onclick={test}>{t({ de: "Testbenachrichtigung", en: "Test notification" })}</Button>
-    {#if native}
+    {#if native && settings.notifyPush}
       <Button variant="ghost" icon="arrow-repeat" onclick={runNow}>{t({ de: "Jetzt prüfen", en: "Check now" })}</Button>
     {/if}
   </div>

@@ -47,12 +47,14 @@ export function nativeCall<T = unknown>(cmd: string, args: Record<string, unknow
   });
 }
 
-export async function nativeGet<T>(key: "watch" | "messages"): Promise<T | null> {
+type StateKey = "watch" | "messages" | "snapshot";
+
+export async function nativeGet<T>(key: StateKey): Promise<T | null> {
   const raw = await nativeCall<string>("get", { key });
   return raw ? (JSON.parse(raw) as T) : null;
 }
 
-export async function nativeSet(key: "watch" | "messages", value: unknown): Promise<void> {
+export async function nativeSet(key: StateKey, value: unknown): Promise<void> {
   await nativeCall("set", { key, value: JSON.stringify(value) });
 }
 

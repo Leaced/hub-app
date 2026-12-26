@@ -21,17 +21,21 @@ import {
   onScheduleUpdated,
   scheduleUrls,
 } from "$lib/schedule/sync.svelte";
-import type { Schedule } from "$lib/schedule/types";
+import { countKinds, diffSessions } from "$lib/schedule/changes";
+import { describeCounts, loadChanges, recordChanges } from "$lib/schedule/changes.svelte";
+import type { Schedule, Session } from "$lib/schedule/types";
 import {
   diffFavorites,
   diffHubFavorites,
   favoriteFingerprints,
   favoriteHubFingerprints,
+  fingerprint,
   notificationId,
   type FavoriteChange,
 } from "./diff";
 import { CHANNEL_MESSAGES, ensurePermission, notifyNow, replaceReminders } from "./notify";
-import { readMessagesWatch, readWatch, writeMessagesWatch, writeWatch } from "./watch";
+import { appOpened, popupExpected } from "./popup.svelte";
+import { readMessagesWatch, readWatch, writeMessagesWatch, writeSnapshot, writeWatch } from "./watch";
 
 const REFRESH_MS = 15 * 60 * 1000;
 const ASKED_KEY = "hub-companion-notify-asked";
@@ -60,24 +64,51 @@ function describe(c: FavoriteChange, tz: string): string {
 async function notifyChanges(changes: FavoriteChange[], favIds: string[], tz: string) {
   for (const c of changes) {
     if (!favIds.includes(c.guid)) continue;
-    await notifyNow(notificationId("chg:" + c.guid), `${t({ de: "Geändert", en: "Changed" })}: ${c.title}`, describe(c, tz));
+    await notifyNow("chg:" + c.guid, `${t({ de: "Geändert", en: "Changed" })}: ${c.title}`, describe(c, tz), {
+      route: "schedule/changes/favorites",
+    });
   }
 }
 
-async function saveBaseline(eventId: string, schedule: Schedule, favIds: string[], meta?: { etag: string | null; url: string }) {
+/** Zuletzt übergebener Stand (Veranstaltung + Version), damit er nicht bei jedem Favoriten neu geschrieben wird */
+let snapshotKey = "";
+
+async function saveSnapshot(eventId: string, schedule: Schedule, url: string | undefined) {
+  const sessions = schedule.sessions.filter((s) => s.source !== "hub");
+  const key = `${eventId}|${url}|${schedule.version}|${sessions.length}`;
+  if (!url || !sessions.length || key === snapshotKey) return;
+  snapshotKey = key;
+  await writeSnapshot({ eventId, url, all: Object.fromEntries(sessions.map((s) => [s.guid, fingerprint(s)])) });
+}
+
+/** Fingerabdrücke übernehmen, die (evtl. von der Hintergrundprüfung) schon gemeldet sind; nur neue Favoriten ergänzen */
+const keepKnown = (known: Record<string, string> | undefined, now: Record<string, string>) =>
+  Object.fromEntries(Object.entries(now).map(([guid, fp]) => [guid, known?.[guid] ?? fp]));
+
+/**
+ * Vergleichsbasis speichern. fresh sagt, was gerade neu aus dem Netz kam: Nur das ersetzt den
+ * gemeldeten Stand – sonst würde ein älterer Stand der App schon Gemeldetes erneut melden.
+ */
+async function saveBaseline(eventId: string, schedule: Schedule, favIds: string[], fresh: { json?: { etag: string | null; url: string }; hub?: boolean } = {}) {
+  const meta = fresh.json;
   const prev = await readWatch();
   const keepMeta = prev && prev.eventId === eventId;
+  const fps = favoriteFingerprints(schedule, favIds);
+  const hubFps = favoriteHubFingerprints(schedule, favIds);
+  const url = meta?.url ?? (keepMeta ? prev.url : undefined);
+  await saveSnapshot(eventId, schedule, url);
   await writeWatch({
     eventId,
     scheduleUrls: scheduleUrls(getEvent(eventId)),
     apiV2: apiV2Of(eventId),
-    url: meta?.url ?? (keepMeta ? prev.url : undefined),
+    url,
     etag: meta ? meta.etag : keepMeta ? prev.etag : null,
-    version: schedule.version || (keepMeta ? prev.version : ""),
-    fps: favoriteFingerprints(schedule, favIds),
-    hubFps: favoriteHubFingerprints(schedule, favIds),
-    notifyFavoriteChanges: settings.notifyFavoriteChanges,
-    notifyScheduleChanges: settings.notifyScheduleChanges,
+    version: meta || !keepMeta ? schedule.version : prev.version,
+    fps: meta || !keepMeta ? fps : keepKnown(prev.fps, fps),
+    hubFps: fresh.hub || !keepMeta ? hubFps : keepKnown(prev.hubFps, hubFps),
+    // Die Hintergrundprüfung kennt nur Benachrichtigungen
+    notifyFavoriteChanges: settings.notifyPush && settings.notifyFavoriteChanges,
+    notifyScheduleChanges: settings.notifyPush && settings.notifyScheduleChanges,
     lang: settings.lang,
   });
 }
@@ -99,35 +130,48 @@ export async function rescheduleReminders(schedule: Schedule | null, favIds: str
   );
 }
 
-/** schedule.json neu geladen: Favoriten-Änderungen und neue Version melden */
-async function handleScheduleUpdate(eventId: string, schedule: Schedule, meta: { etag: string | null; url: string }) {
+type Diff = { before: Session[]; after: Session[] } | null;
+
+/** Unterschiede für die Seite „Änderungen“ und das Popup merken. Gibt sie zurück. */
+async function remember(eventId: string, diff: Diff, favIds: string[]) {
+  const changes = diff ? diffSessions(diff.before, diff.after, new Set(favIds), Date.now()) : [];
+  await recordChanges(eventId, changes);
+  return changes;
+}
+
+/** schedule.json neu geladen: Änderungen merken und melden */
+async function handleScheduleUpdate(eventId: string, schedule: Schedule, meta: { etag: string | null; url: string }, diff: Diff) {
   if (getEvent(settings.eventId).id !== eventId) return;
   const favIds = favorites.eventId === eventId ? favorites.ids : [];
+  // Gerade erst geöffnet → das Popup sagt dasselbe, keine Benachrichtigung zusätzlich
+  const push = settings.notifyPush && !popupExpected();
+  const changes = await remember(eventId, diff, favIds);
   const base = await readWatch();
   if (base && base.eventId === eventId) {
-    if (settings.notifyFavoriteChanges) await notifyChanges(diffFavorites(base.fps ?? {}, schedule), favIds, schedule.timeZone);
-    if (settings.notifyScheduleChanges && base.version && schedule.version && base.version !== schedule.version) {
-      // feste ID: neue Meldung ersetzt die alte statt sich zu stapeln
-      await notifyNow(
-        notificationId("version:" + eventId),
-        t({ de: "Fahrplan aktualisiert", en: "Schedule updated" }),
-        t({ de: `Neue Version: ${schedule.version}`, en: `New version: ${schedule.version}` }),
-      );
+    if (push && settings.notifyFavoriteChanges) await notifyChanges(diffFavorites(base.fps ?? {}, schedule), favIds, schedule.timeZone);
+    // Version gleich = die Hintergrundprüfung hat diesen Stand schon gemeldet
+    if (push && settings.notifyScheduleChanges && changes.length && (!schedule.version || base.version !== schedule.version)) {
+      // fester Schlüssel: neue Meldung ersetzt die alte statt sich zu stapeln
+      await notifyNow("version:" + eventId, t({ de: "Fahrplan aktualisiert", en: "Schedule updated" }), describeCounts(countKinds(changes)), {
+        route: "schedule/changes",
+      });
     }
   }
-  await saveBaseline(eventId, schedule, favIds, meta);
+  await saveBaseline(eventId, schedule, favIds, { json: meta });
   await rescheduleReminders(schedule, favIds);
 }
 
 /** Hub-Events neu eingemischt: Änderungen an favorisierten Self-organized Sessions u. a. melden */
-async function handleHubUpdate(eventId: string, schedule: Schedule) {
+async function handleHubUpdate(eventId: string, schedule: Schedule, diff: Diff) {
   if (getEvent(settings.eventId).id !== eventId) return;
   const favIds = favorites.eventId === eventId ? favorites.ids : [];
+  const push = settings.notifyPush && !popupExpected();
+  await remember(eventId, diff, favIds);
   const base = await readWatch();
-  if (base && base.eventId === eventId && settings.notifyFavoriteChanges) {
+  if (push && base && base.eventId === eventId && settings.notifyFavoriteChanges) {
     await notifyChanges(diffHubFavorites(base.hubFps ?? {}, schedule), favIds, schedule.timeZone);
   }
-  await saveBaseline(eventId, schedule, favIds);
+  await saveBaseline(eventId, schedule, favIds, { hub: true });
   await rescheduleReminders(schedule, favIds);
 }
 
@@ -139,7 +183,7 @@ async function handleFavoritesChanged(eventId: string, ids: string[]) {
     await rescheduleReminders(schedule, ids);
   }
   // Beim ersten Favoriten einmal nach der Erlaubnis fragen
-  if (ids.length && (settings.reminderMinutes || settings.notifyFavoriteChanges) && !localStorage.getItem(ASKED_KEY)) {
+  if (ids.length && (settings.reminderMinutes || (settings.notifyPush && settings.notifyFavoriteChanges)) && !localStorage.getItem(ASKED_KEY)) {
     localStorage.setItem(ASKED_KEY, "1");
     await ensurePermission(true);
   }
@@ -152,7 +196,7 @@ async function syncMessagesWatch(): Promise<void> {
   const token = currentToken();
   const sameAccount = prev && prev.token === token && prev.apiV2 === apiV2Of(id);
   await writeMessagesWatch({
-    enabled: settings.notifyMessages && !!token,
+    enabled: settings.notifyPush && settings.notifyMessages && !!token,
     token,
     apiV2: apiV2Of(id),
     lang: settings.lang,
@@ -169,10 +213,16 @@ export async function applyNotificationSettings(): Promise<void> {
   if (schedule) await saveBaseline(eventId, schedule, ids);
   await rescheduleReminders(schedule, ids);
   await syncMessagesWatch();
-  if (nativeAvailable()) await nativeCall("interval", { minutes: settings.backgroundMinutes }).catch(() => {});
-  if (settings.reminderMinutes || settings.notifyFavoriteChanges || settings.notifyScheduleChanges || settings.notifyMessages) {
+  if (nativeAvailable()) await nativeCall("interval", { minutes: settings.notifyPush ? settings.backgroundMinutes : 0 }).catch(() => {});
+  if (settings.reminderMinutes || (settings.notifyPush && (settings.notifyFavoriteChanges || settings.notifyScheduleChanges || settings.notifyMessages))) {
     await ensurePermission(true);
   }
+}
+
+/** Kennt die Hintergrundprüfung schon einen neueren Fahrplan als die App? Dann sofort nachladen. */
+async function backgroundAhead(eventId: string): Promise<boolean> {
+  const [base, mine] = [await readWatch(), await getStoredSchedule(eventId)];
+  return !!mine && base?.eventId === eventId && !!base.version && base.version !== mine.version;
 }
 
 let started = false;
@@ -180,23 +230,28 @@ let started = false;
 export function initNotifications(): void {
   if (started) return;
   started = true;
-  onScheduleUpdated((id, s, meta) => void handleScheduleUpdate(id, s, meta));
-  onHubEventsUpdated((id, s) => void handleHubUpdate(id, s));
+  onScheduleUpdated((id, s, meta, diff) => void handleScheduleUpdate(id, s, meta, diff));
+  onHubEventsUpdated((id, s, diff) => void handleHubUpdate(id, s, diff));
   onFavoritesChanged((id, ids) => void handleFavoritesChanged(id, ids));
   onNewMessages((msgs) => {
-    if (!settings.notifyMessages) return;
+    if (!settings.notifyPush || !settings.notifyMessages || popupExpected()) return;
     for (const m of msgs) {
-      void notifyNow(notificationId("msg:" + m.id), t({ de: `Neue Nachricht von ${m.from}`, en: `New message from ${m.from}` }), m.subject, CHANNEL_MESSAGES);
+      void notifyNow("msg:" + m.id, t({ de: `Neue Nachricht von ${m.from}`, en: `New message from ${m.from}` }), m.subject, { channel: CHANNEL_MESSAGES, route: "messages" });
     }
   });
 
   const refresh = () => {
     const id = getEvent(settings.eventId).id;
+    void loadChanges(id);
     if (favorites.eventId !== id) void loadFavorites(id);
-    void loadSchedule(id);
+    void backgroundAhead(id).then((ahead) => loadSchedule(id, ahead));
     void syncMessagesWatch().then(() => refreshInbox());
   };
   refresh();
   setInterval(refresh, REFRESH_MS);
-  document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && refresh());
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    appOpened();
+    refresh();
+  });
 }

@@ -25,6 +25,14 @@ export interface WatchState {
   lang: "de" | "en";
 }
 
+/**
+ * Fingerabdrücke aller Einträge aus schedule.json, wie die App sie zuletzt geladen hat. Damit
+ * zählt die Hintergrundprüfung, was sich seitdem geändert hat. Nur Android.
+ */
+export async function writeSnapshot(state: { eventId: string; url: string; all: Record<string, string> }): Promise<void> {
+  if (nativeAvailable()) await nativeSet("snapshot", state).catch(() => {});
+}
+
 export interface MessagesWatch {
   enabled: boolean;
   /** nur für die Hintergrundprüfung; liegt in den App-privaten SharedPreferences */

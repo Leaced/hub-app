@@ -23,6 +23,9 @@
   --c-success: #00be00;
   --c-warning: #efb100;
   --c-danger: #ff3719;
+  --c-added: #00d000;
+  --c-changed: #ff9a1f;
+  --c-removed: #ff6a50;
   --c-focus: #00f000;
   /* wie im Hub: Grün und Lila wechseln sich in Logo und Überschriften ab */
   --c-heading-1: #00f000;

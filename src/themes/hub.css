@@ -19,6 +19,9 @@
   --c-border: #ced4da;
   --c-secondary: #0a7f99; /* Cyan, abgedunkelt für Kontrast auf Weiß */
   --c-on-secondary: #fff;
+  --c-added: #0f6b3f;
+  --c-changed: #994400;
+  --c-removed: #b02a37;
   --shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
   color-scheme: light;
 }

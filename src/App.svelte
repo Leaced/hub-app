@@ -8,6 +8,7 @@
   import { loggedIn, settings } from "$lib/core/settings.svelte";
   import { t } from "$lib/core/i18n";
   import Nav from "$lib/ui/Nav.svelte";
+  import ChangesPopup from "$lib/ui/ChangesPopup.svelte";
   import Button from "$lib/ui/Button.svelte";
   import { loadHubMeta } from "$lib/hub/meta.svelte";
   import { features, loadFeatures, moduleAvailable } from "$lib/hub/features.svelte";
@@ -168,6 +169,8 @@
     <p class="muted">{t({ de: "Seite nicht gefunden.", en: "Page not found." })}</p>
   {/if}
 </main>
+
+<ChangesPopup />
 
 <style>
   .crash-note {

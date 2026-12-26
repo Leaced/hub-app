@@ -1,16 +1,17 @@
 <!--
   Fahrplan: „Fahrplan“ und „Events“ des Hubs auf einer Seite, als Liste oder Kalender.
-  Routen: #/schedule, vorgefiltert #/schedule/my | sos | lightning, Eintrag #/schedule/s/<guid>.
+  Routen: #/schedule/changes = was sich geändert hat (ChangesPage), #/schedule, vorgefiltert #/schedule/my | sos | lightning, Eintrag #/schedule/s/<guid>.
   Alle Filter liegen im Filter-Menü (FilterSheet); auf der Seite bleiben nur Suche, Ansicht und Tag.
 -->
 <script lang="ts">
   import { onDestroy, untrack } from "svelte";
   import { getEvent } from "$lib/config/events";
   import { t } from "$lib/core/i18n";
-  import { replaceRoute } from "$lib/core/router.svelte";
+  import { href, replaceRoute } from "$lib/core/router.svelte";
   import { settings, updateSettings } from "$lib/core/settings.svelte";
   import { EVENT_KIND_SHORT } from "$lib/hub/labels";
   import { hubMeta } from "$lib/hub/meta.svelte";
+  import { changeLog } from "$lib/schedule/changes.svelte";
   import { favorites, favoritesEnabled, loadFavorites, loadSchedule, scheduleState } from "$lib/schedule/sync.svelte";
   import type { Session } from "$lib/schedule/types";
   import Button from "$lib/ui/Button.svelte";
@@ -19,6 +20,7 @@
   import PullToRefresh from "$lib/ui/PullToRefresh.svelte";
   import SearchField from "$lib/ui/SearchField.svelte";
   import Spinner from "$lib/ui/Spinner.svelte";
+  import ChangesPage from "./ChangesPage.svelte";
   import CalendarView from "./CalendarView.svelte";
   import FilterSheet from "./FilterSheet.svelte";
   import { emptyFilter, filterCount, languagesOf, matchesFilter, NO_ROOM, presetFilter, PRESETS, sameFilter } from "./filter";
@@ -36,18 +38,21 @@
   };
   const eventId = $derived(getEvent(settings.eventId).id);
   const detail = $derived(params[0] === "s" && !!params[1]);
+  const changes = $derived(params[0] === "changes");
+  /** Eigene Unterseite: Die Filter des Fahrplans bleiben unberührt */
+  const sub = $derived(detail || changes);
   const entry = $derived(Object.hasOwn(PRESETS, params[0] ?? "") ? params[0] : "");
 
   // Einstieg gewechselt (Menü, Link) → dessen Filter setzen. Zurück aus einem Eintrag nicht:
   // dann bleibt alles, wie es war.
   $effect(() => {
-    const [ev, e, inDetail] = [eventId, entry, detail];
+    const [ev, e, inSub] = [eventId, entry, sub];
     untrack(() => {
       if (view.eventId !== ev) {
         view.eventId = ev;
         view.entry = null;
       }
-      if (inDetail || view.entry === e) return;
+      if (inSub || view.entry === e) return;
       view.entry = e;
       view.filter = presetFilter(e);
       view.query = "";
@@ -56,11 +61,16 @@
   });
   // Filter von Hand geändert → nicht mehr „Mein Fahrplan“ usw., sondern der allgemeine Fahrplan
   $effect(() => {
-    if (detail || !view.entry || view.entry !== entry || sameFilter(view.filter, presetFilter(view.entry))) return;
+    if (sub || !view.entry || view.entry !== entry || sameFilter(view.filter, presetFilter(view.entry))) return;
     untrack(() => {
       view.entry = "";
       replaceRoute("schedule");
     });
+  });
+
+  // Wohin der Zurück-Pfeil eines Eintrags führt
+  $effect(() => {
+    if (!detail) view.from = changes ? "changes" : "";
   });
 
   // Laden nur bei Wechsel der Veranstaltung: Die Ladefunktionen lesen und schreiben selbst
@@ -89,6 +99,9 @@
   const today = $derived(sched?.days.find((d) => now >= d.startMs && now < d.endMs)?.index);
   /** Gezeigter Tag; der Kalender braucht immer einen */
   const day = $derived(calendar && view.day === ALL_DAYS ? (today ?? sched?.days[0]?.index ?? 0) : view.day);
+
+  /** Noch nicht angesehene Änderungen (Zahl am Symbol) */
+  const unseen = $derived(changeLog.eventId === eventId ? Object.values(changeLog.changes).filter((c) => c.at > changeLog.seenAt).length : 0);
 
   // --- Filter ---
   let filterOpen = $state(false);
@@ -175,9 +188,19 @@
 
 {#if detail}
   <SessionDetail guid={params[1]} />
+{:else if changes}
+  <ChangesPage favoritesOnly={params[1] === "favorites"} />
 {:else}
   <PageHeader title={t(TITLES[entry] ?? { de: "Fahrplan", en: "Schedule" })}>
     {#snippet actions()}
+      <a
+        class="changes"
+        href={href("schedule", "changes")}
+        aria-label={t({ de: "Änderungen am Fahrplan", en: "Schedule changes" }) + (unseen ? `, ${t({ de: `${unseen} neue`, en: `${unseen} new` })}` : "")}
+      >
+        <Icon name="clock-history" />
+        {#if unseen}<span class="badge" aria-hidden="true">{unseen > 99 ? "99+" : unseen}</span>{/if}
+      </a>
       <div class="views" role="group" aria-label={t({ de: "Ansicht", en: "View" })}>
         <button aria-pressed={!calendar} aria-label={t({ de: "Liste", en: "List" })} onclick={() => updateSettings({ scheduleView: "list" })}><Icon name="list-ul" /></button>
         <button aria-pressed={calendar} aria-label={t({ de: "Kalender", en: "Calendar" })} onclick={() => updateSettings({ scheduleView: "calendar" })}>
@@ -290,6 +313,25 @@
     display: flex;
     justify-content: center;
     padding: var(--space-5) 0;
+  }
+  .changes {
+    position: relative;
+    width: 2.75rem;
+    height: 2.75rem;
+    display: grid;
+    place-items: center;
+    color: var(--c-text);
+    font-size: 1.25rem;
+  }
+  .changes .badge {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-width: 1.15rem;
+    background: var(--c-changed);
+    color: var(--c-bg);
+    font-size: 0.7rem;
+    line-height: 1.15rem;
   }
   .views {
     display: flex;

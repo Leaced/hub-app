@@ -20,7 +20,7 @@
   let { guid }: { guid: string } = $props();
 
   /** zurück zur Ansicht, aus der man kam („Mein Fahrplan“ …) */
-  const back = $derived(view.entry ? href("schedule", view.entry) : href("schedule"));
+  const back = $derived(view.from ? href("schedule", view.from) : view.entry ? href("schedule", view.entry) : href("schedule"));
   const s = $derived(scheduleState.schedule?.sessions.find((x) => x.guid === guid));
   const tz = $derived(scheduleState.schedule?.timeZone ?? "Europe/Berlin");
   const room = $derived(s ? (s.roomId ? hubMeta.rooms.find((r) => r.id === s.roomId) : s.room ? roomByName(s.room) : undefined) : undefined);

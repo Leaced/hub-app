@@ -45,3 +45,21 @@ describe("linkTarget (Wiki)", () => {
     }
   });
 });
+
+describe("linkTarget: Adressen des 40C3-Hubs", () => {
+  it("beachtet Filter im Query", () => {
+    expect(linkTarget(`${H}/de/schedule/?mode=list&favorited=1&kind=all`, ev)).toEqual({ kind: "app", route: ["schedule", "my"] });
+    expect(linkTarget(`${H}/de/schedule/?mode=calendar#now`, ev)).toEqual({ kind: "app", route: ["schedule", "now"] });
+    expect(linkTarget(`${H}/de/events/?kind=sos`, ev)).toEqual({ kind: "app", route: ["schedule", "sos"] });
+    expect(linkTarget(`${H}/de/events/`, ev)).toEqual({ kind: "app", route: ["schedule", "all"] });
+  });
+  it("löst Räume über den Slug auf", () => {
+    expect(linkTarget(`${H}/room/access/`, ev)).toEqual({ kind: "resolve", type: "rooms", slug: "access" });
+  });
+  it("packt die Zwischenseite für externe Links aus, aber nur mit http(s)", () => {
+    const sig = "a".repeat(43);
+    const via = (url: string) => linkTarget(`${H}/de/dereferrer/abc?url=${encodeURIComponent(url)}:${sig}`, ev);
+    expect(via("https://example.org/x")).toEqual({ kind: "external", url: "https://example.org/x" });
+    expect(via("javascript:alert(1)")?.kind).toBe("hub");
+  });
+});

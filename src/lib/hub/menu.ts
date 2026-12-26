@@ -6,8 +6,8 @@
  * Abweichungen:
  *  - Nachrichten fehlen im Menü (Kachel „Nachrichten“ oben)
  *  - Streams (streaming.media.ccc.de) öffnen die native Seite
- *  - Lightning Talks (c3lt.de) öffnen den Fahrplan gefiltert, sobald es Lightning Talks gibt
- *  - App-eigene Seiten: Räume (wenn es welche gibt) und Einstellungen
+ *  - Lightning Talks (c3lt.de oder Blogartikel) öffnen den Fahrplan gefiltert, sobald dort welche stehen
+ *  - App-eigene Seiten: Räume und Streams (wenn es welche gibt) und Einstellungen
  */
 import type { EventConfig } from "$lib/config/events";
 import type { AppModule, NativeModule } from "$lib/core/modules";
@@ -27,7 +27,9 @@ export interface MenuContext {
   lightning: boolean;
   /** Gibt es Räume? */
   rooms: boolean;
-  /** eingebaute Module für die App-eigenen Einträge (rooms, settings) */
+  /** Gibt es gerade Livestreams oder schon Aufzeichnungen? */
+  streams: boolean;
+  /** eingebaute Module für die App-eigenen Einträge (rooms, streams, settings) */
   extras: AppModule[];
 }
 
@@ -38,6 +40,9 @@ function hostOf(url: string): string {
     return "";
   }
 }
+
+const isLightningLink = (url: string, host: string) =>
+  host === "c3lt.de" || host.endsWith(".c3lt.de") || /lightning[-_]?talks?/i.test(new URL(url).pathname);
 
 export function menuFromHubNav(nav: HubNavItem[], ctx: MenuContext): { sections: MenuSection[]; items: AppModule[] } {
   const sections: MenuSection[] = [];
@@ -57,7 +62,7 @@ export function menuFromHubNav(nav: HubNavItem[], ctx: MenuContext): { sections:
     const host = hostOf(n.url);
     let route: string[] | null = null;
     if (host === "streaming.media.ccc.de") route = ["streams"];
-    else if (host === "c3lt.de" || host.endsWith(".c3lt.de")) route = ctx.lightning ? ["schedule", "lightning"] : null;
+    else if (host && isLightningLink(n.url, host) && ctx.lightning) route = ["schedule", "lightning"];
     else {
       const target = linkTarget(n.url, ctx.ev);
       if (!target) return;
@@ -84,6 +89,7 @@ export function menuFromHubNav(nav: HubNavItem[], ctx: MenuContext): { sections:
     if (m && !routes.has(id)) items.push({ ...(m as NativeModule), section, order: 10_000 + items.length });
   };
   if (ctx.rooms) extra("rooms", first);
+  if (ctx.streams) extra("streams", first);
   extra("settings", last);
   return { sections, items };
 }

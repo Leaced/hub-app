@@ -8,9 +8,12 @@
 import type { EventConfig } from "$lib/config/events";
 import { isHubWebHost } from "$lib/core/net";
 
+/** Einträge, die Hub-Links per Slug nennen; die ID kommt aus der API */
+export type ResolveType = "assemblies" | "projects" | "events" | "rooms";
+
 export type LinkTarget =
   | { kind: "app"; route: string[] }
-  | { kind: "resolve"; type: "assemblies" | "projects" | "events"; slug: string }
+  | { kind: "resolve"; type: ResolveType; slug: string }
   | { kind: "hub"; url: string }
   | { kind: "external"; url: string };
 
@@ -30,6 +33,21 @@ function wikiTarget(rest: string[]): LinkTarget | null {
   if (last === "list") return { kind: "app", route: ["wiki", "list", ...rest.slice(0, -1)] };
   if (rest.length === 2 && WIKI_HUB_ONLY.has(last)) return null;
   return { kind: "app", route: ["wiki", "p", ...rest] };
+}
+
+/**
+ * Externe Links in Hub-Texten laufen über eine Zwischenseite:
+ * /<lang>/dereferrer/<hash>?url=<adresse>:<signatur>. Die App öffnet externe Adressen ohnehin
+ * getrennt im Browser und nimmt deshalb gleich das Ziel.
+ */
+function dereferrerTarget(u: URL): LinkTarget | null {
+  const raw = u.searchParams.get("url")?.replace(/:[\w-]{43}$/, "");
+  if (!raw || !/^https?:\/\//i.test(raw)) return null;
+  try {
+    return { kind: "external", url: new URL(raw).href };
+  } catch {
+    return null;
+  }
 }
 
 /** Wohin führt ein Link? (rein, ohne Netz – testbar) */
@@ -68,20 +86,29 @@ export function linkTarget(raw: string, ev: Pick<EventConfig, "hubBase">): LinkT
       if (!b) return { kind: "app", route: ["schedule"] };
       return UUID.test(b) ? { kind: "app", route: ["schedule", "s", b] } : { kind: "resolve", type: "events", slug: b };
     case "events":
-      return { kind: "app", route: parts.some((p) => /\bsos\b|kind=sos/.test(p)) ? ["schedule", "sos"] : ["schedule"] };
     case "schedule":
-    case "fahrplan":
-      return { kind: "app", route: ["schedule"] };
+    case "fahrplan": {
+      // Filter stehen im Query (?favorited=1&kind=sos) oder bei älteren Adressen im Pfad (kind=sos)
+      const q = u.searchParams;
+      const kind = q.getAll("kind").length === 1 ? q.get("kind") : parts.some((p) => /\bsos\b/.test(p)) ? "sos" : "";
+      if (["1", "y", "true"].includes(q.get("favorited") ?? q.get("my") ?? "")) return { kind: "app", route: ["schedule", "my"] };
+      if (kind === "sos" || kind === "lightning") return { kind: "app", route: ["schedule", kind] };
+      if (a === "events") return { kind: "app", route: ["schedule", "all"] };
+      return { kind: "app", route: u.hash === "#now" ? ["schedule", "now"] : ["schedule"] };
+    }
     case "upcoming":
       return { kind: "app", route: ["schedule", "now"] };
     case "rooms":
       return { kind: "app", route: ["rooms"] };
     case "room":
-      return b && UUID.test(b) ? { kind: "app", route: ["rooms", b] } : { kind: "app", route: ["rooms"] };
+      if (!b) return { kind: "app", route: ["rooms"] };
+      return UUID.test(b) ? { kind: "app", route: ["rooms", b] } : { kind: "resolve", type: "rooms", slug: b };
     case "badges":
       return { kind: "app", route: ["badges", "all"] };
     case "user":
       return b && !UUID.test(b) ? { kind: "app", route: ["users", b] } : hub;
+    case "dereferrer":
+      return dereferrerTarget(u) ?? hub;
     case "pm":
       return { kind: "app", route: ["messages"] };
     case "wiki":

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AppModule } from "$lib/core/modules";
+import { builtinNav } from "$lib/config/menus";
 import { menuFromHubNav } from "./menu";
 import type { HubNavItem } from "./site.svelte";
 
@@ -24,7 +25,7 @@ const native = new Set(["home", "assemblies", "schedule", "streams", "messages",
 
 describe("menuFromHubNav", () => {
   it("übernimmt Kategorien und Reihenfolge des Hubs, nativ wo möglich", () => {
-    const { sections, items } = menuFromHubNav(nav, { ev: { hubBase: H }, native, lightning: false, rooms: false, extras });
+    const { sections, items } = menuFromHubNav(nav, { ev: { hubBase: H }, native, lightning: false, streams: false, rooms: false, extras });
     expect(sections.map((s) => s.title)).toEqual(["Konferenz", "Besucher", "Mein Congress"]);
     const view = items.map((m) => [m.title, m.kind, m.kind === "route" ? [m.target, ...m.params].join("/") : ""]);
     expect(view).toEqual([
@@ -40,9 +41,32 @@ describe("menuFromHubNav", () => {
     expect(items.find((m) => m.title === "Einstellungen")?.section).toBe(sections[2].id);
   });
   it("Lightning Talks nativ und Räume, sobald es sie gibt", () => {
-    const { items } = menuFromHubNav(nav, { ev: { hubBase: H }, native, lightning: true, rooms: true, extras });
+    const { items } = menuFromHubNav(nav, { ev: { hubBase: H }, native, lightning: true, streams: true, rooms: true, extras });
     const lt = items.find((m) => m.title === "Lightning Talks");
     expect(lt?.kind === "route" && [lt.target, ...lt.params]).toEqual(["schedule", "lightning"]);
     expect(items.some((m) => m.title === "Räume")).toBe(true);
+  });
+});
+
+describe("40C3-Menü (Stand 26.12.2026)", () => {
+  const nav = builtinNav({ id: "40c3", hubBase: H }, "de")!;
+  const all = new Set([...native, "wiki", "wiki-history", "projects", "badges", "exchanges"]);
+  const routes = (lightning: boolean) => {
+    const { items } = menuFromHubNav(nav, { ev: { hubBase: H }, native: all, lightning, streams: false, rooms: false, extras });
+    return Object.fromEntries(items.map((m) => [m.title, m.kind === "route" ? [m.target, ...m.params].join("/") : m.kind]));
+  };
+  it("Fahrplan, Events und Mein Fahrplan öffnen verschiedene Ansichten", () => {
+    const r = routes(false);
+    expect(r["Fahrplan"]).toBe("schedule/now");
+    expect(r["Events"]).toBe("schedule/all");
+    expect(r["Mein Fahrplan"]).toBe("schedule/my");
+  });
+  it("Lightning Talks: Blogartikel, bis welche im Fahrplan stehen", () => {
+    expect(routes(false)["Lightning Talks"]).toBe("web");
+    expect(routes(true)["Lightning Talks"]).toBe("schedule/lightning");
+  });
+  it("Badges führen zur Übersicht, unbekannte Veranstaltungen haben kein eingebautes Menü", () => {
+    expect(routes(false)["Badges"]).toBe("badges/all");
+    expect(builtinNav({ id: "38c3", hubBase: H }, "de")).toBeNull();
   });
 });

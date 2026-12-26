@@ -13,9 +13,11 @@
   import { features, loadFeatures, moduleAvailable } from "$lib/hub/features.svelte";
   import { hubSite, loadHubSite } from "$lib/hub/site.svelte";
   import { menuFromHubNav } from "$lib/hub/menu";
+  import { builtinNav } from "$lib/config/menus";
+  import { isLightning } from "$lib/schedule/lightning";
   import { recordCrash, unseenCrashes, markSeen } from "$lib/crash/reports.svelte";
   import { PUBLIC_MODULES } from "$modules/index";
-  import { refreshMergedSchedule } from "$lib/schedule/sync.svelte";
+  import { refreshMergedSchedule, scheduleState } from "$lib/schedule/sync.svelte";
   import { tick, untrack } from "svelte";
   import { applyTheme, resolveTheme } from "$themes/index";
 
@@ -30,18 +32,21 @@
   );
   /**
    * Menü: wie das Seitenmenü des Hubs selbst (aus der Hub-Startseite gelesen, site.svelte.ts).
-   * Ist es (noch) nicht bekannt, das eingebaute Menü – gefiltert nach dem, was es gibt.
+   * Ist es (noch) nicht bekannt, der eingebaute Stand (config/menus.ts), sonst das allgemeine
+   * Menü aus src/modules/index.ts – gefiltert nach dem, was es gibt.
    */
+  const lightning = $derived(scheduleState.eventId === eventId && !!scheduleState.schedule?.sessions.some(isLightning));
   const hubMenu = $derived.by(() => {
     if (!authed) return null;
-    const nav = hubSite.key === `${eventId}:${settings.lang}` ? hubSite.site?.nav : null;
+    const nav = (hubSite.key === `${eventId}:${settings.lang}` ? hubSite.site?.nav : null) ?? builtinNav(getEvent(eventId), settings.lang);
     if (!nav) return null;
     const native = new Set(modules.filter((m) => m.kind === "native").map((m) => m.id));
     const known = features.eventId === eventId;
     return menuFromHubNav(nav, {
       ev: getEvent(eventId),
       native,
-      lightning: known && features.flags["data:lightning"] === true,
+      lightning,
+      streams: known && features.flags["data:streams"] === true,
       rooms: known && features.flags["data:rooms"] === true,
       extras: modules,
     });
@@ -94,6 +99,19 @@
     const lang = settings.lang;
     if (!authed) return;
     untrack(() => void loadHubSite(getEvent(id), lang));
+  });
+
+  // App kommt wieder in den Vordergrund (Android hält sie oft tagelang offen): Menü, Startseite
+  // und Funktionen auffrischen. Die Ladefunktionen fragen den Hub nur, wenn ihr Stand alt ist.
+  $effect(() => {
+    const onVisible = () => {
+      if (document.visibilityState !== "visible" || !loggedIn()) return;
+      const ev = getEvent(settings.eventId);
+      void loadHubSite(ev, settings.lang);
+      void loadFeatures(ev, settings.lang);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
   });
 
   // System-Hell/Dunkel-Wechsel beachten, wenn "auto" gewählt ist.

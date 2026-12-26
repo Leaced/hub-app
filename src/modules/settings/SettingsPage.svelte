@@ -5,6 +5,7 @@
   import { href } from "$lib/core/router.svelte";
   import { crashes } from "$lib/crash/reports.svelte";
   import { features, loadFeatures } from "$lib/hub/features.svelte";
+  import { hubSite, loadHubSite } from "$lib/hub/site.svelte";
   import EventSelect from "$lib/ui/EventSelect.svelte";
   import { refreshRemoteConfig, remote } from "$lib/config/remote.svelte";
   import { t } from "$lib/core/i18n";
@@ -17,6 +18,14 @@
   import { systemFontScale } from "$lib/core/platform";
 
   const FONT_SCALES = [0.875, 1, 1.125, 1.25, 1.5, 1.75, 2];
+
+  // Stand des Menüs, das die App aus dem Hub gelesen hat (0 = eingebautes Menü)
+  const menuAt = $derived(hubSite.key === `${getEvent(settings.eventId).id}:${settings.lang}` && hubSite.site?.nav ? hubSite.site.navAt : 0);
+  function reloadMenu() {
+    const ev = getEvent(settings.eventId);
+    void loadHubSite(ev, settings.lang, true);
+    void loadFeatures(ev, settings.lang, true);
+  }
 
   let refreshing = $state(false);
   let refreshMsg = $state("");
@@ -78,16 +87,18 @@
     <h2>{t({ de: "Menü", en: "Menu" })}</h2>
     <p class="small muted">
       {t({
-        de: "Das Menü zeigt nur, was der Hub dieser Veranstaltung schon anbietet (Wiki, Board, Tauschbörsen, Assemblies, Fahrplan …).",
-        en: "The menu only shows what this event's Hub already offers (wiki, board, exchanges, assemblies, schedule …).",
+        de: "Das Menü kommt direkt aus dem Hub dieser Veranstaltung. Neue Seiten erscheinen automatisch.",
+        en: "The menu comes straight from this event's Hub. New pages appear automatically.",
       })}
-      {#if features.checkedAt && features.eventId === getEvent(settings.eventId).id}
-        {t({ de: "Geprüft:", en: "Checked:" })} {new Date(features.checkedAt).toLocaleString(settings.lang)}
-      {/if}
+    </p>
+    <p class="small" aria-live="polite">
+      {menuAt
+        ? `${t({ de: "Aus dem Hub gelesen:", en: "Read from the Hub:" })} ${new Date(menuAt).toLocaleString(settings.lang)}`
+        : t({ de: "Der Hub war noch nicht lesbar – es gilt das eingebaute Menü.", en: "The Hub could not be read yet – using the built-in menu." })}
     </p>
     <div>
-      <Button variant="ghost" icon="arrow-clockwise" disabled={features.checking} onclick={() => loadFeatures(getEvent(settings.eventId), settings.lang, true)}>
-        {t({ de: "Erneut prüfen", en: "Check again" })}
+      <Button variant="ghost" icon="arrow-clockwise" disabled={features.checking || hubSite.loading} onclick={reloadMenu}>
+        {t({ de: "Jetzt neu laden", en: "Reload now" })}
       </Button>
     </div>
   </section>

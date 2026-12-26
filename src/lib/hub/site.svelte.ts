@@ -7,10 +7,12 @@
  * Startseite des Hubs als HTML (ohne Anmeldung) und liest daraus:
  *  - das Menü (Kategorien und Einträge) → die App zeigt genau das, was der Hub anbietet
  *  - den Inhalt der Startseite (.hub-vlayout bzw. Wiki-Inhalt) → „Willkommen“
- * Zwischengespeichert pro Veranstaltung und Sprache (6 Stunden, offline nutzbar).
+ * Zwischengespeichert pro Veranstaltung und Sprache (offline nutzbar). Neu geladen wird beim
+ * Start und wenn die App wieder in den Vordergrund kommt, sofern der Stand älter als eine
+ * Stunde ist (App.svelte). Ist das Menü nicht lesbar, bleibt das zuletzt gelesene.
  */
 import type { EventConfig } from "$lib/config/events";
-import { cachedResource } from "$lib/storage/idb";
+import { cachedResource, idbGet, idbSet } from "$lib/storage/idb";
 import { fetchHubDoc, type HubDoc } from "./fetch";
 import { sanitize } from "./wiki";
 
@@ -33,6 +35,8 @@ export interface HubSite {
    * Profile oder Assemblies noch auf „Kommt bald“ um. null = unbekannt.
    */
   published: boolean | null;
+  /** Wann das Menü zuletzt aus dem Hub gelesen wurde (ms), 0 = noch nie */
+  navAt: number;
 }
 
 /** Veranstaltung im Hub noch nicht veröffentlicht? (nur wenn sicher bekannt) */
@@ -42,16 +46,28 @@ export function hubUnpublished(eventId: string, lang: string): boolean {
 
 export const hubSite = $state<{ key: string; site: HubSite | null; loading: boolean }>({ key: "", site: null, loading: false });
 
-const MAX_AGE_MS = 6 * 60 * 60 * 1000;
+const MAX_AGE_MS = 60 * 60 * 1000;
 
-/** Menü aus dem HTML einer Hub-Seite lesen. */
+/**
+ * Menü aus dem HTML einer Hub-Seite lesen. Bevorzugt über die Klassen aus nav.html.j2; heißen
+ * die einmal anders, über den Aufbau: Listen mit Links, davor jeweils der Name der Kategorie.
+ */
 export function parseNav(doc: Document, base: string): HubNavItem[] | null {
-  const root = doc.querySelector(".hub-main-navbar-items");
+  const root = doc.querySelector(".hub-main-navbar-items") ?? doc.querySelector("#hub-main-navbar, .hub-main-navbar");
   if (!root) return null;
+  const byClass = [...root.querySelectorAll(".hub-main-navbar__category, a.hub-main-navbar__item")];
+  const nodes = byClass.some((el) => el.tagName === "A")
+    ? byClass
+    : [...root.querySelectorAll("ul, ol")].flatMap((list) => {
+        const head = list.previousElementSibling;
+        // Kacheln und Klappmenüs (Design, Sprache …) haben keinen reinen Text als Kopf
+        if (!head || head.matches("a, button, ul, ol, form, input") || head.querySelector("a, button, input")) return [];
+        return [head, ...list.querySelectorAll("a[href]")];
+      });
   const items: HubNavItem[] = [];
   let category = "";
-  for (const el of root.querySelectorAll(".hub-main-navbar__category, a.hub-main-navbar__item")) {
-    if (el.classList.contains("hub-main-navbar__category")) {
+  for (const el of nodes) {
+    if (el.tagName !== "A") {
       category = el.textContent?.trim() ?? "";
       continue;
     }
@@ -87,7 +103,7 @@ function extractContent(doc: Document, base: string, ev: EventConfig): string | 
 }
 
 export async function fetchHubSite(ev: EventConfig, lang: string): Promise<HubSite> {
-  const site: HubSite = { content: null, nav: null, published: null };
+  const site: HubSite = { content: null, nav: null, published: null, navAt: 0 };
   let reached = false;
   let lastError: unknown = null;
   // Startseite (index), Einstieg (landing → index), Wiki-Startseite als Rückfall
@@ -102,7 +118,10 @@ export async function fetchHubSite(ev: EventConfig, lang: string): Promise<HubSi
     }
     if (page.status !== "ok" && page.status !== "unpublished") continue;
     if (path === "index/") site.published = page.status === "ok";
-    site.nav ??= parseNav(page.doc, page.url);
+    if (!site.nav) {
+      site.nav = parseNav(page.doc, page.url);
+      if (site.nav) site.navAt = Date.now();
+    }
     site.content ??= extractContent(page.doc, page.url, ev);
     if (site.nav && site.content) break;
   }
@@ -111,9 +130,11 @@ export async function fetchHubSite(ev: EventConfig, lang: string): Promise<HubSi
   return site;
 }
 
-/** Laden (Speicher sofort, Netz alle 6 Stunden). */
-export async function loadHubSite(ev: EventConfig, lang: string): Promise<void> {
+/** Laden: Speicher sofort, Netz bei altem Stand oder auf Wunsch (force). Wirft nie. */
+export async function loadHubSite(ev: EventConfig, lang: string, force = false): Promise<void> {
   const key = `${ev.id}:${lang}`;
+  // v2: Links im gespeicherten Inhalt sind schon umgeschrieben, ältere Stände passen nicht mehr
+  const cacheKey = `${ev.id}:site-v2-${lang}`;
   if (hubSite.key !== key) {
     hubSite.key = key;
     hubSite.site = null;
@@ -121,9 +142,21 @@ export async function loadHubSite(ev: EventConfig, lang: string): Promise<void> 
   const apply = (v: HubSite) => {
     if (hubSite.key === key) hubSite.site = v;
   };
+  const load = async (): Promise<HubSite> => {
+    const site = await fetchHubSite(ev, lang);
+    if (site.nav) return site;
+    const old = await idbGet<{ value: HubSite }>("cache", cacheKey).catch(() => undefined);
+    return { ...site, nav: old?.value.nav ?? null, navAt: old?.value.navAt ?? 0 };
+  };
   hubSite.loading = true;
   try {
-    apply(await cachedResource(`${ev.id}:site-${lang}`, MAX_AGE_MS, () => fetchHubSite(ev, lang), apply));
+    if (force) {
+      const value = await load();
+      await idbSet("cache", cacheKey, { at: Date.now(), value }).catch(() => {});
+      apply(value);
+    } else {
+      apply(await cachedResource(cacheKey, MAX_AGE_MS, load, apply));
+    }
   } catch {
     /* offline und nichts gespeichert → eingebautes Menü */
   } finally {

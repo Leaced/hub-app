@@ -73,6 +73,8 @@
       else if (m.kind === "route" && m.target === mod && m.params.join("/") === route.params.slice(0, m.params.length).join("/")) {
         score = m.params.length + 0.5;
       }
+      // sonst der erste Eintrag desselben Bereichs (Vortragsdetails → „Fahrplan“, Wiki-Seite → „Wiki“)
+      else if (m.kind === "route" && m.target === mod) score = 0.1;
       if (score >= 0 && (!best || score > best.score)) best = { id: m.id, score };
     }
     return best?.id ?? null;

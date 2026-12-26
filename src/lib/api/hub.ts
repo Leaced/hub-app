@@ -74,10 +74,10 @@ export async function countOf(path: string, query: Query = {}, base?: { apiBase:
 }
 
 /** ID eines Eintrags anhand seines Slugs (für Links aus Hub-Seiten). null = nicht gefunden. */
-export async function findIdBySlug(type: "assemblies" | "projects" | "events", slug: string): Promise<string | null> {
+export async function findIdBySlug(type: "assemblies" | "projects" | "events" | "rooms", slug: string): Promise<string | null> {
   const r = await apiV2<Paginated<{ id: string; slug?: string }>>(`/${type}/`, { query: { slug, pageSize: 1, page: 1 } });
-  const hit = r.data?.find((x) => x.slug === slug) ?? r.data?.[0];
-  return hit?.id ?? null;
+  // Nur ein echter Treffer zählt – sonst öffnete ein Link ohne Ziel irgendeinen anderen Eintrag
+  return r.data?.find((x) => x.slug === slug)?.id ?? null;
 }
 
 // --- Assemblies ---------------------------------------------------------------

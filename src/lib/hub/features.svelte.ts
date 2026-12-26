@@ -14,9 +14,10 @@
 import { countOf } from "$lib/api/hub";
 import type { EventConfig } from "$lib/config/events";
 import { httpFetch, withTimeout } from "$lib/core/net";
+import { loadConferenceRecordings, loadLiveConference } from "$lib/media/media";
 import { cachedResource, idbSet } from "$lib/storage/idb";
 
-const MAX_AGE_MS = 6 * 60 * 60 * 1000;
+const MAX_AGE_MS = 60 * 60 * 1000;
 const TIMEOUT_MS = 8000;
 
 /** Hub-Funktionen laut core/choices/feature.py */
@@ -38,7 +39,7 @@ export const MODULE_REQUIREMENTS: Record<string, string[]> = {
   "events-now": ["data:schedule"],
   "my-schedule": ["data:schedule"],
   sos: ["data:sos"],
-  streams: ["data:schedule"],
+  streams: ["data:streams"],
   lightning: ["data:lightning"],
 };
 
@@ -100,6 +101,13 @@ const count = (ev: EventConfig, path: string, query?: Record<string, string>) =>
     () => undefined,
   );
 
+/** Livestreams oder Aufzeichnungen? Eine unbekannte Konferenz (404) heißt: noch keine Aufzeichnungen. */
+async function streamsExist(ev: EventConfig): Promise<boolean | undefined> {
+  const [live, rec] = await Promise.allSettled([loadLiveConference(ev.id), loadConferenceRecordings(ev.id)]);
+  if ((live.status === "fulfilled" && live.value?.rooms.length) || (rec.status === "fulfilled" && rec.value.length)) return true;
+  return live.status === "fulfilled" ? false : undefined;
+}
+
 /** Alles prüfen (parallel). Wirft nie. */
 export async function detectFeatures(ev: EventConfig, lang: string): Promise<FeatureFlags> {
   const checks: [string, Promise<boolean | undefined>][] = [
@@ -112,6 +120,7 @@ export async function detectFeatures(ev: EventConfig, lang: string): Promise<Fea
     ["data:sos", count(ev, "/events/", { kind: "sos" })],
     ["data:lightning", count(ev, "/events/", { kind: "lightning" })],
     ["data:schedulejson", scheduleJsonExists(ev)],
+    ["data:streams", streamsExist(ev)],
   ];
   const flags: Record<string, boolean> = {};
   await Promise.all(
@@ -126,7 +135,7 @@ export async function detectFeatures(ev: EventConfig, lang: string): Promise<Fea
   return { checkedAt: Date.now(), flags };
 }
 
-/** Gespeicherte Prüfung sofort übernehmen, alle 6 Stunden neu prüfen. */
+/** Gespeicherte Prüfung sofort übernehmen, stündlich neu prüfen. */
 export async function loadFeatures(ev: EventConfig, lang: string, force = false): Promise<void> {
   const apply = (v: FeatureFlags) => {
     features.eventId = ev.id;

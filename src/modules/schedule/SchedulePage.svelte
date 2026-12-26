@@ -15,10 +15,28 @@
   import SessionItem from "./SessionItem.svelte";
   import { NO_ROOM, view } from "./view.svelte";
   import { EVENT_KIND_SHORT } from "$lib/hub/labels";
+  import { isLightning } from "$lib/schedule/lightning";
 
   let { params }: { params: string[] } = $props();
 
-  // Einstiege aus dem Menü (wie im Hub): #/schedule/now, /sos, /my
+  // Einstiege aus dem Menü (wie im Hub): #/schedule/now, /sos, /lightning, /my und
+  // /all = „Events“ (im Hub /events/). Außer /now sind das wie im Hub Listen über alle Tage, ab jetzt.
+  const PAGE_SIZE = 100;
+  const LISTS: Record<string, { de: string; en: string }> = {
+    all: { de: "Events", en: "Events" },
+    my: { de: "Mein Fahrplan", en: "My Schedule" },
+    sos: { de: "Self-organized Sessions", en: "Self-organized Sessions" },
+    lightning: { de: "Lightning Talks", en: "Lightning talks" },
+  };
+  const list = $derived(Object.hasOwn(LISTS, params[0] ?? "") ? LISTS[params[0]] : null);
+  const all = $derived(!!list);
+  let showPast = $state(false);
+  let limit = $state(PAGE_SIZE);
+  $effect(() => {
+    // neue Suche/Filter → wieder von vorn
+    void [view.query, view.kind, view.room, view.onlyFavorites, showPast, all];
+    limit = PAGE_SIZE;
+  });
   let pendingNow = $state(false);
   $effect(() => {
     const p = params[0];
@@ -32,7 +50,7 @@
       view.kind = "";
       view.onlyFavorites = false;
       pendingNow = true;
-    } else if (!p) {
+    } else if (!p || p === "all") {
       view.kind = "";
       view.onlyFavorites = false;
     }
@@ -62,6 +80,8 @@
 
   const sched = $derived(scheduleState.eventId === eventId ? scheduleState.schedule : null);
   const tz = $derived(sched?.timeZone ?? "Europe/Berlin");
+  /** Veranstaltung vorbei → Listen zeigen alles statt nichts */
+  const over = $derived(!!sched && sched.sessions.every((s) => s.endMs <= now));
 
   // Standard-Tag: heute, falls Congress läuft, sonst Tag 1
   $effect(() => {
@@ -85,27 +105,26 @@
   }
 
   function matches(s: Session): boolean {
-    if (s.day !== view.day) return false;
+    if (all ? !showPast && !over && s.endMs <= now : s.day !== view.day) return false;
     if (view.room === NO_ROOM ? !!s.room : view.room && s.room !== view.room) return false;
-    if (view.kind && s.kind !== view.kind) return false;
+    if (view.kind === "lightning" ? !isLightning(s) : view.kind && s.kind !== view.kind) return false;
     if (favoriteSet && !favoriteSet.has(s.guid)) return false;
     if (!words.length) return true;
     const hay = haystack(s);
     return words.every((w) => hay.includes(w));
   }
 
+  const matching = $derived(sched ? sched.sessions.filter(matches) : []);
+  const count = $derived(matching.length);
   const groups = $derived.by(() => {
-    if (!sched) return [];
     const out: { label: string; ms: number; items: Session[] }[] = [];
-    for (const s of sched.sessions) {
-      if (!matches(s)) continue;
+    for (const s of all ? matching.slice(0, limit) : matching) {
       const last = out[out.length - 1];
       if (last && last.ms === s.startMs) last.items.push(s);
-      else out.push({ label: time(s.startMs, tz), ms: s.startMs, items: [s] });
+      else out.push({ label: `${all ? dayLabel(s.startMs, tz) + " " : ""}${time(s.startMs, tz)}`, ms: s.startMs, items: [s] });
     }
     return out;
   });
-  const count = $derived(groups.reduce((n, g) => n + g.items.length, 0));
 
   const isLive = $derived(!!sched?.days.some((d) => now >= d.startMs && now < d.endMs));
   function jumpToNow() {
@@ -123,7 +142,7 @@
 {#if params[0] === "s" && params[1]}
   <SessionDetail guid={params[1]} />
 {:else}
-  <PageHeader title={t({ de: "Fahrplan", en: "Schedule" })}>
+  <PageHeader title={t(list ?? { de: "Fahrplan", en: "Schedule" })}>
     {#snippet actions()}
       <button
         class="icon-btn"
@@ -159,6 +178,7 @@
     {/if}
   {:else}
     <div class="stack">
+      {#if !all}
       <div class="days" role="group" aria-label={t({ de: "Tag", en: "Day" })}>
         {#each sched.days as d (d.index)}
           <button class="chip" aria-pressed={view.day === d.index} onclick={() => (view.day = d.index)}>
@@ -167,6 +187,7 @@
           </button>
         {/each}
       </div>
+      {/if}
 
       <div class="filters">
         <SearchField bind:value={view.query} placeholder={t({ de: "Titel, Person, Track …", en: "Title, person, track …" })} />
@@ -184,7 +205,12 @@
               <Icon name="star-fill" /> {t({ de: "Favoriten", en: "Favourites" })}
             </button>
           {/if}
-          {#if isLive}
+          {#if all && !over && sched.sessions.some((s) => s.endMs <= now)}
+            <button class="chip" aria-pressed={showPast} onclick={() => (showPast = !showPast)}>
+              <Icon name="clock-history" /> {t({ de: "Vergangene", en: "Past" })}
+            </button>
+          {/if}
+          {#if isLive && !all}
             <button class="chip" onclick={jumpToNow}><Icon name="clock" /> {t({ de: "Jetzt", en: "Now" })}</button>
           {/if}
         </div>
@@ -197,7 +223,7 @@
         {/each}
       </div>
 
-      <p class="small muted">{count} {t({ de: "Einträge", en: "entries" })}</p>
+      <p class="small muted">{count} {count === 1 ? t({ de: "Eintrag", en: "entry" }) : t({ de: "Einträge", en: "entries" })}</p>
 
       {#each groups as g (g.ms)}
         <section aria-labelledby="t-{g.ms}">
@@ -211,6 +237,11 @@
       {:else}
         <p class="muted">{t({ de: "Keine passenden Einträge.", en: "No matching entries." })}</p>
       {/each}
+      {#if all && count > limit}
+        <Button variant="ghost" icon="chevron-down" onclick={() => (limit += PAGE_SIZE)}>
+          {t({ de: `Mehr anzeigen (noch ${count - limit})`, en: `Show more (${count - limit} left)` })}
+        </Button>
+      {/if}
     </div>
   {/if}
 {/if}

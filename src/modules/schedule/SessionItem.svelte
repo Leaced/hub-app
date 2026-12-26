@@ -56,6 +56,8 @@
     flex: 1;
     min-width: 0;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
     gap: 2px;
     padding: var(--space-2) var(--space-3);
     color: var(--c-text);

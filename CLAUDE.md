@@ -23,6 +23,9 @@
 - Fahrplan und Events sind eine Seite (`src/modules/schedule`): Liste und Kalender, alle Filter in `filter.ts`/`FilterSheet.svelte`. Aktualisieren per Herunterziehen (`PullToRefresh.svelte`). Neue Felder in `parse.ts` → `FORMAT` in `sync.svelte.ts` erhöhen.
 - Fahrplan-Änderungen: Vergleich in `src/lib/schedule/changes.ts` (rein, Tests), gemerkt in `changes.svelte.ts`, Seite `#/schedule/changes`, Popup beim Öffnen `src/lib/notify/popup.svelte.ts` + `ChangesPopup.svelte`. Die Hintergrundprüfung zählt nach denselben Regeln (`compare()` in `ScheduleWatchWorker.kt`) – beide gleich ändern.
 - Seiten, die eine Benachrichtigung öffnen darf: feste Liste in `NotificationRoute.kt` und `NotifyRoute` in `notify.ts`. Nie beliebige Routen aus Intents annehmen.
+- Popup beim Öffnen: `appOpened(refresh())` wartet auf Fahrplan, Hub-Events und Nachrichten und entscheidet dann einmal. Ladefunktionen und Zuhörer in `sync.svelte.ts` müssen deshalb erst fertig sein, wenn Änderungen verglichen und gemerkt sind.
+- Design 40C3: Farben sind an Bildschirmfotos des Hubs gemessen (`src/themes/40c3.css`), nicht nach Gefühl ändern. Haupt-Überschriften: Klasse `headline`, Menüfarben: `--c-menu*`.
+- Listeneinträge mit Stern: `ListEntry.svelte` (Projekte, Assemblies) bzw. `SessionItem.svelte`; Liste `<ul class="list">`, Filter-Umschalter `class="chip"` (beide in `base.css`). Rasterspalten mit `minmax(0, 1fr)`, sonst scrollen lange Wörter die Seite seitlich.
 - Favoriten-Import: Zuordnung in `src/lib/schedule/import.ts` (rein, Tests), Seite `src/modules/import`, „Teilen“ aus anderen Apps über `SharedImport.kt`. Geteilte Inhalte und Dateien sind fremd: nur als Vorschau zeigen, nie ohne Bestätigung übernehmen.
 - Favoriten nur über `updateFav()`/`queue()` in `sync.svelte.ts` ändern (sonst gehen Eingaben während eines Abgleichs verloren).
 - Kein Ziel der App: Maschinenraum (Backoffice) und eine Raumliste; Räume gibt es nur als Ziel von Links.

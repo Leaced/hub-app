@@ -123,7 +123,7 @@
 
 <svelte:window {onkeydown} />
 
-<header class="topbar">
+<header class="topbar" class:menu-open={open}>
   <button
     bind:this={menuBtn}
     class="menu-btn"
@@ -156,10 +156,6 @@
     </div>
   {/if}
 </header>
-
-{#if open}
-  <button class="backdrop" aria-label={t({ de: "Menü schließen", en: "Close menu" })} onclick={() => (open = false)}></button>
-{/if}
 
 <nav bind:this={menuEl} id="side-menu" class="menu" class:open aria-label={t({ de: "Hauptmenü", en: "Main menu" })}>
   <a class="brand" href={href(home)} onclick={() => (open = false)} aria-label={`${hubMeta.conference?.name ?? event.name} – ${t({ de: "Startseite", en: "Home" })}`}>
@@ -206,7 +202,10 @@
     height: calc(var(--nav-height) + env(safe-area-inset-top));
     padding: env(safe-area-inset-top) var(--space-2) 0;
     background: var(--c-bg);
-    border-bottom: 1px solid var(--c-border);
+  }
+  /* Menü offen: Knöpfe der Seite dahinter ausblenden, es bleibt der Titel (wie im Hub) */
+  .menu-open :is(.actions, .bar-btn) {
+    display: none;
   }
   .badge {
     position: absolute;
@@ -253,32 +252,26 @@
     min-width: 0;
     margin: 0;
     line-height: 1.3;
-    font-family: var(--font-heading);
-    font-weight: var(--fw-heading);
+    font-family: var(--font-bar);
+    font-weight: var(--fw-bar);
     font-size: 1.35rem;
     color: var(--c-text-strong);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 40;
-    border: 0;
-    background: rgba(0, 0, 0, 0.5);
-  }
+  /* wie .hub-main-navbar: unter der Leiste, auf schmalen Bildschirmen über die ganze Breite */
   .menu {
     position: fixed;
-    top: 0;
+    top: calc(var(--nav-height) + env(safe-area-inset-top));
     bottom: 0;
     left: 0;
     z-index: 50;
-    width: min(86vw, 18.75rem);
+    width: 100%;
     overflow-y: auto;
-    padding: calc(var(--space-4) + env(safe-area-inset-top)) var(--space-4) var(--space-5);
-    background: var(--c-bg);
-    border-right: 1px solid var(--c-border);
+    overscroll-behavior: contain;
+    padding: var(--space-3) var(--space-3) calc(var(--space-5) + env(safe-area-inset-bottom));
+    background: var(--c-menu);
     transform: translateX(-105%);
     /* visibility: geschlossenes Menü ist für Screenreader und Tastatur unsichtbar */
     visibility: hidden;
@@ -317,14 +310,13 @@
   .hub-tiles {
     margin-bottom: var(--space-3);
   }
-  /* wie .hub-main-navbar__category */
   /* wie .hub-main-navbar__category: Großbuchstaben, fett, 0.9375rem */
   .category {
     margin: var(--space-3) 0 var(--space-1);
     color: var(--c-category);
     font-size: 0.9375rem;
     font-weight: 700;
-    text-transform: uppercase;
+    text-transform: var(--menu-category-case);
   }
   ul {
     list-style: none;
@@ -338,7 +330,7 @@
     gap: var(--space-2);
     min-height: 2.75rem;
     padding: 0.375rem var(--space-2) 0.375rem 0;
-    color: var(--c-text);
+    color: var(--c-menu-item);
     font-size: 0.9375rem;
     text-decoration: none;
   }
@@ -346,12 +338,14 @@
     color: var(--c-secondary);
     text-decoration: none;
   }
-  .item.active {
+  .item :global(.bi) {
+    color: var(--c-menu-icon);
+    font-size: 1.2rem;
+  }
+  .item.active,
+  .item.active :global(.bi) {
     color: var(--c-primary);
     font-weight: 700;
-  }
-  .item :global(.bi) {
-    font-size: 1.2rem;
   }
   .ext :global(.bi) {
     font-size: 0.75rem;
@@ -361,13 +355,13 @@
   /* Breit: Menü dauerhaft links, kein Menü-Knopf */
   @media (min-width: 900px) {
     .menu {
+      top: 0;
       transform: none;
       visibility: visible;
       transition: none;
       width: 16.25rem;
       box-shadow: none;
     }
-    .backdrop,
     .menu-btn {
       display: none;
     }

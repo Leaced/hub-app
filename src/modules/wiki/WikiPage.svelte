@@ -144,7 +144,7 @@
   <div class="center"><Spinner label={t({ de: "Lädt …", en: "Loading …" })} /></div>
 {:else if page.status === "ok"}
   <article class="stack">
-    <HubContent html={page.html} />
+    <div class="card"><HubContent html={page.html} /></div>
     <div class="row tools">
       <Button variant="ghost" icon="pencil" onclick={() => open("edit")}>{t({ de: "Bearbeiten", en: "Edit" })}</Button>
       <Button variant="ghost" icon="clock-history" onclick={() => open("history")}>{t({ de: "Verlauf", en: "History" })}</Button>
@@ -191,11 +191,18 @@
     font-size: 1.3rem;
     color: var(--c-text);
   }
+  /* wie .hub-card */
+  .card {
+    padding: var(--space-3);
+    background: var(--c-surface);
+    border-radius: var(--radius-lg);
+  }
   .pages {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-1);
   }
   .pages a {

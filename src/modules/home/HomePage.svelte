@@ -12,6 +12,7 @@
   import HubLogo from "$lib/ui/HubLogo.svelte";
   import { openHubPage } from "$lib/hub/web";
   import Button from "$lib/ui/Button.svelte";
+  import PageHeader from "$lib/ui/PageHeader.svelte";
   import { THEMES, resolveTheme } from "$themes/index";
   import { hubSite } from "$lib/hub/site.svelte";
   import { features } from "$lib/hub/features.svelte";
@@ -38,23 +39,25 @@
   const end = $derived(conf?.end ?? event.end);
 </script>
 
-<section class="hero">
-  <div class="logo">
-    <HubLogo eventId={event.id} alt={conf?.name ?? event.name} height="auto">
-      {#snippet fallback()}<p class="eyebrow">{event.name}</p>{/snippet}
-    </HubLogo>
-  </div>
-  <h1 tabindex="-1">{conf?.name ?? event.motto ?? event.name}</h1>
-  {#if event.motto && conf?.name}<p class="motto">{event.motto}</p>{/if}
-  <p class="muted">{fmt(start)} – {fmt(end)}</p>
-</section>
+<PageHeader title={t({ de: "Willkommen!", en: "Welcome!" })} />
+
+<!-- Aufbau wie im Hub: Inhalt als Karte. Ohne Hub-Inhalt (offline, noch nicht öffentlich) Logo und Eckdaten. -->
+{#if !welcome}
+  <section class="hero">
+    <div class="logo">
+      <HubLogo eventId={event.id} alt={conf?.name ?? event.name} height="auto">
+        {#snippet fallback()}<p class="eyebrow">{event.name}</p>{/snippet}
+      </HubLogo>
+    </div>
+    <h2>{conf?.name ?? event.motto ?? event.name}</h2>
+    <p class="muted">{fmt(start)} – {fmt(end)}</p>
+  </section>
+{/if}
 
 <div class="actions">
   <Button icon="qr-code-scan" onclick={() => navigate("badges", "scan")}>{t({ de: "Badge scannen", en: "Scan badge" })}</Button>
   {#if hasSchedule}
-    <Button variant="ghost" icon="calendar-week" onclick={() => navigate("schedule")}>
-      {t({ de: "Fahrplan", en: "Schedule" })}
-    </Button>
+    <Button variant="ghost" icon="calendar-week" onclick={() => navigate("schedule")}>{t({ de: "Fahrplan", en: "Schedule" })}</Button>
   {/if}
 </div>
 
@@ -88,8 +91,12 @@
 {/if}
 
 <style>
+  /* wie .hub-card */
   .welcome {
-    margin: var(--space-4) 0;
+    margin: 0 0 var(--space-5);
+    padding: var(--space-3) var(--space-4);
+    background: var(--c-surface);
+    border-radius: var(--radius-lg);
   }
   .hero {
     padding: var(--space-4) 0;
@@ -107,20 +114,15 @@
     font-family: var(--font-heading);
     font-size: 1.4rem;
   }
-  h1 {
+  .hero h2 {
     margin: var(--space-1) 0 var(--space-2);
-  }
-  .motto {
-    margin: 0;
-    color: var(--c-heading-2);
-    font-family: var(--font-heading);
-    font-size: 1.4rem;
   }
   .actions {
     display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
     gap: var(--space-2);
-    max-width: 22rem;
-    margin-bottom: var(--space-5);
+    max-width: 30rem;
+    margin-bottom: var(--space-3);
   }
   .metanav {
     list-style: none;

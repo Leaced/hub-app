@@ -72,14 +72,27 @@
     margin: var(--space-4) 0 var(--space-2);
     line-height: 1.2;
   }
-  .hub-content :global(h2) {
+  /* Überschriften in Texten: im 40C3-Hub orange Blöcke mit Pixelschrift */
+  .hub-content :global(:is(h2, h3)) {
+    display: table; /* so breit wie der Text, aber mit eigener Zeile */
+    padding: var(--headline-padding);
+    background: var(--c-headline-bg);
+    color: var(--c-headline);
     font-family: var(--font-heading);
     font-weight: var(--fw-heading);
     font-size: 1.75rem;
-    color: var(--c-heading-1);
   }
   .hub-content :global(h3) {
+    font-size: 1.35rem;
+  }
+  .hub-content :global(:is(h4, h5, h6)) {
     color: var(--c-heading-2);
+  }
+  .hub-content > :global(:first-child) {
+    margin-top: 0;
+  }
+  .hub-content > :global(:last-child) {
+    margin-bottom: 0;
   }
   .hub-content :global(p),
   .hub-content :global(ul),
@@ -92,6 +105,9 @@
   /* Links im Fließtext nicht nur an der Farbe erkennbar */
   .hub-content :global(a) {
     text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+    text-underline-offset: 0.2em;
   }
   .hub-content :global(img) {
     max-width: 100%;
@@ -100,7 +116,7 @@
   .hub-content :global(pre) {
     overflow-x: auto;
     padding: var(--space-2);
-    background: var(--c-surface);
+    background: var(--c-bg);
     font-family: var(--font-mono);
   }
   .hub-content :global(code) {
@@ -119,7 +135,7 @@
   .hub-content :global(aside) {
     margin: 0 0 var(--space-3);
     padding: var(--space-2) var(--space-3);
-    background: var(--c-surface);
+    background: var(--c-bg);
     border: 1px solid var(--c-border);
     border-left: 4px solid var(--c-secondary);
     border-radius: var(--radius);

@@ -14,8 +14,8 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    background: var(--c-surface);
-    border: 1px solid var(--c-border);
+    background: var(--c-bg);
+    border: 1px solid var(--c-input-border);
     border-radius: var(--radius);
     padding: 0 var(--space-3);
     min-height: 2.75rem;

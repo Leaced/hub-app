@@ -68,8 +68,18 @@
     },
     { id: "messages", label: { de: "Nachrichten", en: "Messages" }, icon: "envelope", run: () => go("messages") },
     {
+      id: "lang",
+      label: { de: "Sprache wählen", en: "Select language" },
+      icon: "translate",
+      options: () => [
+        { label: t({ de: "Wie System", en: "System default" }), selected: settings.language === "auto", run: () => updateSettings({ language: "auto" }) },
+        { label: "Deutsch", selected: settings.language === "de", run: () => updateSettings({ language: "de" }) },
+        { label: "English", selected: settings.language === "en", run: () => updateSettings({ language: "en" }) },
+      ],
+    },
+    {
       id: "event",
-      label: { de: "Event", en: "Event" },
+      label: { de: "Event wechseln", en: "Switch event" },
       icon: "grid-3x3-gap",
       options: () => [
         {
@@ -87,18 +97,8 @@
       ],
     },
     {
-      id: "lang",
-      label: { de: "Sprache", en: "Language" },
-      icon: "translate",
-      options: () => [
-        { label: t({ de: "Wie System", en: "System default" }), selected: settings.language === "auto", run: () => updateSettings({ language: "auto" }) },
-        { label: "Deutsch", selected: settings.language === "de", run: () => updateSettings({ language: "de" }) },
-        { label: "English", selected: settings.language === "en", run: () => updateSettings({ language: "en" }) },
-      ],
-    },
-    {
       id: "account",
-      label: { de: "Konto", en: "Account" },
+      label: { de: "Konto verwalten", en: "Manage account" },
       icon: "person-circle",
       options: () => [
         // wie das Kontomenü im Hub (components/nav.html.j2)
@@ -218,13 +218,13 @@
     align-items: center;
     justify-content: center;
     gap: 0.25rem;
-    min-height: 2.75rem;
+    min-height: 4rem;
     padding: 0.5rem 0.125rem;
-    /* wie .hub-navbar-tile: leichte Fläche ohne Rahmen, Symbol und Text in der Zweitfarbe */
+    /* wie .hub-navbar-tile: leichte Fläche ohne Rahmen, Symbol und Text zurückhaltend */
     background: color-mix(in srgb, var(--c-text) 6%, transparent);
     border: 1px solid transparent;
     border-radius: var(--radius);
-    color: var(--c-secondary);
+    color: var(--c-menu-tile);
     cursor: pointer;
   }
   .tile {
@@ -295,9 +295,9 @@
   .search {
     display: flex;
     margin-top: var(--space-3);
-    border: 1px solid var(--c-border);
+    border: 1px solid var(--c-input-border);
     border-radius: var(--radius);
-    background: var(--c-surface);
+    background: var(--c-bg);
   }
   .search input {
     flex: 1;

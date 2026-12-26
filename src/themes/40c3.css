@@ -1,12 +1,11 @@
 /*
  * 40C3 "Model Citizens" – wie das Design „40C3“ im Hub.
  *
- * Farben und Schriften des Hub-Designs (plainui/themes/40c3): dunkelgrüner Grund, Bernstein
- * für Links und Aktionen, Grün für Abschnitte und Kacheln, Text in Hack. Übernommen aus
- * https://github.com/weberval/40c3-badgemagic-rs-workshop (docs/assets/style.css, dort aus
- * dem Hub entnommen), weil der Hub-Quellcode dieses Designs noch nicht vorliegt.
- * Nicht belegt, sondern passend gewählt: Flächen- und Rahmenfarben sowie das helle Design
- * (der Hub hat für die 40C3 kein helles).
+ * Farben gemessen an Bildschirmfotos des Hubs vom 26.12.2026 (Firefox, Android): Grund, Karten,
+ * Menü, Kacheln, Links, Überschriften-Block, Kategorien, Suchfeld. Grün, Blaugrün, Orange und
+ * Rot stimmen mit https://github.com/weberval/40c3-badgemagic-rs-workshop überein, das sie aus
+ * dem Hub-Design übernommen hat. Selbst gewählt sind --c-surface-2, --c-border und das helle
+ * Design (der Hub hat für die 40C3 kein helles).
  *
  * Styleguide: https://events.ccc.de/congress/2026/infos/styleguide/ (Design: mcgraw, CC0 1.0).
  * Schriften: Jersey 10 (OFL-1.1), Hack (MIT/Bitstream Vera). Lizenzen: fonts/40c3/.
@@ -58,10 +57,15 @@
   /* Hack läuft breit: Fließtext etwas kleiner, Pixelschrift dafür größer */
   --fs-base: 0.9375rem;
   --fs-small: 0.8125rem;
-  --fs-h1: 2.4rem;
+  --fs-h1: 2rem;
   --fs-h2: 1.6rem;
-  --radius: 0;
+  --font-bar: var(--font-body);
+  --fw-bar: 700;
+  /* Karten eckig, Kacheln, Knöpfe und Felder leicht gerundet */
+  --radius: 0.375rem;
   --radius-lg: 0;
+  --headline-padding: 0 0.4rem;
+  --menu-category-case: none;
 }
 
 /* wie „40C3 (Proportionalschrift)“ im Hub: gleiche Farben, Fließtext in Systemschrift */
@@ -74,20 +78,27 @@
 [data-theme="40c3"],
 [data-theme="40c3-proportional"] {
   --c-bg: #001300;
-  --c-surface: #0d210d;
-  --c-surface-2: #183018;
+  --c-surface: #232623;
+  --c-surface-2: #323632;
   --c-text: #ebedf0;
-  --c-text-strong: #ffffff;
-  --c-text-muted: rgba(235, 237, 240, 0.72);
-  --c-border: rgba(235, 237, 240, 0.16);
+  --c-text-strong: #ebedf0;
+  --c-text-muted: #a9b1ad;
+  --c-border: #3b403b;
+  --c-input-border: #495057;
   --c-primary: #ffbc40;
   --c-on-primary: #001300;
   --c-secondary: #75b44b;
   --c-on-secondary: #001300;
-  --c-link: #ffbc40;
+  --c-link: #ffd78c;
   --c-heading-1: #ebedf0;
   --c-heading-2: #75b44b;
-  --c-category: #ebedf0;
+  --c-headline: #001300;
+  --c-headline-bg: #f88a30;
+  --c-category: #ffbc40;
+  --c-menu: #131d0c;
+  --c-menu-tile: #a3adbd;
+  --c-menu-item: #75b44b;
+  --c-menu-icon: #faf5f5;
   --c-success: #15ada3;
   --c-warning: #f88a30;
   --c-danger: #ea6f82;
@@ -114,7 +125,14 @@
   --c-link: #7a4d00;
   --c-heading-1: #001300;
   --c-heading-2: #2f6a1a;
-  --c-category: #001300;
+  --c-headline: #001300;
+  --c-headline-bg: #f88a30;
+  --c-category: #7a4d00;
+  --c-menu: #e2e8dc;
+  --c-menu-tile: #4a554a;
+  --c-menu-item: #2f6a1a;
+  --c-menu-icon: #001300;
+  --c-input-border: #7d877d;
   --c-success: #0b625c;
   --c-warning: #a34b00;
   --c-danger: #a3244f;

@@ -1,15 +1,15 @@
-<!-- Projekte (/projects/): Liste mit Suche und Favoriten, Detail – wie die Projektseiten im Hub. -->
+<!-- Projekte (/projects/): Suche und Filter Favoriten, Assembly, SoP wie im Hub (components/list_projects.html.j2). -->
 <script lang="ts">
-  import { listProjects } from "$lib/api/hub";
+  import { listAssemblies, listProjects } from "$lib/api/hub";
   import type { Project } from "$lib/api/types";
   import { pickTranslated, t } from "$lib/core/i18n";
   import { href } from "$lib/core/router.svelte";
   import { currentToken } from "$lib/core/settings.svelte";
   import { isFavorite } from "$lib/hub/favorites.svelte";
   import Async from "$lib/ui/Async.svelte";
-  import Card from "$lib/ui/Card.svelte";
   import HubFavoriteButton from "$lib/ui/HubFavoriteButton.svelte";
   import Icon from "$lib/ui/Icon.svelte";
+  import ListEntry from "$lib/ui/ListEntry.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
   import SearchField from "$lib/ui/SearchField.svelte";
   import ProjectDetail from "./ProjectDetail.svelte";
@@ -17,13 +17,31 @@
   let { params }: { params: string[] } = $props();
   let query = $state("");
   let onlyFav = $state(false);
+  /** Projekt einer Assembly oder Self-organized Project (keine Assembly, Hub: Project.is_self_organized) */
+  let type = $state<"" | "assembly" | "sop">("");
 
-  function matches(p: Project): boolean {
+  const load = async () => {
+    // Namen der Assemblies sind Beiwerk: ohne sie erscheint die Liste trotzdem
+    const [projects, assemblies] = await Promise.all([listProjects(), listAssemblies().catch(() => [])]);
+    return { projects, names: new Map(assemblies.map((a) => [a.id, a.name])) };
+  };
+
+  function matches(p: Project, names: Map<string, string>): boolean {
     if (onlyFav && !isFavorite("projects", p.id, p.favorited)) return false;
+    if (type && (type === "assembly") !== !!p.assembly_id) return false;
     const q = query.trim().toLowerCase();
     if (!q) return true;
-    const hay = [p.name, p.location ?? "", ...(p.tags ?? []), pickTranslated(p.description)].join(" ").toLowerCase();
+    const hay = [p.name, p.location ?? "", names.get(p.assembly_id ?? "") ?? "", ...(p.tags ?? []), pickTranslated(p.description)].join(" ").toLowerCase();
     return q.split(/\s+/).every((w) => hay.includes(w));
+  }
+
+  function lines(p: Project, names: Map<string, string>) {
+    const out: { icon: string; label: string; text: string }[] = [];
+    const assembly = names.get(p.assembly_id ?? "");
+    if (assembly) out.push({ icon: "person-arms-up", label: "Assembly", text: assembly });
+    else if (!p.assembly_id) out.push({ icon: "person", label: t({ de: "Art", en: "Kind" }), text: "Self-organized Project" });
+    if (p.location) out.push({ icon: "geo-alt", label: t({ de: "Ort", en: "Location" }), text: p.location });
+    return out;
   }
 </script>
 
@@ -33,65 +51,27 @@
   <PageHeader title={t({ de: "Projekte", en: "Projects" })} />
   <div class="stack">
     <SearchField bind:value={query} placeholder={t({ de: "Suchen (Name, Ort, Tag)", en: "Search (name, location, tag)" })} />
-    {#if currentToken()}
-      <div>
+    <div class="row" role="group" aria-label="Filter">
+      {#if currentToken()}
         <button class="chip" aria-pressed={onlyFav} onclick={() => (onlyFav = !onlyFav)}>
           <Icon name="star-fill" /> {t({ de: "Favoriten", en: "Favourites" })}
         </button>
-      </div>
-    {/if}
-    <Async load={listProjects} keep="projects">
-      {#snippet children(list)}
-        {@const shown = list.filter(matches)}
-        <p class="muted small">{shown.length} / {list.length}</p>
+      {/if}
+      <button class="chip" aria-pressed={type === "assembly"} onclick={() => (type = type === "assembly" ? "" : "assembly")}>Assembly</button>
+      <button class="chip" aria-pressed={type === "sop"} aria-label="SoP – Self-organized Project" onclick={() => (type = type === "sop" ? "" : "sop")}>SoP</button>
+    </div>
+    <Async {load} keep="projects">
+      {#snippet children({ projects, names })}
+        {@const shown = projects.filter((p) => matches(p, names))}
+        <p class="muted small" role="status">{shown.length} / {projects.length}</p>
         <ul class="list">
           {#each shown as p (p.id)}
-            <li class="item">
-              <Card href={href("projects", p.id)}>
-                <strong>{p.name}</strong>
-                {#if p.location}<div class="muted small"><Icon name="geo-alt" /> {p.location}</div>{/if}
-              </Card>
-              <HubFavoriteButton kind="projects" id={p.id} title={p.name} favorited={p.favorited} />
-            </li>
+            <ListEntry href={href("projects", p.id)} title={p.name} lines={lines(p, names)} tags={p.tags}>
+              {#snippet actions()}<HubFavoriteButton kind="projects" id={p.id} title={p.name} favorited={p.favorited} />{/snippet}
+            </ListEntry>
           {/each}
         </ul>
       {/snippet}
     </Async>
   </div>
 {/if}
-
-<style>
-  .list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: var(--space-2);
-  }
-  .item {
-    display: flex;
-    align-items: stretch;
-    gap: var(--space-1);
-  }
-  .item :global(.card) {
-    flex: 1;
-    min-width: 0;
-  }
-  .chip {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    min-height: 2.75rem;
-    padding: 0 var(--space-3);
-    background: var(--c-surface);
-    color: var(--c-text);
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius);
-    cursor: pointer;
-  }
-  .chip[aria-pressed="true"] {
-    background: var(--c-primary);
-    color: var(--c-on-primary);
-    border-color: var(--c-primary);
-  }
-</style>

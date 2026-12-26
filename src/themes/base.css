@@ -34,12 +34,27 @@
   --c-heading-1: var(--c-text-strong);
   --c-heading-2: var(--c-text-strong);
   --c-category: var(--c-text-muted);
+  /* Haupt-Überschrift (Detailseiten, Texte aus dem Hub); 40C3 setzt sie als farbigen Block */
+  --c-headline: var(--c-heading-1);
+  --c-headline-bg: transparent;
+  --headline-padding: 0;
+  /* Menü (Seitenleiste): Grund, Kacheln, Einträge, Symbole */
+  --c-menu: var(--c-bg);
+  --c-menu-tile: var(--c-secondary);
+  --c-menu-item: var(--c-text);
+  --c-menu-icon: currentColor;
+  --menu-category-case: uppercase;
+  /* Rahmen von Eingabefeldern */
+  --c-input-border: var(--c-border);
 
   /* Typografie */
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Liberation Sans", Arial, sans-serif;
   --font-heading: var(--font-body);
   --font-mono: ui-monospace, "SFMono-Regular", "DejaVu Sans Mono", Menlo, Consolas, monospace;
   --fw-heading: 600;
+  /* Titel in der oberen Leiste */
+  --font-bar: var(--font-heading);
+  --fw-bar: var(--fw-heading);
   --fs-base: 1rem;
   --fs-small: 0.875rem;
   --fs-h1: 1.75rem;
@@ -78,6 +93,7 @@ body {
   font-size: var(--fs-base);
   line-height: 1.5;
   -webkit-tap-highlight-color: transparent;
+  overflow-wrap: break-word; /* wie im Hub: lange Wörter umbrechen */
   overscroll-behavior-y: contain; /* Herunterziehen übernimmt PullToRefresh.svelte */
 }
 
@@ -127,6 +143,43 @@ select,
 textarea {
   font: inherit;
   color: inherit;
+}
+
+/* Haupt-Überschrift einer Seite bzw. eines Textes */
+.headline {
+  display: inline-block;
+  padding: var(--headline-padding);
+  background: var(--c-headline-bg);
+  color: var(--c-headline);
+}
+
+/* Umschalter für Filter */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 2.75rem;
+  padding: 0 var(--space-3);
+  background: var(--c-surface);
+  color: var(--c-text);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.chip[aria-pressed="true"] {
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+  border-color: var(--c-primary);
+}
+
+/* Liste von Einträgen: Spalte darf schmaler werden als ihr längstes Wort, sonst scrollt die Seite seitlich */
+ul.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
 }
 
 .muted {

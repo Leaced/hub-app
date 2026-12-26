@@ -4,8 +4,8 @@
   import { t } from "$lib/core/i18n";
   import { href } from "$lib/core/router.svelte";
   import Async from "$lib/ui/Async.svelte";
-  import Card from "$lib/ui/Card.svelte";
   import Icon from "$lib/ui/Icon.svelte";
+  import ListEntry from "$lib/ui/ListEntry.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
   import SearchField from "$lib/ui/SearchField.svelte";
   import AssemblyDetail from "./AssemblyDetail.svelte";
@@ -46,57 +46,18 @@
         <p class="muted small">{shown.length} / {list.length}</p>
         <ul class="list">
           {#each shown as a (a.id)}
-            <li>
-              <div class="item">
-              <Card href={href("assemblies", a.id)}>
-                <div class="row">
-                  <strong class="grow">{a.name}</strong>
-                  {#if a.is_official}<Icon name="patch-check-fill" label="offiziell" />{/if}
-                </div>
-                {#if a.assembly_location}<div class="muted small"><Icon name="geo-alt" /> {a.assembly_location}</div>{/if}
-              </Card>
-                <HubFavoriteButton kind="assemblies" id={a.id} title={a.name} favorited={a.favorited} />
-              </div>
-            </li>
+            <ListEntry
+              href={href("assemblies", a.id)}
+              title={a.name}
+              badge={a.is_official ? { icon: "patch-check-fill", label: t({ de: "offiziell", en: "official" }) } : undefined}
+              lines={a.assembly_location ? [{ icon: "geo-alt", label: t({ de: "Ort", en: "Location" }), text: a.assembly_location }] : []}
+              tags={a.tags}
+            >
+              {#snippet actions()}<HubFavoriteButton kind="assemblies" id={a.id} title={a.name} favorited={a.favorited} />{/snippet}
+            </ListEntry>
           {/each}
         </ul>
       {/snippet}
     </Async>
   </div>
 {/if}
-
-<style>
-  .item {
-    display: flex;
-    align-items: stretch;
-    gap: var(--space-1);
-  }
-  .item :global(.card) {
-    flex: 1;
-    min-width: 0;
-  }
-  .chip {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    min-height: 2.75rem;
-    padding: 0 var(--space-3);
-    background: var(--c-surface);
-    color: var(--c-text);
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius);
-    cursor: pointer;
-  }
-  .chip[aria-pressed="true"] {
-    background: var(--c-primary);
-    color: var(--c-on-primary);
-    border-color: var(--c-primary);
-  }
-  .list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: grid;
-    gap: var(--space-2);
-  }
-</style>

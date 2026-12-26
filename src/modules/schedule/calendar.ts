@@ -1,6 +1,6 @@
 /**
  * Kalender-Ansicht (rein, testbar), wie im Hub (plainui/views/utils.py:
- * organize_events_for_calendar): Räume als Spalten, Zeitraster in 30-Minuten-Schritten.
+ * organize_events_for_calendar): Räume als Spalten, dazu Zeitmarken alle 15 Minuten.
  */
 import type { Session } from "$lib/schedule/types";
 
@@ -21,7 +21,7 @@ export interface Calendar {
 }
 
 const HOUR = 3_600_000;
-export const STEP_MIN = 30;
+export const STEP_MIN = 15;
 /** Kürzere Einträge werden so hoch gezeichnet, dass man sie lesen und antippen kann */
 export const MIN_ITEM_MIN = 20;
 

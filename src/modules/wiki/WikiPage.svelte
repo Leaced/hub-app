@@ -9,13 +9,14 @@
   import { untrack } from "svelte";
   import { getEvent } from "$lib/config/events";
   import { t } from "$lib/core/i18n";
-  import { href } from "$lib/core/router.svelte";
+  import { href, navigate } from "$lib/core/router.svelte";
   import { settings } from "$lib/core/settings.svelte";
   import { loadWikiIndex, loadWikiPage, wikiUrl, type WikiIndexGroup, type WikiPage } from "$lib/hub/pages";
-  import { openHubPage } from "$lib/hub/web";
+  import { openExternal } from "$lib/hub/web";
+  import { hubActions } from "$lib/ui/actions";
   import Button from "$lib/ui/Button.svelte";
   import HubContent from "$lib/ui/HubContent.svelte";
-  import Icon from "$lib/ui/Icon.svelte";
+  import type { PageAction } from "$lib/ui/header.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
   import SearchField from "$lib/ui/SearchField.svelte";
   import Spinner from "$lib/ui/Spinner.svelte";
@@ -87,19 +88,26 @@
     mode === "list" ? t({ de: "Wiki-Seiten", en: "Wiki pages" }) : isStart ? "Wiki" : page?.status === "ok" ? page.title : path[path.length - 1],
   );
   /** Adresse der gezeigten Seite – sie kann in der anderen Sprache liegen (siehe fetchWikiPage) */
-  const open = (sub?: "edit" | "history") => {
+  const urlOf = (sub?: "edit" | "history") => {
     const lang = page?.url.startsWith(`${event.hubBase}/${settings.lang === "de" ? "en" : "de"}/`) ? (settings.lang === "de" ? "en" : "de") : settings.lang;
-    openHubPage(wikiUrl(event, lang, path, sub));
+    return wikiUrl(event, lang, path, sub);
   };
+  const open = (sub?: "edit" | "history") => void openExternal(urlOf(sub));
+
+  const menu = $derived.by((): PageAction[] => {
+    if (mode === "list") return [];
+    const all = { id: "all", icon: "list-ul", label: t({ de: "Alle Wiki-Seiten", en: "All wiki pages" }), run: () => navigate("wiki", "list") };
+    if (page?.status !== "ok") return [all];
+    return [
+      all,
+      ...hubActions(event, urlOf(), page.title),
+      { id: "edit", icon: "pencil", label: t({ de: "Bearbeiten", en: "Edit" }), run: () => open("edit") },
+      { id: "history", icon: "clock-history", label: t({ de: "Verlauf", en: "History" }), run: () => open("history") },
+    ];
+  });
 </script>
 
-<PageHeader {title} back={mode === "list" || !isStart ? href("wiki") : undefined}>
-  {#snippet actions()}
-    {#if mode === "page"}
-      <a class="icon-link" href={href("wiki", "list")} aria-label={t({ de: "Alle Wiki-Seiten", en: "All wiki pages" })}><Icon name="list-ul" /></a>
-    {/if}
-  {/snippet}
-</PageHeader>
+<PageHeader {title} {menu} />
 
 {#if mode === "list"}
   <div class="stack">
@@ -143,13 +151,7 @@
 {:else if !page}
   <div class="center"><Spinner label={t({ de: "Lädt …", en: "Loading …" })} /></div>
 {:else if page.status === "ok"}
-  <article class="stack">
-    <div class="card"><HubContent html={page.html} /></div>
-    <div class="row tools">
-      <Button variant="ghost" icon="pencil" onclick={() => open("edit")}>{t({ de: "Bearbeiten", en: "Edit" })}</Button>
-      <Button variant="ghost" icon="clock-history" onclick={() => open("history")}>{t({ de: "Verlauf", en: "History" })}</Button>
-    </div>
-  </article>
+  <article class="card"><HubContent html={page.html} /></article>
 {:else}
   <div class="stack">
     <p>
@@ -183,14 +185,6 @@
     justify-content: center;
     padding: var(--space-5) 0;
   }
-  .icon-link {
-    display: grid;
-    place-items: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    font-size: 1.3rem;
-    color: var(--c-text);
-  }
   /* wie .hub-card */
   .card {
     padding: var(--space-3);
@@ -216,10 +210,5 @@
     color: var(--c-text-strong);
     text-decoration: none;
     overflow-wrap: anywhere;
-  }
-  .tools {
-    margin-top: var(--space-3);
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--c-border);
   }
 </style>

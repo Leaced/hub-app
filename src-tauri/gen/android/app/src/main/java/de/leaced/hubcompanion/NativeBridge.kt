@@ -1,6 +1,7 @@
 package de.leaced.hubcompanion
 
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -29,6 +30,7 @@ import org.json.JSONObject
  *   takeRoute: Seite, die über eine Benachrichtigung geöffnet werden soll (einmalig)
  *   takeImport: von einer anderen App geteilte Favoriten abholen (einmalig, siehe SharedImport)
  *   openC3nav url: Ort in der c3nav-App öffnen → true, false = App fehlt oder kennt die Adresse nicht
+ *   share title, text: Teilen-Menü von Android öffnen
  *   takeCrash: gespeicherten Absturzbericht abholen und löschen (siehe CrashReporter)
  */
 object NativeBridge {
@@ -75,6 +77,19 @@ object NativeBridge {
     }
   }
 
+  private fun share(ctx: Context, title: String, text: String) {
+    val send = Intent(Intent.ACTION_SEND)
+      .setType("text/plain")
+      .putExtra(Intent.EXTRA_SUBJECT, title)
+      .putExtra(Intent.EXTRA_TEXT, text)
+    ctx.startActivity(
+      Intent.createChooser(send, null)
+        // Die App nimmt selbst geteilten Text an (Favoriten-Import) – hier ergäbe sie keinen Sinn
+        .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(ctx, MainActivity::class.java)))
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    )
+  }
+
   private fun handle(ctx: Context, req: JSONObject, res: JSONObject) {
     val prefs = ScheduleWatchWorker.prefs(ctx)
     when (req.getString("cmd")) {
@@ -100,6 +115,7 @@ object NativeBridge {
       "takeRoute" -> res.put("value", NotificationRoute.take())
       "takeImport" -> res.put("value", SharedImport.take())
       "openC3nav" -> res.put("value", openC3nav(ctx, req.getString("url")))
+      "share" -> share(ctx, req.getString("title"), req.getString("text"))
       "takeCrash" -> res.put("value", CrashReporter.take(ctx))
       "exactAlarmSettings" -> {
         if (Build.VERSION.SDK_INT >= 31) {

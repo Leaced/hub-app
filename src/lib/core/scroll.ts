@@ -1,6 +1,6 @@
 /**
  * Verlauf und Scroll-Position: Wer aus einer Liste einen Eintrag öffnet und zurückgeht, landet
- * wieder an derselben Stelle – mit dem Zurück-Pfeil der App genauso wie mit der Android-Geste.
+ * wieder an derselben Stelle.
  *
  * Gemerkt wird nicht nur die Höhe, sondern auch der angetippte Link und wo er auf dem
  * Bildschirm stand. Das stimmt auch dann noch, wenn sich die Liste inzwischen geändert hat oder
@@ -25,13 +25,6 @@ let back = false;
 
 /** Kam man auf die aktuelle Seite durch Zurückgehen? Dann Zustand wiederherstellen statt neu anfangen. */
 export const cameBack = (): boolean => back;
-/** Gibt es innerhalb der App eine vorige Seite? */
-export const canGoBack = (): boolean => index > 0;
-/** Die nächste Navigation gilt als Zurückgehen (Zurück-Pfeil ohne Verlauf, z. B. nach einer Hub-Seite) */
-let expectBack = false;
-export function markBack(): void {
-  expectBack = true;
-}
 
 function remember(hash: string, target?: string): void {
   saved.delete(hash); // ans Ende rücken
@@ -56,12 +49,11 @@ export function trackNavigation(from: string, to: string): void {
   if (at === null) {
     index++;
     stamp();
-    back = expectBack;
+    back = false;
   } else {
-    back = at < index || expectBack;
+    back = at < index;
     index = at;
   }
-  expectBack = false;
 }
 
 let stop: AbortController | null = null;

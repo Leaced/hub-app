@@ -18,13 +18,13 @@ describe("linkTarget", () => {
     const id = "0f7d0b92-1660-4734-bdc2-af95b62001b9";
     expect(linkTarget(`${H}/de/event/${id}/`, ev)).toEqual({ kind: "app", route: ["schedule", "s", id] });
   });
-  it("andere Hub-Seiten in der Webansicht, Fremdes im Browser", () => {
-    expect(linkTarget(`${H}/de/wiki/venue/edit/`, ev)).toEqual({ kind: "hub", url: `${H}/de/wiki/venue/edit/` });
-    expect(linkTarget(`${H}/de/wiki_/history/`, ev)?.kind).toBe("hub");
+  it("andere Hub-Seiten und Fremdes im Browser", () => {
+    expect(linkTarget(`${H}/de/wiki/venue/edit/`, ev)).toEqual({ kind: "external", url: `${H}/de/wiki/venue/edit/` });
+    expect(linkTarget(`${H}/de/wiki_/history/`, ev)?.kind).toBe("external");
     expect(linkTarget(`${H}/de/me/manage_badges/`, ev)).toEqual({ kind: "app", route: ["badges", "manage"] });
     expect(linkTarget("https://events.ccc.de/congress/2026/infos/", ev)?.kind).toBe("external");
     expect(linkTarget("https://events.ccc.de/2026/12/18/40c3-lightning-talks/", ev)?.kind).toBe("external");
-    expect(linkTarget("https://events.ccc.de/congress/2025/hub/de/assemblies/", ev)?.kind).toBe("hub");
+    expect(linkTarget("https://events.ccc.de/congress/2025/hub/de/assemblies/", ev)?.kind).toBe("external");
     expect(linkTarget("https://example.org/", ev)).toEqual({ kind: "external", url: "https://example.org/" });
     expect(linkTarget("http://events.ccc.de/", ev)?.kind).toBe("external");
     expect(linkTarget("javascript:alert(1)", ev)).toBeNull();
@@ -41,8 +41,8 @@ describe("linkTarget (Wiki)", () => {
   });
   it("Bearbeiten, Verlauf, Quelltext bleiben im Hub", () => {
     for (const sub of ["edit", "history", "source", "diff"]) {
-      expect(linkTarget(`${H}/de/wiki/venue/${sub}/`, ev)?.kind).toBe("hub");
-      expect(linkTarget(`${H}/de/wiki/team/plan/${sub}/`, ev)?.kind).toBe("hub");
+      expect(linkTarget(`${H}/de/wiki/venue/${sub}/`, ev)?.kind).toBe("external");
+      expect(linkTarget(`${H}/de/wiki/team/plan/${sub}/`, ev)?.kind).toBe("external");
     }
   });
 });
@@ -52,7 +52,7 @@ describe("linkTarget: Adressen des 40C3-Hubs", () => {
     expect(linkTarget(`${H}/de/schedule/?mode=list&favorited=1&kind=all`, ev)).toEqual({ kind: "app", route: ["schedule", "my"] });
     expect(linkTarget(`${H}/de/schedule/?mode=calendar#now`, ev)).toEqual({ kind: "app", route: ["schedule"] });
     expect(linkTarget(`${H}/de/schedule/mode:list/kind:sos/`, ev)).toEqual({ kind: "app", route: ["schedule", "sos"] });
-    expect(linkTarget(`${H}/de/schedule/?assembly=cms`, ev)?.kind).toBe("hub");
+    expect(linkTarget(`${H}/de/schedule/?assembly=cms`, ev)?.kind).toBe("external");
     expect(linkTarget(`${H}/de/events/?kind=sos`, ev)).toEqual({ kind: "app", route: ["schedule", "sos"] });
     expect(linkTarget(`${H}/de/events/`, ev)).toEqual({ kind: "app", route: ["schedule"] });
   });
@@ -63,6 +63,6 @@ describe("linkTarget: Adressen des 40C3-Hubs", () => {
     const sig = "a".repeat(43);
     const via = (url: string) => linkTarget(`${H}/de/dereferrer/abc?url=${encodeURIComponent(url)}:${sig}`, ev);
     expect(via("https://example.org/x")).toEqual({ kind: "external", url: "https://example.org/x" });
-    expect(via("javascript:alert(1)")?.kind).toBe("hub");
+    expect(via("javascript:alert(1)")?.kind).toBe("external");
   });
 });

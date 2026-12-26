@@ -7,7 +7,7 @@
   import { href } from "$lib/core/router.svelte";
   import { currentToken, settings } from "$lib/core/settings.svelte";
   import { extractRedeemToken } from "$lib/hub/redeem";
-  import { openHubPage } from "$lib/hub/web";
+  import { openExternal } from "$lib/hub/web";
   import Async from "$lib/ui/Async.svelte";
   import Button from "$lib/ui/Button.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
@@ -45,7 +45,7 @@
     }
     if (!hasToken) {
       // Ohne API-Token: im Hub einlösen (dort ist man per Cookie angemeldet).
-      openHubPage(`${getEvent(settings.eventId).hubBase}/me/redeem_badge/${encodeURIComponent(token)}/`);
+      openExternal(`${getEvent(settings.eventId).hubBase}/me/redeem_badge/${encodeURIComponent(token)}/`);
       return;
     }
     busy = true;
@@ -149,7 +149,7 @@
         <Button
           variant="ghost"
           icon="globe"
-          onclick={() => openHubPage(`${getEvent(settings.eventId).hubBase}/${settings.lang}/me/manage_badges/`)}
+          onclick={() => openExternal(`${getEvent(settings.eventId).hubBase}/${settings.lang}/me/manage_badges/`)}
         >
           {t({ de: "Meine Badges im Hub", en: "My badges in the Hub" })}
         </Button>

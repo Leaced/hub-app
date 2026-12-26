@@ -27,7 +27,6 @@
   import Spinner from "$lib/ui/Spinner.svelte";
   import FavoriteButton from "./FavoriteButton.svelte";
   import { longDate, shortDay, time } from "./format";
-  import { view } from "./view.svelte";
 
   const eventId = $derived(getEvent(settings.eventId).id);
   const tz = $derived(scheduleState.schedule?.timeZone ?? "Europe/Berlin");
@@ -109,7 +108,7 @@
   {:else}{after}{/if}
 {/snippet}
 
-<PageHeader title={t({ de: "Änderungen", en: "Changes" })} back={view.entry ? href("schedule", view.entry) : href("schedule")} />
+<PageHeader title={t({ de: "Änderungen", en: "Changes" })} />
 
 <svelte:document onvisibilitychange={() => (visible = document.visibilityState === "visible")} />
 

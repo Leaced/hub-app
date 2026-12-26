@@ -31,7 +31,7 @@ Nicht vom CCC. Läuft auf **Android** und **Linux** (Tauri 2, Svelte 5).
 - **Benachrichtigungen**: Erinnerung vor Favoriten, Meldung bei Änderungen an Favoriten und bei neuen Fahrplan-Versionen;
   Android prüft auch bei geschlossener App (WorkManager, Intervall einstellbar): Fahrplan, Änderungen an
   Favoriten inkl. Self-organized Sessions, neue Nachrichten. Eigener Abschnitt „Benachrichtigen“ in den Einstellungen
-- **Brett, Projekte, Wiki, Profil**: Hub-Seiten in der eingebauten Webansicht, Anmeldung bleibt erhalten
+- **Brett, Tauschbörsen, Bearbeiten**: Hub-Seiten im Browser-Tab des Systems; dort meldet man sich einmal an
 - **Designs**: 40C3 dunkel/hell (nach offiziellem Styleguide), Hub dunkel/hell/hoher Kontrast, 39C3
 - **Seitenmenü** links wie im Hub: sechs Kacheln (Design, Erstellen, Nachrichten, Veranstaltung, Sprache, Konto), Suche, Abschnitte
 
@@ -69,7 +69,7 @@ src/
     core/settings.svelte.ts Einstellungen (Tauri-Store bzw. localStorage)
     core/i18n.ts          t({ de, en })
     api/                  Hub-API v2: client.ts (HTTP), hub.ts (Endpunkte), types.ts
-    hub/                  Webansicht öffnen, Badge-Token aus QR-URL lesen
+    hub/                  Links öffnen, Badge-Token aus QR-URL lesen
     ui/                   Bausteine: Button, Card, Async, Icon, Nav, …
   modules/
     index.ts              ← Liste aller Seiten
@@ -166,9 +166,8 @@ Contents, Pull requests, Issues, Workflows: Read and write).
 
 ## Sicherheit
 
-- Hub-Seiten laufen in derselben Webansicht, haben aber **keinen** Zugriff auf App-Funktionen.
-- Nur Hub-Seiten (`https://*.ccc.de/…/hub/…`, Anmeldung auch über `*.cccv.de`) laden in der App, alles andere im
-  Browser-Tab des Systems (Custom Tab).
+- Die eigene Webansicht öffnet nur die Einrichtung (Anmeldung und Token-Seite des Hubs). Diese Seiten haben **keinen**
+  Zugriff auf App-Funktionen. Alle anderen Links öffnen im Browser-Tab des Systems (Custom Tab).
 - API-Anfragen nur an `https://*.ccc.de` und die Konfigurationsdatei im Repo (siehe `capabilities/default.json`).
 - Inhalte aus dem Hub-Wiki werden vor der Anzeige bereinigt (nur Text, Links und Bilder;
   keine Skripte, Stile, Formulare).

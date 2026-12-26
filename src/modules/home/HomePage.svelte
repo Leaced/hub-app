@@ -10,7 +10,7 @@
   import { settings } from "$lib/core/settings.svelte";
   import { hubMeta, svgDataUrl } from "$lib/hub/meta.svelte";
   import HubLogo from "$lib/ui/HubLogo.svelte";
-  import { openHubPage } from "$lib/hub/web";
+  import { openExternal } from "$lib/hub/web";
   import Button from "$lib/ui/Button.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
   import { THEMES, resolveTheme } from "$themes/index";
@@ -75,7 +75,7 @@
       {@const graphic = dark ? item.graphic_dark || item.graphic_light : item.graphic_light}
       <li>
         {#if item.enabled && item.url}
-          <button class="tile" onclick={() => openHubPage(item.url)} title={title}>
+          <button class="tile" onclick={() => openExternal(item.url)} title={title}>
             {#if graphic}<img src={svgDataUrl(graphic)} alt="" />{/if}
             <span>{title}</span>
           </button>

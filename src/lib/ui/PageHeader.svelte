@@ -1,15 +1,15 @@
 <!--
-  Titel, Zurück-Pfeil und Aktionen einer Seite. Alles erscheint in der oberen Leiste
+  Titel und Aktionen einer Seite. Zurück geht es mit der Geste bzw. Taste des Systems. Alles erscheint in der oberen Leiste
   (header.svelte.ts → Nav.svelte). Nur auf Detailseiten (detail) steht der volle Titel
   zusätzlich als Überschrift im Inhalt, die Leiste zeigt dann den Bereich.
 -->
 <script lang="ts">
   import { onDestroy, type Snippet } from "svelte";
-  import { header } from "./header.svelte";
+  import { header, type PageAction } from "./header.svelte";
 
-  let { title, back, detail = false, actions }: { title: string; back?: string; detail?: boolean; actions?: Snippet } = $props();
+  let { title, detail = false, actions, menu }: { title: string; detail?: boolean; actions?: Snippet; menu?: PageAction[] } = $props();
   const owner = {};
-  $effect.pre(() => header.set(owner, { title, back, detail, actions }));
+  $effect.pre(() => header.set(owner, { title, detail, actions, menu }));
   onDestroy(() => header.clear(owner));
 </script>
 

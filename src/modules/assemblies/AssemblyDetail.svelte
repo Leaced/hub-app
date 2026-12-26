@@ -2,14 +2,11 @@
   import { getAssembly, listBadges } from "$lib/api/hub";
   import { getEvent } from "$lib/config/events";
   import { pickTranslated, t } from "$lib/core/i18n";
-  import { href } from "$lib/core/router.svelte";
   import { settings } from "$lib/core/settings.svelte";
-  import { openExternal, openHubPage } from "$lib/hub/web";
+  import { openExternal } from "$lib/hub/web";
   import Async from "$lib/ui/Async.svelte";
-  import C3navButton from "$lib/ui/C3navButton.svelte";
-  import Button from "$lib/ui/Button.svelte";
+  import DetailHeader from "$lib/ui/DetailHeader.svelte";
   import Icon from "$lib/ui/Icon.svelte";
-  import PageHeader from "$lib/ui/PageHeader.svelte";
   import BadgeTile from "../badges/BadgeTile.svelte";
   import HubFavoriteButton from "$lib/ui/HubFavoriteButton.svelte";
   import { hubLinks } from "$lib/hub/links";
@@ -24,15 +21,19 @@
 
 <Async {load}>
   {#snippet children({ assembly, badges })}
-    <PageHeader title={assembly.name} detail back={href("assemblies")}>
+    <DetailHeader
+      title={assembly.name}
+      url={hubLinks(getEvent(settings.eventId), settings.lang).assembly(assembly.slug)}
+      about={assembly.assembly_location ?? ""}
+      places={[{ id: assembly.id, slug: assembly.slug, links: assembly.links }]}
+    >
       {#snippet actions()}<HubFavoriteButton kind="assemblies" id={assembly.id} title={assembly.name} favorited={assembly.favorited} />{/snippet}
-    </PageHeader>
+    </DetailHeader>
     <div class="stack">
       {#if assembly.banner_image?.url}
         <img class="banner" src={assembly.banner_image.url} alt="" loading="lazy" />
       {/if}
       {#if assembly.assembly_location}<p><Icon name="geo-alt" /> {assembly.assembly_location}</p>{/if}
-      <C3navButton places={[{ id: assembly.id, slug: assembly.slug, links: assembly.links }]} />
       {#if assembly.description}<p class="desc">{pickTranslated(assembly.description)}</p>{/if}
       {#if assembly.tags?.length}<p class="muted small">#{assembly.tags.join(" #")}</p>{/if}
 
@@ -50,16 +51,6 @@
           {#each badges as b (b.id)}<BadgeTile badge={b} />{/each}
         </div>
       {/if}
-
-      <div>
-        <Button
-          variant="ghost"
-          icon="globe"
-          onclick={() => openHubPage(hubLinks(getEvent(settings.eventId), settings.lang).assembly(assembly.slug))}
-        >
-          {t({ de: "Im Hub öffnen", en: "Open in Hub" })}
-        </Button>
-      </div>
     </div>
   {/snippet}
 </Async>

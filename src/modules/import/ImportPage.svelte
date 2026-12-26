@@ -6,7 +6,7 @@
   import { onDestroy, onMount, untrack } from "svelte";
   import { getEvent } from "$lib/config/events";
   import { t } from "$lib/core/i18n";
-  import { href, navigate } from "$lib/core/router.svelte";
+  import { navigate } from "$lib/core/router.svelte";
   import { settings } from "$lib/core/settings.svelte";
   import { matchFavorites, parseFavorites, type ImportMatch } from "$lib/schedule/import";
   import { addFavorites, favorites, loadFavorites, loadSchedule, scheduleState } from "$lib/schedule/sync.svelte";
@@ -82,7 +82,7 @@
   </span>
 {/snippet}
 
-<PageHeader title={t({ de: "Favoriten importieren", en: "Import favourites" })} back={href("settings")} />
+<PageHeader title={t({ de: "Favoriten importieren", en: "Import favourites" })} />
 
 <div class="stack">
   {#if result}

@@ -2,7 +2,7 @@
   import { getMessage, sendMessage } from "$lib/api/hub";
   import { ApiError } from "$lib/api/client";
   import { t } from "$lib/core/i18n";
-  import { href, navigate } from "$lib/core/router.svelte";
+  import { navigate } from "$lib/core/router.svelte";
   import Button from "$lib/ui/Button.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
   import RecipientField from "./RecipientField.svelte";
@@ -50,7 +50,7 @@
   }
 </script>
 
-<PageHeader title={t({ de: "Neue DN", en: "New DM" })} back={href("messages")} />
+<PageHeader title={t({ de: "Neue DN", en: "New DM" })} />
 <form class="stack" onsubmit={send}>
   <RecipientField bind:value={recipient} />
   <label class="field">

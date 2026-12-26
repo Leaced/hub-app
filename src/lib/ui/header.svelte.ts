@@ -4,13 +4,24 @@
  */
 import type { Snippet } from "svelte";
 
+export interface PageAction {
+  id: string;
+  icon: string;
+  label: string;
+  /** zweite Zeile im Menü */
+  hint?: string;
+  /** Gibt es einen Text zurück, wird er kurz angezeigt („Kopiert“) */
+  run: () => unknown;
+}
+
 export interface HeaderContent {
   title: string;
-  /** Ziel des Zurück-Pfeils */
-  back?: string;
   /** Detailseite: Der (oft lange) Titel steht auf der Seite, die Leiste nennt nur den Bereich. */
   detail: boolean;
+  /** eigene Bedienelemente, immer sichtbar (Stern, Umschalter) */
   actions?: Snippet;
+  /** Aktionen nach Wichtigkeit; was nicht hineinpasst, liegt im Überlaufmenü (ActionMenu.svelte) */
+  menu?: PageAction[];
 }
 
 class Header {

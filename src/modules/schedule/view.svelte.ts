@@ -4,12 +4,10 @@ import { emptyFilter, type Filter } from "./filter";
 /** Tag-Auswahl „ab jetzt“ (bzw. alle Tage, wenn gerade nichts vorbei ist) */
 export const ALL_DAYS = -1;
 
-export const view = $state<{ eventId: string; entry: string | null; from: string; day: number; calDay: number; query: string; filter: Filter; limit: number; limitFor: string }>({
+export const view = $state<{ eventId: string; entry: string | null; day: number; calDay: number; query: string; filter: Filter; limit: number; limitFor: string }>({
   eventId: "",
   /** Einstieg, mit dem die Filter gesetzt wurden ("" = Fahrplan, sonst my | sos | lightning), null = noch keiner */
   entry: null,
-  /** Unterseite (z. B. changes), aus der ein Eintrag geöffnet wurde */
-  from: "",
   day: ALL_DAYS,
   /** Tag im Kalender, wenn die Liste alle Tage zeigt (ALL_DAYS = heute) */
   calDay: ALL_DAYS,

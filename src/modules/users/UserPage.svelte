@@ -8,9 +8,10 @@
   import { navigate } from "$lib/core/router.svelte";
   import { currentToken, settings } from "$lib/core/settings.svelte";
   import { hubLinks } from "$lib/hub/links";
-  import { openHubPage } from "$lib/hub/web";
+  import { openExternal } from "$lib/hub/web";
   import Async from "$lib/ui/Async.svelte";
   import Button from "$lib/ui/Button.svelte";
+  import DetailHeader from "$lib/ui/DetailHeader.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
 
@@ -47,10 +48,10 @@
                 en: "Is it your own? You set its visibility in the Hub under “Edit your profile”.",
               })}
             </p>
-            <div><Button variant="ghost" icon="pencil" onclick={() => openHubPage(links.profile)}>{t({ de: "Dein Profil bearbeiten", en: "Edit your profile" })}</Button></div>
+            <div><Button variant="ghost" icon="pencil" onclick={() => openExternal(links.profile)}>{t({ de: "Dein Profil bearbeiten", en: "Edit your profile" })}</Button></div>
           </div>
         {:else}
-        <PageHeader title={u.display_name || u.slug || username} detail />
+        <DetailHeader title={u.display_name || u.slug || username} url={canOpenInHub ? links.user(u.slug || username) : ""} />
         <div class="stack">
           <div class="row head">
             {#if u.avatar?.url}
@@ -65,16 +66,9 @@
             </div>
           </div>
           {#if u.description}<p class="text">{pickTranslated(u.description)}</p>{/if}
-          <div class="row">
-            {#if currentToken()}
-              <Button icon="envelope" onclick={() => navigate("messages", "new", username)}>{t({ de: "Nachricht senden", en: "Send message" })}</Button>
-            {/if}
-            {#if canOpenInHub}
-              <Button variant="ghost" icon="globe" onclick={() => openHubPage(links.user(u.slug || username))}>
-                {t({ de: "Im Hub öffnen", en: "Open in Hub" })}
-              </Button>
-            {/if}
-          </div>
+          {#if currentToken()}
+            <div><Button icon="envelope" onclick={() => navigate("messages", "new", username)}>{t({ de: "Nachricht senden", en: "Send message" })}</Button></div>
+          {/if}
         </div>
         {/if}
       {/snippet}

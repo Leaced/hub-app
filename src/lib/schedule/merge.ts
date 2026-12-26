@@ -52,6 +52,9 @@ function recordedInRoom(room: Room | undefined): boolean | undefined {
   return room && room.recording_state !== "unknown" ? false : undefined;
 }
 
+/** Seite des Events im Hub, "" = Slug unbekannt */
+const eventUrl = (e: HubEvent, ctx: MergeContext) => (typeof e.slug === "string" && e.slug ? `${ctx.hubUi}/event/${encodeURIComponent(e.slug)}/` : "");
+
 export function hubEventToSession(e: HubEvent, days: ScheduleDay[], ctx: MergeContext): Session | null {
   if (!e || typeof e.id !== "string" || typeof e.schedule_start !== "string") return null;
   const startMs = Date.parse(e.schedule_start);
@@ -79,7 +82,7 @@ export function hubEventToSession(e: HubEvent, days: ScheduleDay[], ctx: MergeCo
     abstract: text(e.abstract, ctx.pick),
     description: text(e.description, ctx.pick),
     persons: (Array.isArray(e.speakers) ? e.speakers : []).map((p) => text(p?.display_name) || text(p?.username)).filter(Boolean),
-    url: typeof e.slug === "string" && e.slug ? `${ctx.hubUi}/event/${encodeURIComponent(e.slug)}/` : "",
+    url: eventUrl(e, ctx),
     links: [],
     source: "hub",
     kind: e.kind,
@@ -109,7 +112,7 @@ export function mergeSchedule(json: Schedule | null, events: HubEvent[], ctx: Me
     if (!e) return s;
     byId.delete(s.guid);
     const room = e.room_id ? ctx.rooms.find((r) => r.id === e.room_id) : undefined;
-    return { ...s, kind: e.kind, recorded: s.recorded ?? recordedInRoom(room), location: s.location || text(e.location, ctx.pick), roomId: typeof e.room_id === "string" ? e.room_id : undefined, assemblyId: typeof e.assembly_id === "string" ? e.assembly_id : undefined };
+    return { ...s, url: s.url || eventUrl(e, ctx), kind: e.kind, recorded: s.recorded ?? recordedInRoom(room), location: s.location || text(e.location, ctx.pick), roomId: typeof e.room_id === "string" ? e.room_id : undefined, assemblyId: typeof e.assembly_id === "string" ? e.assembly_id : undefined };
   });
   for (const e of byId.values()) {
     const s = hubEventToSession(e, base.days, ctx);

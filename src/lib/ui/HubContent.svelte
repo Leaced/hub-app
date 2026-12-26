@@ -8,7 +8,7 @@
   import { t } from "$lib/core/i18n";
   import { navigate } from "$lib/core/router.svelte";
   import type { LinkTarget } from "$lib/hub/wiki";
-  import { openExternal, openHubPage } from "$lib/hub/web";
+  import { openExternal } from "$lib/hub/web";
 
   let { html }: { html: string } = $props();
   let busy = $state(false);
@@ -43,15 +43,14 @@
     e.preventDefault();
     const url = a.getAttribute("href") ?? "";
     if (target.kind === "external") return void openExternal(target.url);
-    if (target.kind === "hub") return openHubPage(target.url);
     busy = true;
     try {
       const id = await findIdBySlug(target.type, target.slug);
-      if (!id) return openHubPage(url);
+      if (!id) return void openExternal(url);
       if (target.type === "events") navigate("schedule", "s", id);
       else navigate(target.type, id);
     } catch {
-      openHubPage(url);
+      openExternal(url);
     } finally {
       busy = false;
     }

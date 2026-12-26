@@ -10,8 +10,9 @@
   import { ROOM_RECORDING, ROOM_RECORDING_ICON, ROOM_TYPE } from "$lib/hub/labels";
   import { openExternal } from "$lib/hub/web";
   import { scheduleState } from "$lib/schedule/sync.svelte";
-  import C3navButton from "$lib/ui/C3navButton.svelte";
-  import StreamButton from "$lib/ui/StreamButton.svelte";
+  import DetailHeader from "$lib/ui/DetailHeader.svelte";
+  import { hubLinks } from "$lib/hub/links";
+  import type { C3navPlace } from "$lib/hub/c3nav";
   import { roomPlace } from "$lib/hub/places";
   import Icon from "$lib/ui/Icon.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
@@ -20,6 +21,7 @@
   let { params }: { params: string[] } = $props();
   const id = $derived(params[0] ?? "");
   let loading = $state(false);
+  let place = $state<C3navPlace | null>(null);
 
   const eventId = $derived(getEvent(settings.eventId).id);
   // Nur laden, wenn für diese Veranstaltung noch nichts geladen wurde
@@ -43,19 +45,29 @@
 </script>
 
 {#if !room}
-  <PageHeader title={t({ de: "Raum", en: "Room" })} back={href("schedule")} />
+  <PageHeader title={t({ de: "Raum", en: "Room" })} />
   {#if loading}
     <Spinner label={t({ de: "Lädt …", en: "Loading …" })} />
   {:else}
     <p class="muted">{t({ de: "Raum nicht gefunden.", en: "Room not found." })}</p>
   {/if}
 {:else}
-  <PageHeader title={room.name} detail back={href("schedule")} />
+  <DetailHeader
+    title={room.name}
+    url={hubLinks(getEvent(settings.eventId), settings.lang).room(room.slug)}
+    places={[roomPlace(room), ...(room.assembly_id ? [{ id: room.assembly_id }] : [])]}
+    stream={{ id: room.id, name: room.name }}
+    bind:place
+  />
   <div class="stack">
     {#if room.banner_image?.url}<img class="banner" src={room.banner_image.url} alt="" loading="lazy" />{/if}
     <dl class="facts">
       <dt><Icon name="door-open" label={t({ de: "Typ", en: "Type" })} /></dt>
       <dd>{t(ROOM_TYPE[room.room_type] ?? ROOM_TYPE.other)}{room.is_official ? ` · ${t({ de: "offiziell", en: "official" })}` : ""}</dd>
+      {#if place?.subtitle}
+        <dt><Icon name="geo-alt" label={t({ de: "Ort", en: "Location" })} /></dt>
+        <dd>{place.subtitle}</dd>
+      {/if}
       {#if room.capacity}
         <dt><Icon name="people" label={t({ de: "Plätze", en: "Capacity" })} /></dt>
         <dd>{room.capacity}</dd>
@@ -67,8 +79,6 @@
         <dd><a href={href("assemblies", room.assembly_id)}>{t({ de: "Zur Assembly", en: "Go to assembly" })}</a></dd>
       {/if}
     </dl>
-    <StreamButton roomId={room.id} name={room.name} />
-    <C3navButton places={[roomPlace(room), ...(room.assembly_id ? [{ id: room.assembly_id }] : [])]} />
     {#if room.description}<p class="text">{pickTranslated(room.description)}</p>{/if}
     {#if room.tags?.length}<p class="small muted">#{room.tags.join(" #")}</p>{/if}
     {#if room.links?.length}

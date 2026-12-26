@@ -2,10 +2,11 @@
 //!
 //! - App-Seiten (eigener Ursprung) sind immer erlaubt.
 //! - Seiten eines Hubs (https, *.ccc.de, Pfad mit /hub/ oder /accounts/) öffnen sich in der
-//!   App-Webansicht: Dort ist man angemeldet und die Einrichtung übergibt den Token. Dazu kommt
-//!   *.cccv.de für die Anmeldung über das Vereinskonto.
+//!   App-Webansicht: Nur so kann die Einrichtung den Token übergeben. Dazu kommt *.cccv.de für die
+//!   Anmeldung über das Vereinskonto. Die App selbst schickt nur die Einrichtung hierher
+//!   (openSetup in src/lib/hub/web.ts), alle anderen Links gleich in den Browser-Tab.
 //!   Zugriff auf Tauri-Befehle gibt es dort nicht (Capabilities gelten nur lokal).
-//! - Alles andere öffnet ein Browser-Tab des Systems. Gleiche Regel: isHubPage in net.ts.
+//! - Alles andere öffnet ein Browser-Tab des Systems.
 
 use url::Url;
 

@@ -11,7 +11,7 @@
   import { settings } from "$lib/core/settings.svelte";
   import { BADGE_VISIBILITY } from "$lib/hub/labels";
   import { hubLinks } from "$lib/hub/links";
-  import { openHubPage } from "$lib/hub/web";
+  import { openExternal } from "$lib/hub/web";
   import Async from "$lib/ui/Async.svelte";
   import Button from "$lib/ui/Button.svelte";
   import BadgeTile from "./BadgeTile.svelte";
@@ -42,7 +42,7 @@
   {#snippet children(o)}
     <div class="stack">
       <div>
-        <Button variant="ghost" icon="box-arrow-up-right" onclick={() => openHubPage(links.manageBadges)}>
+        <Button variant="ghost" icon="box-arrow-up-right" onclick={() => openExternal(links.manageBadges)}>
           {t({ de: "Im Hub ändern", en: "Change in the Hub" })}
         </Button>
         <p class="small muted">

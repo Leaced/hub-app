@@ -1,43 +1,27 @@
 /**
- * Links öffnen – auf einem von zwei Wegen:
+ * Links öffnen.
  *
- *  - Hub-Seiten in der eingebauten Webansicht: Dort bleibt die Anmeldung am Hub erhalten und die
- *    Einrichtung kann den Token übergeben. Technisch navigiert die App-Webansicht selbst zur
- *    Hub-Seite; die Rust-Seite (src-tauri/src/lib.rs) lässt nur Hub-Seiten zu und blendet dort
- *    einen Knopf „App“ ein.
- *  - Alles andere im Browser-Tab des Systems (Android: Custom Tab des Standardbrowsers).
+ * Alles geht in den Browser-Tab des Systems (Android: Custom Tab des Standardbrowsers), auch
+ * Seiten des Hubs. Einzige Ausnahme ist die Einrichtung: Nur in der eigenen Webansicht kann die
+ * App den neuen Token übernehmen (hub_page.js).
  */
-import { isHubPage } from "$lib/core/net";
 import { isTauri } from "$lib/core/platform";
 import { nativeAvailable, nativeCall } from "$lib/native/bridge";
 import { isC3navUrl } from "./c3nav";
 
-function isHubUrl(url: string): boolean {
-  try {
-    return isHubPage(new URL(url));
-  } catch {
-    return false;
-  }
-}
-
-/** Beliebigen Link öffnen: Hub-Seiten in der Webansicht, den Rest im Browser-Tab */
-export function openHubPage(url: string): void {
-  if (isTauri() && !isHubUrl(url)) {
-    void openExternal(url);
-    return;
-  }
-  // Aktuelle App-Route merken, damit "Zurück zur App" dort wieder landet.
+/**
+ * Token-Seite des Hubs für die Einrichtung. Technisch navigiert die App-Webansicht selbst dorthin;
+ * die Rust-Seite (src-tauri/src/lib.rs) blendet dort einen Knopf „App“ zurück ein.
+ */
+export function openSetup(url: string): void {
+  if (!isTauri()) return void window.open(url, "_blank", "noopener");
+  // Aktuelle App-Route merken, damit der Knopf „App“ dort wieder landet
   try {
     sessionStorage.setItem("hub-companion-return", location.hash);
   } catch {
     /* egal */
   }
-  if (isTauri()) {
-    window.location.href = url;
-  } else {
-    // Im Browser (Entwicklung) in neuem Tab öffnen.
-    window.open(url, "_blank", "noopener");
-  }
+  window.location.href = url;
 }
 
 export async function openExternal(url: string): Promise<void> {
@@ -45,7 +29,7 @@ export async function openExternal(url: string): Promise<void> {
   if (nativeAvailable() && isC3navUrl(url) && (await nativeCall<boolean>("openC3nav", { url }).catch(() => false))) return;
   if (isTauri()) {
     const { openUrl } = await import("@tauri-apps/plugin-opener");
-    // Browser-Tab über der App; mailto:, tel: usw. gehen an die zuständige App
+    // mailto:, tel: usw. gehen an die zuständige App
     await (/^https?:/i.test(url) ? openUrl(url, "inAppBrowser") : openUrl(url));
   } else {
     window.open(url, "_blank", "noopener");

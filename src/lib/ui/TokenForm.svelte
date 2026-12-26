@@ -12,7 +12,7 @@
   import { t } from "$lib/core/i18n";
   import { currentToken, settings } from "$lib/core/settings.svelte";
   import { hubLinks } from "$lib/hub/links";
-  import { openHubPage } from "$lib/hub/web";
+  import { openExternal } from "$lib/hub/web";
   import Button from "./Button.svelte";
 
   let { onsaved, compact = false }: { onsaved?: (ok: boolean) => void; compact?: boolean } = $props();
@@ -123,7 +123,7 @@
       <li>
         {t({ de: "Im Hub anmelden und die Seite „API-Tokens“ öffnen:", en: "Log in to the Hub and open the “API tokens” page:" })}
         <div class="step-action">
-          <Button variant="ghost" icon="key" onclick={() => openHubPage(hubLinks(event, settings.lang).apiTokens)}>
+          <Button variant="ghost" icon="key" onclick={() => openExternal(hubLinks(event, settings.lang).apiTokens)}>
             {t({ de: "API-Tokens öffnen", en: "Open API tokens" })}
           </Button>
         </div>
@@ -132,7 +132,7 @@
         {t({ de: "Neuen Token anlegen und diese Berechtigungen (Scopes) auswählen:", en: "Create a new token with these permissions (scopes):" })}
         <code class="scopes">{NEEDED_SCOPES.join(", ")}</code>
       </li>
-      <li>{t({ de: "Token kopieren, mit „← App“ zurückkommen und hier einfügen.", en: "Copy the token, return with “← App” and paste it here." })}</li>
+      <li>{t({ de: "Token kopieren, hierher zurückkommen und einfügen.", en: "Copy the token, come back here and paste it." })}</li>
     </ol>
 
     <form class="row token-form" onsubmit={login}>

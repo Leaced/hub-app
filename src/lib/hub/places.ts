@@ -1,4 +1,4 @@
-/** Welche Orte kommen für einen Raum oder Fahrplan-Eintrag in Frage? (für C3navButton) */
+/** Welche Orte kommen für einen Raum oder Fahrplan-Eintrag in Frage? (für DetailHeader) */
 import type { Room } from "$lib/api/types";
 import type { Session } from "$lib/schedule/types";
 import type { PlaceHint } from "./c3nav";

@@ -10,7 +10,7 @@
   import { navigate } from "$lib/core/router.svelte";
   import { loggedIn, settings, updateSettings } from "$lib/core/settings.svelte";
   import { hubLinks } from "$lib/hub/links";
-  import { openHubPage } from "$lib/hub/web";
+  import { openExternal } from "$lib/hub/web";
   import { THEMES } from "$themes/index";
   import Icon from "./Icon.svelte";
   import { inbox } from "$lib/messages/store.svelte";
@@ -38,7 +38,7 @@
 
   function web(url: string) {
     onaction?.();
-    openHubPage(url);
+    openExternal(url);
   }
   function go(module: string, ...params: string[]) {
     onaction?.();

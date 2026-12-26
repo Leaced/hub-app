@@ -8,10 +8,10 @@
   import { t, type Text } from "$lib/core/i18n";
   import { SECTIONS, type AppModule } from "$lib/core/modules";
   import { href, route } from "$lib/core/router.svelte";
-  import { canGoBack, markBack } from "$lib/core/scroll";
   import { settings } from "$lib/core/settings.svelte";
-  import { openHubPage } from "$lib/hub/web";
+  import { openExternal } from "$lib/hub/web";
   import Icon from "./Icon.svelte";
+  import ActionMenu from "./ActionMenu.svelte";
   import HubTiles from "./HubTiles.svelte";
   import { header } from "./header.svelte";
   import { recordCrash } from "$lib/crash/reports.svelte";
@@ -54,7 +54,7 @@
     open = false;
     if (m.kind === "web") {
       e.preventDefault();
-      openHubPage(m.url(event, settings.lang));
+      void openExternal(m.url(event, settings.lang));
     }
   }
 
@@ -105,14 +105,6 @@
     }
   });
 
-  /** Zurück-Pfeil: wie die Zurück-Geste auf die Seite, von der man kam; ohne Verlauf zur Übersicht. */
-  function goBack(e: MouseEvent) {
-    if (canGoBack()) {
-      e.preventDefault();
-      history.back();
-    } else markBack();
-  }
-
   function onkeydown(e: KeyboardEvent) {
     if (e.key === "Escape" && open) {
       open = false;
@@ -135,24 +127,22 @@
     <Icon name={open ? "x-lg" : "list"} />
     {#if inbox.unread && !open}<span class="badge" aria-hidden="true">{inbox.unread}</span>{/if}
   </button>
-  {#if header.current?.back}
-    <a class="bar-btn" href={header.current.back} onclick={goBack} aria-label={t({ de: "Zurück", en: "Back" })}><Icon name="arrow-left" /></a>
-  {/if}
   <!-- Seitentitel steht nur hier. Detailseiten bringen ihre Überschrift selbst mit (PageHeader detail). -->
   {#if header.current && !header.current.detail}
     <h1 class="title" tabindex="-1">{header.current.title}</h1>
   {:else}
     <p class="title">{pageTitle}</p>
   {/if}
-  {#if header.current?.actions}
+  {#if header.current?.actions || header.current?.menu?.length}
     <div class="actions">
       {#key header.current.actions}
         <!-- Fehler in den Aktionen einer Seite dürfen die Leiste samt Menü nicht mitreißen -->
         <svelte:boundary onerror={(e) => recordCrash("page", e)}>
-          {@render header.current.actions()}
+          {@render header.current.actions?.()}
           {#snippet failed()}{/snippet}
         </svelte:boundary>
       {/key}
+      {#if header.current.menu?.length}<ActionMenu items={header.current.menu} />{/if}
     </div>
   {/if}
 </header>
@@ -204,7 +194,7 @@
     background: var(--c-bg);
   }
   /* Menü offen: Knöpfe der Seite dahinter ausblenden, es bleibt der Titel (wie im Hub) */
-  .menu-open :is(.actions, .bar-btn) {
+  .menu-open .actions {
     display: none;
   }
   .badge {
@@ -231,15 +221,6 @@
     color: var(--c-text-strong);
     font-size: 1.5rem;
     cursor: pointer;
-  }
-  .bar-btn {
-    flex: none;
-    width: 2.75rem;
-    height: 2.75rem;
-    display: grid;
-    place-items: center;
-    color: var(--c-text-strong);
-    font-size: 1.4rem;
   }
   .actions {
     flex: none;

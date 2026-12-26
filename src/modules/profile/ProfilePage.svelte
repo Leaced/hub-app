@@ -12,7 +12,7 @@
   import { href } from "$lib/core/router.svelte";
   import { settings } from "$lib/core/settings.svelte";
   import { hubLinks } from "$lib/hub/links";
-  import { openHubPage } from "$lib/hub/web";
+  import { openExternal } from "$lib/hub/web";
   import { text } from "$lib/schedule/merge";
   import Async from "$lib/ui/Async.svelte";
   import Button from "$lib/ui/Button.svelte";
@@ -30,7 +30,7 @@
 
 <PageHeader title={t({ de: "Profil", en: "Profile" })}>
   {#snippet actions()}
-    <Button variant="ghost" icon="pencil" onclick={() => openHubPage(links.profile)}>{t({ de: "Bearbeiten", en: "Edit" })}</Button>
+    <Button variant="ghost" icon="pencil" onclick={() => openExternal(links.profile)}>{t({ de: "Bearbeiten", en: "Edit" })}</Button>
   {/snippet}
 </PageHeader>
 

@@ -18,7 +18,7 @@
   import { settings } from "$lib/core/settings.svelte";
   import { hubLinks } from "$lib/hub/links";
   import { hubMeta } from "$lib/hub/meta.svelte";
-  import { openHubPage } from "$lib/hub/web";
+  import { openExternal, openSetup } from "$lib/hub/web";
   import Button from "$lib/ui/Button.svelte";
   import EventSelect from "$lib/ui/EventSelect.svelte";
   import HubLogo from "$lib/ui/HubLogo.svelte";
@@ -117,10 +117,10 @@
       <li>{t({ de: "Tippe auf „Konto im Hub anlegen“.", en: "Tap “Create account in the Hub”." })}</li>
       <li>{t({ de: "Wähle einen Namen und ein Passwort. Du brauchst eine E-Mail-Adresse.", en: "Choose a name and a password. You need an e-mail address." })}</li>
       <li>{t({ de: "Bestätige die E-Mail, die der Hub dir schickt.", en: "Confirm the e-mail the Hub sends you." })}</li>
-      <li>{t({ de: "Komm mit dem Knopf „App“ unten links zurück und tippe auf „Weiter“.", en: "Come back with the “App” button at the bottom left and tap “Next”." })}</li>
+      <li>{t({ de: "Komm hierher zurück und tippe auf „Weiter“.", en: "Come back here and tap “Next”." })}</li>
     </ol>
     <div class="actions">
-      <Button icon="box-arrow-up-right" onclick={() => openHubPage(links.signup)}>{t({ de: "Konto im Hub anlegen", en: "Create account in the Hub" })}</Button>
+      <Button icon="box-arrow-up-right" onclick={() => openExternal(links.signup)}>{t({ de: "Konto im Hub anlegen", en: "Create account in the Hub" })}</Button>
       <Button variant="ghost" icon="arrow-right" onclick={() => go("connect")}>{t({ de: "Weiter", en: "Next" })}</Button>
       <Button variant="ghost" icon="arrow-left" onclick={() => go("welcome")}>{t({ de: "Zurück", en: "Back" })}</Button>
     </div>
@@ -135,7 +135,7 @@
       <li>{t({ de: "Fertig: Die App übernimmt den Schlüssel von selbst.", en: "Done: the app takes over the key by itself." })}</li>
     </ol>
     <div class="actions">
-      <Button icon="link-45deg" onclick={() => openHubPage(links.apiTokens + setupMark(settings.lang))}>{t({ de: "Mit Hub verbinden", en: "Connect to Hub" })}</Button>
+      <Button icon="link-45deg" onclick={() => openSetup(links.apiTokens + setupMark(settings.lang))}>{t({ de: "Mit Hub verbinden", en: "Connect to Hub" })}</Button>
       <Button variant="ghost" icon="key" onclick={() => go("manual")}>{t({ de: "Schlüssel selbst einfügen", en: "Paste key yourself" })}</Button>
       <Button variant="ghost" icon="arrow-left" onclick={() => go("welcome")}>{t({ de: "Zurück", en: "Back" })}</Button>
     </div>

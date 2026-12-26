@@ -25,6 +25,16 @@ export function hubLinks(ev: EventConfig, lang: "de" | "en") {
     signup: `${auth}/accounts/signup/`,
     assembly: (slug: string) => `${ui}/assembly/${encodeURIComponent(slug)}/`,
     project: (slug: string) => `${ui}/project/${encodeURIComponent(slug)}/`,
+    room: (slug: string) => `${ui}/room/${encodeURIComponent(slug)}/`,
     user: (slug: string) => `${ui}/user/${encodeURIComponent(slug)}/`,
   };
+}
+
+/** Adresse zum Weitergeben: ohne Sprache – der Hub nimmt dann die der Person, die sie öffnet. */
+export function shareLink(ev: Pick<EventConfig, "hubBase">, url: string): string {
+  for (const lang of ["de", "en"]) {
+    const base = `${ev.hubBase}/${lang}/`;
+    if (url.startsWith(base)) return `${ev.hubBase}/${url.slice(base.length)}`;
+  }
+  return url;
 }

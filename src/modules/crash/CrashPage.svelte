@@ -8,8 +8,7 @@
   import { onMount } from "svelte";
   import { clearCrashes, crashes, deleteCrash, issueUrl, markSeen, reportText, type CrashReport } from "$lib/crash/reports.svelte";
   import { t } from "$lib/core/i18n";
-  import { href } from "$lib/core/router.svelte";
-  import { loggedIn, settings } from "$lib/core/settings.svelte";
+  import { settings } from "$lib/core/settings.svelte";
   import { openExternal } from "$lib/hub/web";
   import Button from "$lib/ui/Button.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
@@ -38,7 +37,7 @@
   const when = (ms: number) => new Date(ms).toLocaleString(settings.lang === "de" ? "de-DE" : "en-GB");
 </script>
 
-<PageHeader title={t({ de: "Fehlerberichte", en: "Error reports" })} back={href(loggedIn() ? "settings" : "login")} />
+<PageHeader title={t({ de: "Fehlerberichte", en: "Error reports" })} />
 
 <div class="stack">
   <p class="muted">

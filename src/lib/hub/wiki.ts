@@ -6,7 +6,6 @@
  * Webansicht, alles andere im Browser.
  */
 import type { EventConfig } from "$lib/config/events";
-import { isHubPage } from "$lib/core/net";
 
 /** Einträge, die Hub-Links per Slug nennen; die ID kommt aus der API */
 export type ResolveType = "assemblies" | "projects" | "events" | "rooms";
@@ -14,7 +13,6 @@ export type ResolveType = "assemblies" | "projects" | "events" | "rooms";
 export type LinkTarget =
   | { kind: "app"; route: string[] }
   | { kind: "resolve"; type: ResolveType; slug: string }
-  | { kind: "hub"; url: string }
   | { kind: "external"; url: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -62,9 +60,9 @@ export function linkTarget(raw: string, ev: Pick<EventConfig, "hubBase">): LinkT
   if (u.protocol !== "https:" && u.protocol !== "http:") return null;
   const base = new URL(ev.hubBase.replace(/\/+$/, "") + "/");
   if (u.protocol !== base.protocol || u.host !== base.host || !u.pathname.startsWith(base.pathname)) {
-    return isHubPage(u) ? { kind: "hub", url: u.href } : { kind: "external", url: u.href };
+    return { kind: "external", url: u.href };
   }
-  const hub = { kind: "hub" as const, url: u.href };
+  const hub = { kind: "external" as const, url: u.href };
   const parts = u.pathname.slice(base.pathname.length).split("/").filter(Boolean).map(decodeURIComponent);
   if (parts[0] === "de" || parts[0] === "en") parts.shift();
   const [a, b] = parts;

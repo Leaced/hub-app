@@ -68,11 +68,6 @@
     });
   });
 
-  // Wohin der Zurück-Pfeil eines Eintrags führt
-  $effect(() => {
-    if (!detail) view.from = changes ? params.join("/") : "";
-  });
-
   // Laden nur bei Wechsel der Veranstaltung: Die Ladefunktionen lesen und schreiben selbst
   // Zustand – ohne untrack würde der Effekt sich endlos selbst neu auslösen.
   $effect(() => {

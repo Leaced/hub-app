@@ -96,10 +96,3 @@ export const isCccHost = (host: string) => under(host, "ccc.de");
 
 // Außerdem erlaubt das HTTP-Plugin *.c3nav.de/api/ (nur lesen, ohne Konto): prüft, ob c3nav einen
 // Ort kennt, bevor die App dorthin verlinkt ($lib/hub/c3nav.ts).
-
-/**
- * Seite eines Hubs oder seiner Kontoverwaltung? Nur sie öffnen sich in der eingebauten Webansicht
- * (dort ist man angemeldet und die Einrichtung übergibt den Token). Gleiche Regel wie
- * navigation.rs; dort darf zusätzlich die Anmeldung über *.cccv.de laufen.
- */
-export const isHubPage = (u: URL) => u.protocol === "https:" && isCccHost(u.hostname) && u.pathname.split("/").some((p) => p === "hub" || p === "accounts");

@@ -1,5 +1,6 @@
 package de.leaced.hubcompanion
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -26,6 +27,7 @@ import org.json.JSONObject
  *   notificationSettings: Benachrichtigungs-Einstellungen der App öffnen
  *   notify key, title, body, channel, route: sofort melden (route = Seite beim Antippen)
  *   takeRoute: Seite, die über eine Benachrichtigung geöffnet werden soll (einmalig)
+ *   openC3nav url: Ort in der c3nav-App öffnen → true, false = App fehlt oder kennt die Adresse nicht
  *   takeCrash: gespeicherten Absturzbericht abholen und löschen (siehe CrashReporter)
  */
 object NativeBridge {
@@ -55,6 +57,23 @@ object NativeBridge {
     }
   }
 
+  private fun openC3nav(ctx: Context, url: String): Boolean {
+    val uri = Uri.parse(url)
+    val host = uri.host ?: return false
+    if (uri.scheme != "https" || !host.endsWith(".c3nav.de")) return false
+    return try {
+      ctx.startActivity(
+        Intent(Intent.ACTION_VIEW, uri)
+          .addCategory(Intent.CATEGORY_BROWSABLE)
+          .setPackage("de.c3nav.droid")
+          .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      )
+      true
+    } catch (e: ActivityNotFoundException) {
+      false
+    }
+  }
+
   private fun handle(ctx: Context, req: JSONObject, res: JSONObject) {
     val prefs = ScheduleWatchWorker.prefs(ctx)
     when (req.getString("cmd")) {
@@ -78,6 +97,7 @@ object NativeBridge {
         ctx, req.getString("key"), req.getString("channel"), req.getString("title"), req.optString("body"), req.optString("route"),
       )
       "takeRoute" -> res.put("value", NotificationRoute.take())
+      "openC3nav" -> res.put("value", openC3nav(ctx, req.getString("url")))
       "takeCrash" -> res.put("value", CrashReporter.take(ctx))
       "exactAlarmSettings" -> {
         if (Build.VERSION.SDK_INT >= 31) {

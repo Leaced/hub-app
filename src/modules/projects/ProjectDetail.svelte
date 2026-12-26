@@ -7,6 +7,7 @@
   import { hubLinks } from "$lib/hub/links";
   import { openExternal, openHubPage } from "$lib/hub/web";
   import Async from "$lib/ui/Async.svelte";
+  import C3navButton from "$lib/ui/C3navButton.svelte";
   import Button from "$lib/ui/Button.svelte";
   import HubFavoriteButton from "$lib/ui/HubFavoriteButton.svelte";
   import Icon from "$lib/ui/Icon.svelte";
@@ -23,6 +24,7 @@
     <div class="stack">
       {#if p.banner_image?.url}<img class="banner" src={p.banner_image.url} alt="" loading="lazy" />{/if}
       {#if p.location}<p><Icon name="geo-alt" /> {p.location}</p>{/if}
+      <C3navButton places={[{ id: p.id, slug: p.slug, links: p.links }, ...(p.assembly_id ? [{ id: p.assembly_id }] : [])]} />
       {#if p.assembly_id}<p><Icon name="person-arms-up" /> <a href={href("assemblies", p.assembly_id)}>{t({ de: "Zur Assembly", en: "Go to assembly" })}</a></p>{/if}
       {#if p.description}<p class="text">{pickTranslated(p.description)}</p>{/if}
       {#if p.tags?.length}<p class="small muted">#{p.tags.join(" #")}</p>{/if}

@@ -18,6 +18,9 @@
           "url": "https://*.ccc.de/*"
         },
         {
+          "url": "https://*.c3nav.de/api/*"
+        },
+        {
           "url": "https://raw.githubusercontent.com/Leaced/hub-app/*"
         }
       ]

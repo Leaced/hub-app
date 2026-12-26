@@ -40,7 +40,7 @@
         </button>
       </div>
     {/if}
-    <Async load={listProjects}>
+    <Async load={listProjects} keep="projects">
       {#snippet children(list)}
         {@const shown = list.filter(matches)}
         <p class="muted small">{shown.length} / {list.length}</p>

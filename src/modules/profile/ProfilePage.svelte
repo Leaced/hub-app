@@ -35,7 +35,7 @@
 </PageHeader>
 
 <div class="stack">
-  <Async load={() => getMe()}>
+  <Async load={() => getMe()} keep="me">
     {#snippet children(me)}
       {@const u = me.user}
       {#if !u.username && !u.display_name}
@@ -72,7 +72,7 @@
 
   <section class="stack" aria-labelledby="p-badges">
     <h2 id="p-badges">Badges</h2>
-    <Async load={listMyBadges}>
+    <Async load={listMyBadges} keep="my-badges">
       {#snippet children(badges)}
         {#if badges.length}
           <div class="badges">
@@ -92,7 +92,7 @@
   <section class="stack" aria-labelledby="p-fav">
     <h2 id="p-fav">{t({ de: "Meine Favoriten", en: "My Favorites" })}</h2>
 
-    <Async load={() => quiet(listFavoriteEvents)}>
+    <Async load={() => quiet(listFavoriteEvents)} keep="fav-events">
       {#snippet children(events)}
         {@const list = events.filter((e) => typeof e.schedule_start === "string").sort((a, b) => (a.schedule_start ?? "").localeCompare(b.schedule_start ?? ""))}
         {#if list.length}
@@ -112,7 +112,7 @@
       {/snippet}
     </Async>
 
-    <Async load={() => quiet(listFavoriteAssemblies)}>
+    <Async load={() => quiet(listFavoriteAssemblies)} keep="fav-assemblies">
       {#snippet children(list)}
         {#if list.length}
           <h3>Assemblies</h3>
@@ -123,7 +123,7 @@
       {/snippet}
     </Async>
 
-    <Async load={() => quiet(listFavoriteProjects)}>
+    <Async load={() => quiet(listFavoriteProjects)} keep="fav-projects">
       {#snippet children(list)}
         {#if list.length}
           <h3>{t({ de: "Projekte", en: "Projects" })}</h3>

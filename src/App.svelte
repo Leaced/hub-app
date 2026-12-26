@@ -15,10 +15,10 @@
   import { hubSite, loadHubSite } from "$lib/hub/site.svelte";
   import { menuFromHubNav } from "$lib/hub/menu";
   import { builtinNav } from "$lib/config/menus";
-  import { isLightning } from "$lib/schedule/lightning";
   import { recordCrash, unseenCrashes, markSeen } from "$lib/crash/reports.svelte";
   import { PUBLIC_MODULES } from "$modules/index";
-  import { refreshMergedSchedule, scheduleState } from "$lib/schedule/sync.svelte";
+  import { refreshMergedSchedule } from "$lib/schedule/sync.svelte";
+  import { restoreScroll } from "$lib/core/scroll";
   import { tick, untrack } from "svelte";
   import { applyTheme, resolveTheme } from "$themes/index";
 
@@ -36,7 +36,6 @@
    * Ist es (noch) nicht bekannt, der eingebaute Stand (config/menus.ts), sonst das allgemeine
    * Menü aus src/modules/index.ts – gefiltert nach dem, was es gibt.
    */
-  const lightning = $derived(scheduleState.eventId === eventId && !!scheduleState.schedule?.sessions.some(isLightning));
   const hubMenu = $derived.by(() => {
     if (!authed) return null;
     const nav = (hubSite.key === `${eventId}:${settings.lang}` ? hubSite.site?.nav : null) ?? builtinNav(getEvent(eventId), settings.lang);
@@ -46,7 +45,6 @@
     return menuFromHubNav(nav, {
       ev: getEvent(eventId),
       native,
-      lightning,
       streams: known && features.flags["data:streams"] === true,
       extras: modules,
     });
@@ -69,13 +67,14 @@
   $effect(() => {
     const title = active ? t(active.title) : "";
     void route.params.join("/");
-    if (firstRender) {
-      firstRender = false;
-      return;
-    }
+    const start = firstRender;
+    firstRender = false;
     tick().then(() => {
+      // Zurück in einer Liste: gleiche Stelle, Fokus auf dem Eintrag. Sonst: oben, Fokus auf der Überschrift.
+      const restored = restoreScroll(location.hash);
+      if (start) return;
       const h1 = document.querySelector<HTMLElement>("h1");
-      h1?.focus();
+      if (!restored) h1?.focus({ preventScroll: true });
       announcement = h1?.textContent?.trim() || title;
     });
   });

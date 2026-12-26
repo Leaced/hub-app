@@ -6,6 +6,7 @@
   import { settings } from "$lib/core/settings.svelte";
   import { openExternal, openHubPage } from "$lib/hub/web";
   import Async from "$lib/ui/Async.svelte";
+  import C3navButton from "$lib/ui/C3navButton.svelte";
   import Button from "$lib/ui/Button.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
@@ -31,6 +32,7 @@
         <img class="banner" src={assembly.banner_image.url} alt="" loading="lazy" />
       {/if}
       {#if assembly.assembly_location}<p><Icon name="geo-alt" /> {assembly.assembly_location}</p>{/if}
+      <C3navButton places={[{ id: assembly.id, slug: assembly.slug, links: assembly.links }]} />
       {#if assembly.description}<p class="desc">{pickTranslated(assembly.description)}</p>{/if}
       {#if assembly.tags?.length}<p class="muted small">#{assembly.tags.join(" #")}</p>{/if}
 

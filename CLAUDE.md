@@ -28,4 +28,7 @@
 - Absturzberichte: `src/lib/crash/reports.svelte.ts` (Oberfläche), `src-tauri/src/crash.rs` (Rust), `CrashReporter.kt` (Android). Nichts automatisch versenden, Tokens entfernen.
 - Skript für Hub-Seiten in der Webansicht (Zurück-Knopf, Schriftgröße, Token-Übernahme bei der Einrichtung): `src-tauri/core/src/hub_page.js`, eingebunden über `navigation.rs`. Läuft beim Seitenstart – DOM erst in `start()` anfassen. Alles Sichtbare über die Bootstrap-Variablen des Hubs (`--bs-*`) gestalten.
 - HTML aus dem Hub nur über `sanitize()` in `src/lib/hub/wiki.ts` anzeigen (Tests in `pages.test.ts`); Links über `linkTarget()` in App-Routen umschreiben. Hub-Seiten laden: `fetchHubDoc()` (`fetch.ts`); Wiki: `pages.ts`.
+- Schlüssel in `{#each … (key)}` müssen eindeutig sein, sonst stürzt die Seite ab (`each_key_duplicate`). Namen und Slugs aus Hub, Fahrplan oder c3voc sind es nicht unbedingt: vorher Doppelte entfernen oder den Index anhängen.
+- Scroll-Position und Verlauf: `src/lib/core/scroll.ts`. Seiten mit eigenem Zustand (Filter, „Mehr anzeigen“) stellen ihn bei `cameBack()` wieder her; Listen mit `<Async keep="…">`. Eigene Scrollbereiche mit `data-own-scroll` kennzeichnen und selbst wiederherstellen.
+- c3nav (`src/lib/hub/c3nav.ts`, `C3navButton.svelte`): Link nur, wenn c3nav den Ort kennt. Basisadresse je Veranstaltung: `c3navBase` in `events.ts` und `config/remote.json`.
 - Große geladene Daten (Fahrplan, Listen) als `$state.raw` halten und nur als Ganzes ersetzen, nie im Inneren ändern.

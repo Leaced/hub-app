@@ -3,11 +3,17 @@
   Neu = grün, geändert = orange (alter Wert durchgestrichen daneben), entfallen = rot und
   durchgestrichen. Die Art steht immer auch als Wort dabei, nicht nur als Farbe.
 -->
+<script module lang="ts">
+  /** Zustand der Seite für die Rückkehr aus einem Eintrag: sonst wäre inzwischen alles „früher“ */
+  const last = { eventId: "", seenBefore: 0, kind: "", onlyFav: false };
+</script>
+
 <script lang="ts">
   import { untrack } from "svelte";
   import { getEvent } from "$lib/config/events";
   import { t } from "$lib/core/i18n";
   import { href } from "$lib/core/router.svelte";
+  import { cameBack } from "$lib/core/scroll";
   import { settings } from "$lib/core/settings.svelte";
   import { hubMeta } from "$lib/hub/meta.svelte";
   import { isFavorite } from "$lib/notify/popup.svelte";
@@ -40,9 +46,14 @@
       ready = false;
       void loadChanges(id).then(() => {
         if (id !== eventId) return;
-        seenBefore = changeLog.seenAt;
+        const returning = cameBack() && last.eventId === id;
+        seenBefore = returning ? last.seenBefore : changeLog.seenAt;
+        if (returning) {
+          kind = last.kind as "" | Kind;
+          onlyFav = last.onlyFav;
+        }
         ready = true;
-        void refresh();
+        if (!returning) void refresh();
       });
     });
   });
@@ -63,6 +74,10 @@
   let onlyFav = $state(favoritesOnly);
   $effect(() => {
     onlyFav = favoritesOnly;
+  });
+
+  $effect(() => {
+    if (ready) Object.assign(last, { eventId, seenBefore, kind, onlyFav });
   });
 
   const KINDS: Record<Kind, { icon: string; label: { de: string; en: string } }> = {

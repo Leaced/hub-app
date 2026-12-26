@@ -10,6 +10,11 @@
     <!-- AndroidTV support -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
 
+    <!-- c3nav-App (Navigation im Gebäude) finden dürfen, siehe NativeBridge openC3nav -->
+    <queries>
+        <package android:name="de.c3nav.droid" />
+    </queries>
+
     <application
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"

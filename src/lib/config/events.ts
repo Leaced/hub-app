@@ -31,6 +31,8 @@ export interface EventConfig {
   backofficeBase?: string;
   /** Konto-Dienst (Login, API-Tokens). Ohne Angabe: <hubBase> */
   authBase?: string;
+  /** Karte und Navigation im Gebäude (c3nav), ohne abschließenden Slash. Ohne Angabe keine Links dorthin. */
+  c3navBase?: string;
   /** Design, das standardmäßig für diese Veranstaltung genutzt wird (Theme-ID). */
   defaultTheme: string;
   /** Erster und letzter Tag (ISO-Datum). */
@@ -46,6 +48,7 @@ export const BUILTIN_EVENTS: EventConfig[] = [
     hubBase: "https://events.ccc.de/congress/2026/hub",
     apiBase: "https://api.events.ccc.de/congress/2026",
     apiV2Prefix: "",
+    c3navBase: "https://40c3.c3nav.de",
     defaultTheme: "40c3",
     start: "2026-12-27",
     end: "2026-12-30",
@@ -58,6 +61,7 @@ export const BUILTIN_EVENTS: EventConfig[] = [
     apiBase: "https://api.events.ccc.de/congress/2025",
     apiV2Prefix: "/v2",
     scheduleUrl: "https://fahrplan.events.ccc.de/congress/2025/fahrplan/schedules/schedule.json",
+    c3navBase: "https://39c3.c3nav.de",
     defaultTheme: "39c3",
     start: "2025-12-27",
     end: "2025-12-30",

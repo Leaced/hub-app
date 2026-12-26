@@ -70,7 +70,7 @@
 
   // Wohin der Zurück-Pfeil eines Eintrags führt
   $effect(() => {
-    if (!detail) view.from = changes ? "changes" : "";
+    if (!detail) view.from = changes ? params.join("/") : "";
   });
 
   // Laden nur bei Wechsel der Veranstaltung: Die Ladefunktionen lesen und schreiben selbst
@@ -144,17 +144,18 @@
   /** Gesetzte Filter als Marken zum Entfernen */
   const chips = $derived.by(() => {
     const f = view.filter;
-    const out: { label: string; remove: () => void }[] = [];
-    if (f.favorites) out.push({ label: t({ de: "Favoriten", en: "Favourites" }), remove: () => (f.favorites = false) });
-    for (const k of f.kinds) out.push({ label: t(EVENT_KIND_SHORT[k] ?? k), remove: () => (f.kinds = f.kinds.filter((x) => x !== k)) });
-    for (const k of f.tracks) out.push({ label: k, remove: () => (f.tracks = f.tracks.filter((x) => x !== k)) });
+    const out: { key: string; label: string; remove: () => void }[] = [];
+    if (f.favorites) out.push({ key: "favorites", label: t({ de: "Favoriten", en: "Favourites" }), remove: () => (f.favorites = false) });
+    for (const k of f.kinds) out.push({ key: `kind:${k}`, label: t(EVENT_KIND_SHORT[k] ?? k), remove: () => (f.kinds = f.kinds.filter((x) => x !== k)) });
+    for (const k of f.tracks) out.push({ key: `track:${k}`, label: k, remove: () => (f.tracks = f.tracks.filter((x) => x !== k)) });
     if (f.recorded)
       out.push({
+        key: "recorded",
         label: f.recorded === "yes" ? t({ de: "Aufgezeichnet", en: "Recorded" }) : t({ de: "Nicht aufgezeichnet", en: "Not recorded" }),
         remove: () => (f.recorded = ""),
       });
-    for (const k of f.languages) out.push({ label: k.toUpperCase(), remove: () => (f.languages = f.languages.filter((x) => x !== k)) });
-    if (f.room) out.push({ label: f.room === NO_ROOM ? t({ de: "Ohne Raum", en: "No room" }) : f.room, remove: () => (f.room = "") });
+    for (const k of f.languages) out.push({ key: `lang:${k}`, label: k.toUpperCase(), remove: () => (f.languages = f.languages.filter((x) => x !== k)) });
+    if (f.room) out.push({ key: "room", label: f.room === NO_ROOM ? t({ de: "Ohne Raum", en: "No room" }) : f.room, remove: () => (f.room = "") });
     return out;
   });
   const reset = () => (view.filter = emptyFilter());
@@ -169,11 +170,16 @@
 
   // --- Liste --- (lange Listen in Schritten aufbauen)
   const PAGE_SIZE = 100;
-  let limit = $state(PAGE_SIZE);
   $effect(() => {
-    void [view.query, JSON.stringify(view.filter), day];
-    limit = PAGE_SIZE;
+    // Andere Auswahl → wieder von vorn; dieselbe (zurück aus einem Eintrag) behält ihre Länge
+    const selection = JSON.stringify([eventId, view.query, view.filter, day]);
+    untrack(() => {
+      if (view.limitFor === selection) return;
+      view.limitFor = selection;
+      view.limit = PAGE_SIZE;
+    });
   });
+  const limit = $derived(view.limit || PAGE_SIZE);
   const groups = $derived.by(() => {
     const out: { label: string; ms: number; items: Session[] }[] = [];
     if (calendar) return out;
@@ -252,7 +258,7 @@
 
         {#if chips.length}
           <ul class="active" aria-label={t({ de: "Aktive Filter", en: "Active filters" })}>
-            {#each chips as c (c.label)}
+            {#each chips as c (c.key)}
               <li>
                 <button class="chip" aria-label={t({ de: `Filter entfernen: ${c.label}`, en: `Remove filter: ${c.label}` })} onclick={c.remove}>{c.label} <Icon name="x-lg" /></button>
               </li>
@@ -291,7 +297,7 @@
             </section>
           {/each}
           {#if count > limit}
-            <Button variant="ghost" icon="chevron-down" onclick={() => (limit += PAGE_SIZE)}>
+            <Button variant="ghost" icon="chevron-down" onclick={() => (view.limit = limit + PAGE_SIZE)}>
               {t({ de: `Mehr anzeigen (noch ${count - limit})`, en: `Show more (${count - limit} left)` })}
             </Button>
           {/if}

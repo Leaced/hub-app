@@ -10,6 +10,8 @@
   import { ROOM_RECORDING, ROOM_RECORDING_ICON, ROOM_TYPE } from "$lib/hub/labels";
   import { openExternal } from "$lib/hub/web";
   import { scheduleState } from "$lib/schedule/sync.svelte";
+  import C3navButton from "$lib/ui/C3navButton.svelte";
+  import { roomPlace } from "$lib/hub/places";
   import Icon from "$lib/ui/Icon.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
   import SessionItem from "../schedule/SessionItem.svelte";
@@ -64,6 +66,7 @@
         <dd><a href={href("assemblies", room.assembly_id)}>{t({ de: "Zur Assembly", en: "Go to assembly" })}</a></dd>
       {/if}
     </dl>
+    <C3navButton places={[roomPlace(room), ...(room.assembly_id ? [{ id: room.assembly_id }] : [])]} />
     {#if room.description}<p class="text">{pickTranslated(room.description)}</p>{/if}
     {#if room.tags?.length}<p class="small muted">#{room.tags.join(" #")}</p>{/if}
     {#if room.links?.length}

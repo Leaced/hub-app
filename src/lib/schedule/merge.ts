@@ -86,6 +86,7 @@ export function hubEventToSession(e: HubEvent, days: ScheduleDay[], ctx: MergeCo
     recorded: recordedInRoom(room),
     location: text(e.location, ctx.pick),
     roomId: typeof e.room_id === "string" ? e.room_id : undefined,
+    assemblyId: typeof e.assembly_id === "string" ? e.assembly_id : undefined,
     end: text(e.schedule_end),
   };
 }
@@ -108,13 +109,14 @@ export function mergeSchedule(json: Schedule | null, events: HubEvent[], ctx: Me
     if (!e) return s;
     byId.delete(s.guid);
     const room = e.room_id ? ctx.rooms.find((r) => r.id === e.room_id) : undefined;
-    return { ...s, kind: e.kind, recorded: s.recorded ?? recordedInRoom(room), location: s.location || text(e.location, ctx.pick), roomId: typeof e.room_id === "string" ? e.room_id : undefined };
+    return { ...s, kind: e.kind, recorded: s.recorded ?? recordedInRoom(room), location: s.location || text(e.location, ctx.pick), roomId: typeof e.room_id === "string" ? e.room_id : undefined, assemblyId: typeof e.assembly_id === "string" ? e.assembly_id : undefined };
   });
   for (const e of byId.values()) {
     const s = hubEventToSession(e, base.days, ctx);
     if (s) sessions.push(s);
   }
-  const rooms = [...base.rooms];
+  // Ohne Doppelte: Vor dem Update gespeicherte Fahrpläne können noch welche enthalten
+  const rooms = [...new Set(base.rooms)];
   for (const s of sessions) if (s.room && !rooms.includes(s.room)) rooms.push(s.room);
   sessions.sort((a, b) => a.startMs - b.startMs || rooms.indexOf(a.room) - rooms.indexOf(b.room));
   return { ...base, rooms, sessions };

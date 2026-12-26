@@ -8,6 +8,8 @@
  */
 import { isHubWebHost } from "$lib/core/net";
 import { isTauri } from "$lib/core/platform";
+import { nativeAvailable, nativeCall } from "$lib/native/bridge";
+import { isC3navUrl } from "./c3nav";
 
 /** Darf in der eingebauten Webansicht laufen (wie navigation.rs: https, *.ccc.de, *.cccv.de)? */
 export function isHubUrl(url: string): boolean {
@@ -40,6 +42,8 @@ export function openHubPage(url: string): void {
 }
 
 export async function openExternal(url: string): Promise<void> {
+  // Karte: gleich in der c3nav-App, falls sie installiert ist (sonst fragt Android bzw. nimmt den Browser)
+  if (nativeAvailable() && isC3navUrl(url) && (await nativeCall<boolean>("openC3nav", { url }).catch(() => false))) return;
   if (isTauri()) {
     const { openUrl } = await import("@tauri-apps/plugin-opener");
     await openUrl(url);

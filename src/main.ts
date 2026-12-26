@@ -2,6 +2,8 @@ import { mount } from "svelte";
 import "bootstrap-icons/font/bootstrap-icons.min.css";
 import "$themes/index";
 import { loadSettings } from "$lib/core/settings.svelte";
+import { startAt } from "$lib/core/router.svelte";
+import { initScroll } from "$lib/core/scroll";
 import { registerModules } from "$lib/core/registry";
 import { loadCachedRemoteConfig, refreshRemoteConfig } from "$lib/config/remote.svelte";
 import { loadCustomEvents } from "$lib/config/custom.svelte";
@@ -27,8 +29,9 @@ async function start() {
   // Über eine Benachrichtigung geöffnet → deren Seite (geprüft in MainActivity.kt)
   if (nativeAvailable()) {
     const target = await nativeCall<string>("takeRoute").catch(() => "");
-    if (target) location.hash = `#/${target}`;
+    if (target) startAt(`#/${target}`);
   }
+  let returned = false;
   // Rückkehr aus einer Hub-Seite: vorherige Route wiederherstellen.
   if (!location.hash) {
     let back: string | null = null;
@@ -37,8 +40,10 @@ async function start() {
     } catch {
       /* egal */
     }
-    location.hash = back || "#/home";
+    startAt(back || "#/home");
+    returned = !!back;
   }
+  initScroll(returned);
 
   mount(App, { target: document.getElementById("app")! });
   // Berichte vom letzten Absturz (Rust/Android) abholen

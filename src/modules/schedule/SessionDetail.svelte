@@ -3,6 +3,8 @@
   import { href, navigate } from "$lib/core/router.svelte";
   import { favoritesEnabled, scheduleState } from "$lib/schedule/sync.svelte";
   import { openExternal, openHubPage } from "$lib/hub/web";
+  import C3navButton from "$lib/ui/C3navButton.svelte";
+  import { sessionPlaces } from "$lib/hub/places";
   import Button from "$lib/ui/Button.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
@@ -20,7 +22,7 @@
   let { guid }: { guid: string } = $props();
 
   /** zurück zur Ansicht, aus der man kam („Mein Fahrplan“ …) */
-  const back = $derived(view.from ? href("schedule", view.from) : view.entry ? href("schedule", view.entry) : href("schedule"));
+  const back = $derived(view.from ? href("schedule", ...view.from.split("/")) : view.entry ? href("schedule", view.entry) : href("schedule"));
   const s = $derived(scheduleState.schedule?.sessions.find((x) => x.guid === guid));
   const tz = $derived(scheduleState.schedule?.timeZone ?? "Europe/Berlin");
   const room = $derived(s ? (s.roomId ? hubMeta.rooms.find((r) => r.id === s.roomId) : s.room ? roomByName(s.room) : undefined) : undefined);
@@ -110,6 +112,8 @@
         <dd>{s.language.toUpperCase()}</dd>
       {/if}
     </dl>
+
+    <C3navButton places={sessionPlaces(s, room)} />
 
     {#if liveRoom || hasRecording}
       <div class="row">

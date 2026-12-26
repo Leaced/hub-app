@@ -29,6 +29,8 @@ export interface Session {
   recorded?: boolean;
   /** Freitext-Ort (Events ohne Raum) */
   location?: string;
+  /** Assembly, die den Eintrag veranstaltet (Hub-ID) */
+  assemblyId?: string;
   /** Raum-ID im Hub */
   roomId?: string;
   /** Ende wie vom Hub geliefert (nur bei Hub-Events; für Änderungs-Fingerabdrücke) */

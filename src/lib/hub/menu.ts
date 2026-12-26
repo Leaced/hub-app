@@ -6,7 +6,6 @@
  * Abweichungen:
  *  - Nachrichten fehlen im Menü (Kachel „Nachrichten“ oben)
  *  - Streams (streaming.media.ccc.de) öffnen die native Seite
- *  - Lightning Talks (c3lt.de oder Blogartikel) öffnen den Fahrplan gefiltert, sobald dort welche stehen
  *  - „Events“ und „Fahrplan“ sind in der App eine Seite → ein Eintrag
  *  - Maschinenraum (Backoffice) fehlt: Verwalten ist kein Ziel der App
  *  - App-eigene Seiten: Streams (wenn es welche gibt) und Einstellungen
@@ -25,8 +24,6 @@ export interface MenuContext {
   ev: Pick<EventConfig, "hubBase">;
   /** IDs der nativen Module, die es gibt */
   native: Set<string>;
-  /** Gibt es Lightning Talks im Fahrplan? */
-  lightning: boolean;
   /** Gibt es gerade Livestreams oder schon Aufzeichnungen? */
   streams: boolean;
   /** eingebaute Module für die App-eigenen Einträge (streams, settings) */
@@ -40,9 +37,6 @@ function hostOf(url: string): string {
     return "";
   }
 }
-
-const isLightningLink = (url: string, host: string) =>
-  host === "c3lt.de" || host.endsWith(".c3lt.de") || /lightning[-_]?talks?/i.test(new URL(url).pathname);
 
 export function menuFromHubNav(nav: HubNavItem[], ctx: MenuContext): { sections: MenuSection[]; items: AppModule[] } {
   const sections: MenuSection[] = [];
@@ -65,7 +59,6 @@ export function menuFromHubNav(nav: HubNavItem[], ctx: MenuContext): { sections:
     const host = hostOf(n.url);
     let route: string[] | null = null;
     if (host === "streaming.media.ccc.de") route = ["streams"];
-    else if (host && isLightningLink(n.url, host) && ctx.lightning) route = ["schedule", "lightning"];
     else {
       const target = linkTarget(n.url, ctx.ev);
       if (!target) return;

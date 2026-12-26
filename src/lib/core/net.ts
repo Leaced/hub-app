@@ -66,5 +66,8 @@ const under = (host: string, domain: string) => host === domain || host.endsWith
 /** Domains der Hub-API und der C3VOC-Dienste (wie das HTTP-Plugin sie erlaubt) */
 export const isCccHost = (host: string) => under(host, "ccc.de");
 
+// Außerdem erlaubt das HTTP-Plugin *.c3nav.de/api/ (nur lesen, ohne Konto): prüft, ob c3nav einen
+// Ort kennt, bevor die App dorthin verlinkt ($lib/hub/c3nav.ts).
+
 /** Darf in der eingebauten Webansicht laufen (wie navigation.rs: *.ccc.de, *.cccv.de) */
 export const isHubWebHost = (host: string) => under(host, "ccc.de") || under(host, "cccv.de");

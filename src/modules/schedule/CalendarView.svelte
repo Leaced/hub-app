@@ -11,7 +11,9 @@
   import { favorites } from "$lib/schedule/sync.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import { buildCalendar } from "./calendar";
+  import { cameBack } from "$lib/core/scroll";
   import { time } from "./format";
+  import { calendarScroll } from "./view.svelte";
 
   let {
     sessions,
@@ -28,12 +30,20 @@
   const showNow = $derived(!!cal && nowMin >= 0 && nowMin <= cal.minutes);
 
   // Beim Öffnen und beim Tageswechsel zur aktuellen Uhrzeit springen (sonst an den Anfang)
+  // – aus einem Eintrag zurück dagegen an dieselbe Stelle
+  let first = true;
   let scroller: HTMLElement | undefined = $state();
   $effect(() => {
     void [day, cal?.startMs];
     const el = scroller;
     if (!el) return;
+    const returning = first && cameBack() && calendarScroll.day === day;
+    first = false;
     tick().then(() => {
+      if (returning) {
+        el.scrollTo(calendarScroll.left, calendarScroll.top);
+        return;
+      }
       const line = el.querySelector<HTMLElement>(".now");
       el.scrollTop = line ? Math.max(0, line.offsetTop - el.clientHeight / 4) : 0;
     });
@@ -42,7 +52,7 @@
 
 {#if cal}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex (scrollbarer Bereich muss per Tastatur erreichbar sein) -->
-  <div class="scroller" bind:this={scroller} tabindex="0" role="region" aria-label={t({ de: "Kalender", en: "Calendar" })}>
+  <div class="scroller" bind:this={scroller} data-own-scroll onscroll={(e) => Object.assign(calendarScroll, { day, top: e.currentTarget.scrollTop, left: e.currentTarget.scrollLeft })} tabindex="0" role="region" aria-label={t({ de: "Kalender", en: "Calendar" })}>
     <div class="grid" style:--minutes={cal.minutes}>
       <div class="times" aria-hidden="true">
         <div class="corner"></div>

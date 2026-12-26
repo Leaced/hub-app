@@ -95,7 +95,7 @@
               <label class="field">
                 <span>{t({ de: "Version", en: "Version" })}</span>
                 <select bind:value={recIdx}>
-                  {#each files as r, i (r.url)}
+                  {#each files as r, i (`${r.url}:${i}`)}
                     <option value={i}>
                       {langName(r.language)} · {r.mime.replace(/^(video|audio)\//, "").toUpperCase()}{r.hd ? " HD" : ""}
                     </option>
@@ -116,11 +116,11 @@
   <div class="stack">
     <section class="stack" aria-labelledby="live-h">
       <h2 id="live-h">{t({ de: "Live", en: "Live" })}</h2>
-      <Async load={() => loadLiveConference(event.id).catch(() => null)}>
+      <Async load={() => loadLiveConference(event.id).catch(() => null)} keep="live">
         {#snippet children(conf)}
           {#if conf?.rooms.length}
             <ul class="grid">
-              {#each conf.rooms as room (room.slug)}
+              {#each conf.rooms as room, i (`${room.slug}:${i}`)}
                 <li>
                   <a class="room" href={href("streams", "live", room.slug)}>
                     {#if room.thumb}<img src={room.thumb} alt="" loading="lazy" />{/if}
@@ -139,7 +139,7 @@
 
     <section class="stack" aria-labelledby="rec-h">
       <h2 id="rec-h">{t({ de: "Aufzeichnungen", en: "Recordings" })}</h2>
-      <Async load={() => loadConferenceRecordings(event.id).catch(() => [] as MediaEvent[])}>
+      <Async load={() => loadConferenceRecordings(event.id).catch(() => [] as MediaEvent[])} keep="recordings">
         {#snippet children(list)}
           {#if list.length}
             <SearchField bind:value={query} placeholder={t({ de: "Titel, Person …", en: "Title, person …" })} />

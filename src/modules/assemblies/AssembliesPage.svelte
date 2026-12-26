@@ -33,7 +33,7 @@
   <PageHeader title={t({ de: "Assemblies", en: "Assemblies" })} />
   <div class="stack">
     <SearchField bind:value={query} placeholder={t({ de: "Suchen (Name, Ort, Tag)", en: "Search (name, location, tag)" })} />
-    <Async load={listAssemblies}>
+    <Async load={listAssemblies} keep="assemblies">
       {#snippet children(list)}
         {@const shown = list.filter((a) => matches(a, query) && (!onlyFav || isFavorite("assemblies", a.id, a.favorited)))}
         {#if currentToken()}

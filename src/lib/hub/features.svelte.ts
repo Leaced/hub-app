@@ -38,7 +38,6 @@ export const MODULE_REQUIREMENTS: Record<string, string[]> = {
   "my-schedule": ["data:schedule"],
   sos: ["data:sos"],
   streams: ["data:streams"],
-  lightning: ["data:lightning"],
 };
 
 export interface FeatureFlags {
@@ -115,7 +114,6 @@ export async function detectFeatures(ev: EventConfig, lang: string): Promise<Fea
     ["data:badges", count(ev, "/badges/")],
     ["data:events", count(ev, "/events/")],
     ["data:sos", count(ev, "/events/", { kind: "sos" })],
-    ["data:lightning", count(ev, "/events/", { kind: "lightning" })],
     ["data:schedulejson", scheduleJsonExists(ev)],
     ["data:streams", streamsExist(ev)],
   ];

@@ -71,6 +71,10 @@ export function safeHttpsCccUrl(v: unknown): string | null {
   }
 }
 
+function safeC3navUrl(v: unknown): string | null {
+  return typeof v === "string" && /^https:\/\/[a-z0-9-]+\.c3nav\.de\/*$/.test(v) ? v.replace(/\/+$/, "") : null;
+}
+
 function safePath(v: unknown): string | null {
   if (typeof v !== "string" || v.length > 200) return null;
   if (/^[a-z][a-z0-9+.-]*:/i.test(v) || v.startsWith("//") || v.includes("..") || v.includes("\\")) return null;
@@ -93,6 +97,7 @@ function parseEvent(raw: any): EventConfig | null {
     apiV2Prefix: prefix,
     scheduleUrl: safeHttpsCccUrl(raw.scheduleUrl) ?? undefined,
     backofficeBase: safeHttpsCccUrl(raw.backofficeBase) ?? undefined,
+    c3navBase: safeC3navUrl(raw.c3navBase) ?? undefined,
     authBase: safeHttpsCccUrl(raw.authBase) ?? undefined,
     defaultTheme: typeof raw.defaultTheme === "string" && ID_RE.test(raw.defaultTheme) ? raw.defaultTheme : "hub-dark",
     start: raw.start,

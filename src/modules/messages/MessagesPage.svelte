@@ -59,7 +59,7 @@
   </nav>
 
   {#key `${box}-${reload}`}
-    <Async load={() => listMessages(box)}>
+    <Async load={() => listMessages(box)} keep="messages-{box}">
       {#snippet children(list)}
         {#if !list.length}
           <p class="muted">{t({ de: "Keine Einträge vorhanden.", en: "No entries available." })}</p>

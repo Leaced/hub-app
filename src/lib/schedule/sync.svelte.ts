@@ -1,14 +1,15 @@
 /**
  * Fahrplan offline: zuerst aus dem Speicher anzeigen, dann im Hintergrund aktualisieren
- * (höchstens alle 15 Minuten, mit ETag – unverändert = kaum Datenverkehr).
+ * (höchstens alle 15 Minuten, mit ETag – unverändert = kaum Datenverkehr). Von Hand aktualisieren
+ * muss niemand: Das passiert beim Öffnen, beim Zurückkehren und laufend (notify/manager.ts).
  *
- * Der angezeigte Fahrplan = schedule.json + Events aus der Hub-API (/events/, alle 30 Min.),
+ * Der angezeigte Fahrplan = schedule.json + Events aus der Hub-API (/events/),
  * damit auch Self-organized Sessions und Events ohne Raum enthalten sind (merge.ts).
  */
 import { untrack } from "svelte";
 import { ApiError } from "$lib/api/client";
 import { listFavoriteEventIds, listHubEvents, setHubFavorite } from "$lib/api/hub";
-import { httpRead } from "$lib/core/net";
+import { httpRead, readText } from "$lib/core/net";
 import type { HubEvent } from "$lib/api/types";
 import { pickTranslated } from "$lib/core/i18n";
 import { settings } from "$lib/core/settings.svelte";
@@ -21,7 +22,8 @@ import { parseSchedule } from "./parse";
 import type { Schedule, Session } from "./types";
 
 const MAX_AGE_MS = 15 * 60 * 1000;
-const TIMEOUT_MS = 30_000;
+/** Der Hub baut schedule.json bei Änderungen neu; die ersten Daten können deshalb dauern */
+const TIMEOUT_MS = 45_000;
 
 /** Erhöhen, wenn parse.ts neue Felder liest – sonst bliebe bei unverändertem Fahrplan (304) der alte Stand. */
 const FORMAT = 2;
@@ -51,8 +53,6 @@ class ScheduleState {
   error = $state("");
 }
 export const scheduleState = new ScheduleState();
-
-const EVENTS_MAX_AGE_MS = 30 * 60 * 1000;
 
 function mergeContext(): MergeContext {
   const ev = getEvent(scheduleState.eventId);
@@ -90,7 +90,7 @@ export function onHubEventsUpdated(fn: HubEventsListener): () => void {
 let eventsLoad: { eventId: string; force: boolean; done: Promise<void> } | null = null;
 
 /**
- * Hub-Events laden und einmischen: gespeicherter Stand sofort, Netz wenn er älter als 30 Min.
+ * Hub-Events laden und einmischen: gespeicherter Stand sofort, Netz wenn er zu alt
  * ist oder force. Fertig erst, wenn auch die neuen Daten da und verglichen sind.
  */
 function loadHubEvents(eventId: string, force: boolean): Promise<void> {
@@ -117,7 +117,7 @@ async function fetchHubEvents(eventId: string, force: boolean): Promise<void> {
   const cached = await idbGet<{ at: number; value: HubEvent[] }>("cache", key).catch(() => undefined);
   // Zuerst der letzte Stand – ohne ihn gäbe es nichts zu vergleichen
   if (cached?.value && !scheduleState.hubEvents.length) await apply(cached.value);
-  if (!force && cached && Date.now() - cached.at < EVENTS_MAX_AGE_MS) return;
+  if (!force && cached && Date.now() - cached.at < MAX_AGE_MS) return;
   try {
     const events = await listHubEvents();
     await idbSet("cache", key, { at: Date.now(), value: events }).catch(() => {});
@@ -222,10 +222,10 @@ async function loadJson(ev: EventConfig, stored: Stored | undefined): Promise<vo
         const headers: Record<string, string> = { Accept: "application/json" };
         if (stored?.etag && stored.url === url) headers["If-None-Match"] = stored.etag;
         // Antwort innerhalb der Zeitgrenze auch lesen und auswerten (große Datei, langsames Netz)
-        const result = await httpRead(url, { headers, timeoutMs: TIMEOUT_MS }, async (res) => {
+        const result = await httpRead(url, { headers, timeoutMs: TIMEOUT_MS }, async (res, alive) => {
           if (res.status === 304) return { kind: "unchanged" as const };
           if (!res.ok) return { kind: "error" as const, message: `HTTP ${res.status}` };
-          return { kind: "ok" as const, schedule: parseSchedule(await res.json()), etag: res.headers.get("ETag") };
+          return { kind: "ok" as const, schedule: parseSchedule(JSON.parse(await readText(res, alive))), etag: res.headers.get("ETag") };
         });
         if (result.kind === "unchanged" && stored) {
           stored.fetchedAt = Date.now();

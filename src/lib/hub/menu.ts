@@ -5,13 +5,12 @@
  * nativ gibt, öffnet die App-Seite (siehe linkTarget in wiki.ts), der Rest die Hub-Seite.
  * Abweichungen:
  *  - Nachrichten fehlen im Menü (Kachel „Nachrichten“ oben)
- *  - Streams (streaming.media.ccc.de) öffnen die native Seite
  *  - „Events“ und „Fahrplan“ sind in der App eine Seite → ein Eintrag
  *  - Maschinenraum (Backoffice) fehlt: Verwalten ist kein Ziel der App
- *  - App-eigene Seiten: Streams (wenn es welche gibt) und Einstellungen
+ *  - Dazu kommen Streams und Aufzeichnungen (Links, wenn es welche gibt) und Einstellungen
  */
 import type { EventConfig } from "$lib/config/events";
-import type { AppModule, NativeModule } from "$lib/core/modules";
+import type { AppModule } from "$lib/core/modules";
 import { linkTarget } from "./wiki";
 import type { HubNavItem } from "./site.svelte";
 
@@ -24,9 +23,9 @@ export interface MenuContext {
   ev: Pick<EventConfig, "hubBase">;
   /** IDs der nativen Module, die es gibt */
   native: Set<string>;
-  /** Gibt es gerade Livestreams oder schon Aufzeichnungen? */
-  streams: boolean;
-  /** eingebaute Module für die App-eigenen Einträge (streams, settings) */
+  /** IDs der Einträge, die es gerade gibt (streams, recordings) */
+  media: string[];
+  /** eingebaute Module für die zusätzlichen Einträge (streams, recordings, settings) */
   extras: AppModule[];
 }
 
@@ -37,6 +36,9 @@ function hostOf(url: string): string {
     return "";
   }
 }
+
+/** Steht ein solcher Link schon im Hub-Menü, entfällt der zusätzliche */
+const MEDIA_HOSTS: Record<string, string> = { "streaming.media.ccc.de": "streams", "media.ccc.de": "recordings" };
 
 export function menuFromHubNav(nav: HubNavItem[], ctx: MenuContext): { sections: MenuSection[]; items: AppModule[] } {
   const sections: MenuSection[] = [];
@@ -56,15 +58,11 @@ export function menuFromHubNav(nav: HubNavItem[], ctx: MenuContext): { sections:
   nav.forEach((n, i) => {
     if (n.url === backoffice || n.url.startsWith(`${backoffice}/`)) return;
     const base = { id: `hub-${i}`, title: n.label || n.title, icon: n.icon, section: sectionFor(n.category), order: i };
-    const host = hostOf(n.url);
-    let route: string[] | null = null;
-    if (host === "streaming.media.ccc.de") route = ["streams"];
-    else {
-      const target = linkTarget(n.url, ctx.ev);
-      if (!target) return;
-      if (target.kind === "app") route = target.route;
-      else if (target.kind === "resolve") route = null;
-    }
+    const media = MEDIA_HOSTS[hostOf(n.url)];
+    if (media) routes.add(media);
+    const target = linkTarget(n.url, ctx.ev);
+    if (!target) return;
+    const route = target.kind === "app" ? target.route : null;
     if (route) {
       if (route[0] === "messages") return; // gibt es als Kachel
       if (ctx.native.has(route[0])) {
@@ -90,9 +88,9 @@ export function menuFromHubNav(nav: HubNavItem[], ctx: MenuContext): { sections:
   const last = sections[sections.length - 1]?.id ?? first;
   const extra = (id: string, section: string) => {
     const m = ctx.extras.find((x) => x.id === id);
-    if (m && !routes.has(id)) items.push({ ...(m as NativeModule), section, order: 10_000 + items.length });
+    if (m && !routes.has(id)) items.push({ ...m, section, order: 10_000 + items.length });
   };
-  if (ctx.streams) extra("streams", first);
+  for (const id of ctx.media) extra(id, first);
   extra("settings", last);
   return { sections, items };
 }

@@ -1,12 +1,14 @@
 <!--
-  Popup beim Öffnen der App: Zahl der Änderungen seit dem letzten Mal, „Ansehen“ und „OK“.
+  Popup: Zahl der noch nicht angesehenen Änderungen und Nachrichten, „Ansehen“ und „OK“.
   Wann und worüber: $lib/notify/popup.svelte.ts (Einstellungen → Benachrichtigen).
+  Es unterbricht nicht: Wer gerade tippt, scannt oder ein anderes Fenster offen hat, sieht es danach.
 -->
 <script lang="ts">
   import { t } from "$lib/core/i18n";
   import { navigate, route } from "$lib/core/router.svelte";
-  import { closePopup, popup } from "$lib/notify/popup.svelte";
+  import { closePopup, messagesSeen, popup } from "$lib/notify/popup.svelte";
   import { countKinds, type Kind } from "$lib/schedule/changes";
+  import { untrack } from "svelte";
   import Button from "./Button.svelte";
   import Icon from "./Icon.svelte";
 
@@ -15,8 +17,28 @@
   const quiet = $derived((route.module === "schedule" && route.params[0] === "changes") || route.module === "login");
   const shown = $derived(quiet ? null : popup.news);
   $effect(() => {
-    if (shown && !dialog?.open) dialog?.showModal();
-    else if (!shown && dialog?.open) dialog.close();
+    if (route.module === "messages" && popup.news?.messages) untrack(messagesSeen);
+  });
+
+  const TYPING_MS = 5000;
+  let typedAt = 0;
+  const busy = () =>
+    Date.now() - typedAt < TYPING_MS || [...document.querySelectorAll('dialog[open], [aria-modal="true"]')].some((d) => d !== dialog);
+  $effect(() => {
+    const el = dialog;
+    if (!el) return;
+    if (!shown) {
+      if (el.open) el.close();
+      return;
+    }
+    if (el.open) return;
+    if (!busy()) return el.showModal();
+    const timer = setInterval(() => {
+      if (busy()) return;
+      clearInterval(timer);
+      el.showModal();
+    }, 1000);
+    return () => clearInterval(timer);
   });
 
   const total = $derived(shown?.changes.length ?? 0);
@@ -30,15 +52,11 @@
   function close() {
     if (shown) closePopup();
   }
-  function view() {
-    const favoritesOnly = shown?.favoritesOnly;
-    const messages = !total;
-    close();
-    if (messages) navigate("messages");
-    else if (favoritesOnly) navigate("schedule", "changes", "favorites");
-    else navigate("schedule", "changes");
-  }
+  // Nicht als erledigt abhaken: Das macht die Seite, sobald sie die Änderungen zeigt
+  const view = () => (total ? navigate("schedule", "changes") : navigate("messages"));
 </script>
+
+<svelte:document oninput={() => (typedAt = Date.now())} />
 
 <dialog bind:this={dialog} aria-labelledby="news-title" onclose={close}>
   {#if shown}

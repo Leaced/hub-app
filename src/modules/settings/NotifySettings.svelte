@@ -113,7 +113,7 @@
     </label>
     <label class="check">
       <input type="checkbox" checked={settings.notifyPopup} onchange={(e) => set({ notifyPopup: e.currentTarget.checked })} />
-      <span>{t({ de: "als Popup beim Öffnen der App", en: "a popup when opening the app" })}</span>
+      <span>{t({ de: "als Popup in der App", en: "a popup in the app" })}</span>
     </label>
   </fieldset>
 

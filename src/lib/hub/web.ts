@@ -1,28 +1,27 @@
 /**
- * Öffnet Hub-Seiten in der eingebauten Webansicht.
+ * Links öffnen – auf einem von zwei Wegen:
  *
- * Technisch navigiert die App-Webansicht selbst zur Hub-Seite. Die Rust-Seite
- * (src-tauri/src/lib.rs) lässt nur Hub-Domains zu, blendet dort einen
- * "Zurück zur App"-Knopf ein und öffnet alle anderen Links im System-Browser.
- * Die Anmeldung am Hub bleibt als Cookie erhalten.
+ *  - Hub-Seiten in der eingebauten Webansicht: Dort bleibt die Anmeldung am Hub erhalten und die
+ *    Einrichtung kann den Token übergeben. Technisch navigiert die App-Webansicht selbst zur
+ *    Hub-Seite; die Rust-Seite (src-tauri/src/lib.rs) lässt nur Hub-Seiten zu und blendet dort
+ *    einen Knopf „App“ ein.
+ *  - Alles andere im Browser-Tab des Systems (Android: Custom Tab des Standardbrowsers).
  */
-import { isHubWebHost } from "$lib/core/net";
+import { isHubPage } from "$lib/core/net";
 import { isTauri } from "$lib/core/platform";
 import { nativeAvailable, nativeCall } from "$lib/native/bridge";
 import { isC3navUrl } from "./c3nav";
 
-/** Darf in der eingebauten Webansicht laufen (wie navigation.rs: https, *.ccc.de, *.cccv.de)? */
-export function isHubUrl(url: string): boolean {
+function isHubUrl(url: string): boolean {
   try {
-    const u = new URL(url);
-    return u.protocol === "https:" && isHubWebHost(u.hostname);
+    return isHubPage(new URL(url));
   } catch {
     return false;
   }
 }
 
+/** Beliebigen Link öffnen: Hub-Seiten in der Webansicht, den Rest im Browser-Tab */
 export function openHubPage(url: string): void {
-  // Fremde Seiten (z. B. c3lt.de) direkt im System-Browser öffnen statt über die Webansicht
   if (isTauri() && !isHubUrl(url)) {
     void openExternal(url);
     return;
@@ -46,7 +45,8 @@ export async function openExternal(url: string): Promise<void> {
   if (nativeAvailable() && isC3navUrl(url) && (await nativeCall<boolean>("openC3nav", { url }).catch(() => false))) return;
   if (isTauri()) {
     const { openUrl } = await import("@tauri-apps/plugin-opener");
-    await openUrl(url);
+    // Browser-Tab über der App; mailto:, tel: usw. gehen an die zuständige App
+    await (/^https?:/i.test(url) ? openUrl(url, "inAppBrowser") : openUrl(url));
   } else {
     window.open(url, "_blank", "noopener");
   }

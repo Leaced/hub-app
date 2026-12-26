@@ -45,7 +45,7 @@
     return menuFromHubNav(nav, {
       ev: getEvent(eventId),
       native,
-      streams: known && features.flags["data:streams"] === true,
+      media: ["streams", "recordings"].filter((id) => known && features.flags[`data:${id}`] === true),
       extras: modules,
     });
   });

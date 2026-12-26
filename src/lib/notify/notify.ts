@@ -43,7 +43,7 @@ export async function ensurePermission(ask = true): Promise<boolean> {
 }
 
 /** Seiten, die eine Benachrichtigung beim Antippen öffnen darf (gleich in MainActivity.kt) */
-export type NotifyRoute = "schedule/changes" | "schedule/changes/favorites" | "messages";
+export type NotifyRoute = "schedule/changes" | "messages";
 
 /**
  * Sofort melden. Gleicher key = ersetzt die vorige Meldung. route: Seite beim Antippen.

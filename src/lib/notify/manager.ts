@@ -2,7 +2,7 @@
  * Erinnerungen und Benachrichtigungen – verbindet Fahrplan, Hub-Events, Favoriten, Nachrichten
  * und Einstellungen. Wird einmal in main.ts gestartet.
  *
- * Solange die App offen ist, prüft sie selbst (alle 15 Min. und beim Zurückkehren).
+ * Solange die App offen ist, prüft sie selbst (laufend und beim Zurückkehren).
  * Auf Android übernimmt bei geschlossener App ScheduleWatchWorker.kt – beide nutzen dieselbe
  * Vergleichsbasis (watch.ts), daher gibt es keine doppelten Meldungen.
  */
@@ -34,10 +34,11 @@ import {
   type FavoriteChange,
 } from "./diff";
 import { CHANNEL_MESSAGES, ensurePermission, notifyNow, replaceReminders } from "./notify";
-import { appOpened, popupExpected } from "./popup.svelte";
+import { announceAfter, newsArrived, popupActive } from "./popup.svelte";
 import { readMessagesWatch, readWatch, writeMessagesWatch, writeSnapshot, writeWatch } from "./watch";
 
-const REFRESH_MS = 15 * 60 * 1000;
+/** So oft wird nachgesehen; geladen wird nur, was älter als 15 Min. ist (sync.svelte.ts) */
+const REFRESH_MS = 5 * 60 * 1000;
 const ASKED_KEY = "hub-companion-notify-asked";
 
 const fmtTime = (ms: number, tz: string) =>
@@ -65,7 +66,7 @@ async function notifyChanges(changes: FavoriteChange[], favIds: string[], tz: st
   for (const c of changes) {
     if (!favIds.includes(c.guid)) continue;
     await notifyNow("chg:" + c.guid, `${t({ de: "Geändert", en: "Changed" })}: ${c.title}`, describe(c, tz), {
-      route: "schedule/changes/favorites",
+      route: "schedule/changes",
     });
   }
 }
@@ -136,6 +137,9 @@ type Diff = { before: Session[]; after: Session[] } | null;
 async function remember(eventId: string, diff: Diff, favIds: string[]) {
   const changes = diff ? diffSessions(diff.before, diff.after, new Set(favIds), Date.now()) : [];
   await recordChanges(eventId, changes);
+  // Nicht darauf warten: loadSchedule wartet selbst auf diesen Zuhörer. Bis dahin ist alles da,
+  // was gerade noch lädt (schedule.json und Hub-Events kommen nacheinander) → ein Popup statt zwei.
+  if (changes.length) newsArrived(loadSchedule(eventId));
   return changes;
 }
 
@@ -143,8 +147,8 @@ async function remember(eventId: string, diff: Diff, favIds: string[]) {
 async function handleScheduleUpdate(eventId: string, schedule: Schedule, meta: { etag: string | null; url: string }, diff: Diff) {
   if (getEvent(settings.eventId).id !== eventId) return;
   const favIds = favorites.eventId === eventId ? favorites.ids : [];
-  // Gerade erst geöffnet → das Popup sagt dasselbe, keine Benachrichtigung zusätzlich
-  const push = settings.notifyPush && !popupExpected();
+  // App ist zu sehen → das Popup sagt dasselbe, keine Benachrichtigung zusätzlich
+  const push = settings.notifyPush && !popupActive();
   const changes = await remember(eventId, diff, favIds);
   // Darauf wartet das Popup. Melden, Vergleichsbasis und Erinnerungen laufen danach weiter.
   void afterScheduleUpdate(eventId, schedule, meta, favIds, changes, push);
@@ -177,7 +181,7 @@ async function afterScheduleUpdate(
 async function handleHubUpdate(eventId: string, schedule: Schedule, diff: Diff) {
   if (getEvent(settings.eventId).id !== eventId) return;
   const favIds = favorites.eventId === eventId ? favorites.ids : [];
-  const push = settings.notifyPush && !popupExpected();
+  const push = settings.notifyPush && !popupActive();
   await remember(eventId, diff, favIds);
   void afterHubUpdate(eventId, schedule, favIds, push);
 }
@@ -250,7 +254,8 @@ export function initNotifications(): void {
   onHubEventsUpdated((id, s, diff) => handleHubUpdate(id, s, diff));
   onFavoritesChanged((id, ids) => void handleFavoritesChanged(id, ids));
   onNewMessages((msgs) => {
-    if (!settings.notifyPush || !settings.notifyMessages || popupExpected()) return;
+    if (settings.notifyMessages && popupActive()) return newsArrived(Promise.resolve());
+    if (!settings.notifyPush || !settings.notifyMessages) return;
     for (const m of msgs) {
       void notifyNow("msg:" + m.id, t({ de: `Neue Nachricht von ${m.from}`, en: `New message from ${m.from}` }), m.subject, { channel: CHANNEL_MESSAGES, route: "messages" });
     }
@@ -263,10 +268,10 @@ export function initNotifications(): void {
     await Promise.allSettled([loadChanges(id), favorites.eventId !== id ? loadFavorites(id) : null]);
     await Promise.allSettled([backgroundAhead(id).then((ahead) => loadSchedule(id, ahead)), messages]);
   };
-  appOpened(refresh());
+  announceAfter(refresh());
   setInterval(() => void refresh(), REFRESH_MS);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
-    appOpened(refresh());
+    announceAfter(refresh());
   });
 }

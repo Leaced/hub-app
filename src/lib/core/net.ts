@@ -29,26 +29,54 @@ export class TimeoutError extends Error {
   }
 }
 
+/** Länger darf keine Anfrage dauern, auch wenn noch Daten kommen */
+const MAX_TOTAL_MS = 180_000;
+
 /**
  * Anfrage samt Auswerten der Antwort innerhalb der Zeitgrenze (timeoutMs, Standard 20 s):
- * `read` liest den Inhalt (res.json(), res.text() …), solange die Uhr noch läuft.
+ * `read` liest den Inhalt (res.json(), res.text() …), solange die Uhr noch läuft. Für große
+ * Antworten readText(res, alive): Solange Daten kommen, beginnt die Zeitgrenze immer neu –
+ * abgebrochen wird, was hängt, nicht, was nur langsam ist.
  * Wirft TimeoutError bzw. den Netzwerkfehler.
  */
-export async function httpRead<T>(url: string, init: HttpInit, read: (res: Response) => Promise<T> | T): Promise<T> {
+export async function httpRead<T>(url: string, init: HttpInit, read: (res: Response, alive: () => void) => Promise<T> | T): Promise<T> {
   const { timeoutMs = DEFAULT_TIMEOUT_MS, ...rest } = init;
   const f = await getFetch();
   const ctrl = new AbortController();
   let timedOut = false;
-  const timer = setTimeout(() => {
-    timedOut = true;
-    ctrl.abort();
-  }, timeoutMs);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const latest = Date.now() + Math.max(timeoutMs, MAX_TOTAL_MS);
+  const alive = () => {
+    clearTimeout(timer);
+    timer = setTimeout(
+      () => {
+        timedOut = true;
+        ctrl.abort();
+      },
+      Math.min(timeoutMs, Math.max(0, latest - Date.now())),
+    );
+  };
+  alive();
   try {
-    return await read(await f(url, { ...rest, signal: ctrl.signal }));
+    return await read(await f(url, { ...rest, signal: ctrl.signal }), alive);
   } catch (e) {
     throw timedOut ? new TimeoutError() : e;
   } finally {
     clearTimeout(timer);
+  }
+}
+
+/** Inhalt stückweise lesen und bei jedem Stück Bescheid geben (siehe httpRead). */
+export async function readText(res: Response, alive: () => void): Promise<string> {
+  const reader = res.body?.getReader();
+  if (!reader) return res.text();
+  const decoder = new TextDecoder();
+  let out = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return out + decoder.decode();
+    alive();
+    out += decoder.decode(value, { stream: true });
   }
 }
 
@@ -69,5 +97,9 @@ export const isCccHost = (host: string) => under(host, "ccc.de");
 // Außerdem erlaubt das HTTP-Plugin *.c3nav.de/api/ (nur lesen, ohne Konto): prüft, ob c3nav einen
 // Ort kennt, bevor die App dorthin verlinkt ($lib/hub/c3nav.ts).
 
-/** Darf in der eingebauten Webansicht laufen (wie navigation.rs: *.ccc.de, *.cccv.de) */
-export const isHubWebHost = (host: string) => under(host, "ccc.de") || under(host, "cccv.de");
+/**
+ * Seite eines Hubs oder seiner Kontoverwaltung? Nur sie öffnen sich in der eingebauten Webansicht
+ * (dort ist man angemeldet und die Einrichtung übergibt den Token). Gleiche Regel wie
+ * navigation.rs; dort darf zusätzlich die Anmeldung über *.cccv.de laufen.
+ */
+export const isHubPage = (u: URL) => u.protocol === "https:" && isCccHost(u.hostname) && u.pathname.split("/").some((p) => p === "hub" || p === "accounts");

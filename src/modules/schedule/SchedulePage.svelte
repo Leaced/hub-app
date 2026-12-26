@@ -11,13 +11,12 @@
   import { settings, updateSettings } from "$lib/core/settings.svelte";
   import { EVENT_KIND_SHORT } from "$lib/hub/labels";
   import { hubMeta } from "$lib/hub/meta.svelte";
-  import { changeLog } from "$lib/schedule/changes.svelte";
+  import { openChanges } from "$lib/schedule/changes.svelte";
   import { favorites, favoritesEnabled, loadFavorites, loadSchedule, scheduleState } from "$lib/schedule/sync.svelte";
   import type { Session } from "$lib/schedule/types";
   import Button from "$lib/ui/Button.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
-  import PullToRefresh from "$lib/ui/PullToRefresh.svelte";
   import SearchField from "$lib/ui/SearchField.svelte";
   import Spinner from "$lib/ui/Spinner.svelte";
   import ChangesPage from "./ChangesPage.svelte";
@@ -82,7 +81,6 @@
       void loadFavorites(id);
     });
   });
-  const refresh = () => Promise.all([loadSchedule(eventId, true), loadFavorites(eventId)]);
 
   // Uhr für „läuft“/„vorbei“ – jede Minute aktualisieren
   let now = $state(Date.now());
@@ -101,7 +99,11 @@
   const day = $derived(calendar && view.day === ALL_DAYS ? (today ?? sched?.days[0]?.index ?? 0) : view.day);
 
   /** Noch nicht angesehene Änderungen (Zahl am Symbol) */
-  const unseen = $derived(changeLog.eventId === eventId ? Object.values(changeLog.changes).filter((c) => c.at > changeLog.seenAt).length : 0);
+  const unseen = $derived(openChanges().length);
+
+  /** Aktualisieren läuft von selbst. Erst wenn es länger nicht klappt, steht es da – mit Knopf. */
+  const OUTDATED_MS = 60 * 60_000;
+  const outdated = $derived(!!sched && !!scheduleState.error && now - (scheduleState.fetchedAt ?? 0) > OUTDATED_MS);
 
   // --- Filter ---
   let filterOpen = $state(false);
@@ -195,18 +197,20 @@
 {#if detail}
   <SessionDetail guid={params[1]} />
 {:else if changes}
-  <ChangesPage favoritesOnly={params[1] === "favorites"} />
+  <ChangesPage />
 {:else}
   <PageHeader title={t(TITLES[entry] ?? { de: "Fahrplan", en: "Schedule" })}>
     {#snippet actions()}
-      <a
-        class="changes"
-        href={href("schedule", "changes")}
-        aria-label={t({ de: "Änderungen am Fahrplan", en: "Schedule changes" }) + (unseen ? `, ${t({ de: `${unseen} neue`, en: `${unseen} new` })}` : "")}
-      >
-        <Icon name="clock-history" />
-        {#if unseen}<span class="badge" aria-hidden="true">{unseen > 99 ? "99+" : unseen}</span>{/if}
-      </a>
+      {#if unseen}
+        <a
+          class="changes"
+          href={href("schedule", "changes")}
+          aria-label={t({ de: "Änderungen am Fahrplan", en: "Schedule changes" }) + `, ${t({ de: `${unseen} neue`, en: `${unseen} new` })}`}
+        >
+          <Icon name="clock-history" />
+          <span class="badge" aria-hidden="true">{unseen > 99 ? "99+" : unseen}</span>
+        </a>
+      {/if}
       <div class="views" role="group" aria-label={t({ de: "Ansicht", en: "View" })}>
         <button aria-pressed={!calendar} aria-label={t({ de: "Liste", en: "List" })} onclick={() => updateSettings({ scheduleView: "list" })}><Icon name="list-ul" /></button>
         <button aria-pressed={calendar} aria-label={t({ de: "Kalender", en: "Calendar" })} onclick={() => updateSettings({ scheduleView: "calendar" })}>
@@ -216,13 +220,22 @@
     {/snippet}
   </PageHeader>
 
-  <PullToRefresh onrefresh={refresh}>
-    <!-- Nur Fehler anzeigen; Stand/Abgleich sind Technik-Details -->
-    {#if scheduleState.error || favorites.syncError}
-      <p class="status small" role="alert">
-        {#if scheduleState.error}<span>{t({ de: "Aktualisieren fehlgeschlagen:", en: "Update failed:" })} {scheduleState.error}</span>{/if}
-        {#if favorites.syncError}<span>{t({ de: "Favoriten-Abgleich:", en: "Favourite sync:" })} {favorites.syncError}</span>{/if}
-      </p>
+  <div>
+    {#if outdated}
+      <div class="status small" role="status">
+        <span>
+          {scheduleState.fetchedAt
+            ? t({
+                de: `Stand: ${dayLabel(scheduleState.fetchedAt, tz)} ${time(scheduleState.fetchedAt, tz)}. Aktualisieren klappt gerade nicht.`,
+                en: `As of ${dayLabel(scheduleState.fetchedAt, tz)} ${time(scheduleState.fetchedAt, tz)}. Updating is not working right now.`,
+              })
+            : t({ de: "Aktualisieren klappt gerade nicht.", en: "Updating is not working right now." })}
+        </span>
+        <Button variant="ghost" icon="arrow-clockwise" onclick={() => loadSchedule(eventId, true)}>{t({ de: "Erneut versuchen", en: "Try again" })}</Button>
+      </div>
+    {/if}
+    {#if favorites.syncError}
+      <p class="status small" role="alert">{t({ de: "Favoriten-Abgleich:", en: "Favourite sync:" })} {favorites.syncError}</p>
     {/if}
 
     {#if !sched}
@@ -306,12 +319,13 @@
 
       <FilterSheet bind:filter={view.filter} bind:open={filterOpen} {count} {tracks} rooms={sched.rooms} {languages} onreset={reset} />
     {/if}
-  </PullToRefresh>
+  </div>
 {/if}
 
 <style>
   .status {
     display: grid;
+    gap: var(--space-2);
     margin: 0 0 var(--space-3);
     color: var(--c-danger);
   }

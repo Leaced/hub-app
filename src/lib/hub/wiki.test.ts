@@ -22,7 +22,8 @@ describe("linkTarget", () => {
     expect(linkTarget(`${H}/de/wiki/venue/edit/`, ev)).toEqual({ kind: "hub", url: `${H}/de/wiki/venue/edit/` });
     expect(linkTarget(`${H}/de/wiki_/history/`, ev)?.kind).toBe("hub");
     expect(linkTarget(`${H}/de/me/manage_badges/`, ev)).toEqual({ kind: "app", route: ["badges", "manage"] });
-    expect(linkTarget("https://events.ccc.de/congress/2026/infos/", ev)?.kind).toBe("hub");
+    expect(linkTarget("https://events.ccc.de/congress/2026/infos/", ev)?.kind).toBe("external");
+    expect(linkTarget("https://events.ccc.de/2026/12/18/40c3-lightning-talks/", ev)?.kind).toBe("external");
     expect(linkTarget("https://events.ccc.de/congress/2025/hub/de/assemblies/", ev)?.kind).toBe("hub");
     expect(linkTarget("https://example.org/", ev)).toEqual({ kind: "external", url: "https://example.org/" });
     expect(linkTarget("http://events.ccc.de/", ev)?.kind).toBe("external");

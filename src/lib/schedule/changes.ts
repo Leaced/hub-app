@@ -1,7 +1,7 @@
 /**
  * Vergleich zweier Fahrplanstände (rein, testbar): neu, geändert (Zeit, Ort, Titel), entfallen.
  *
- * Gemerkt wird je Eintrag eine Änderung (changes.svelte.ts). Solange sie nicht angesehen wurde,
+ * Gemerkt wird je Eintrag eine Änderung (changes.svelte.ts), bis sie angesehen ist. Bis dahin
  * sammeln sich weitere Änderungen darin: `old` bleibt der Stand, den man zuletzt kannte, `now`
  * ist der aktuelle. Heben sie sich auf (zurückverschoben, neu und wieder weg), verschwindet sie.
  * Der Android-Hintergrunddienst zählt nach denselben Regeln (ScheduleWatchWorker.kt).
@@ -24,8 +24,6 @@ export type Kind = "new" | "changed" | "removed";
 export interface Change {
   guid: string;
   kind: Kind;
-  /** wann die App die Änderung bemerkt hat (ms) */
-  at: number;
   /** War der Eintrag beim Bemerken ein Favorit? (Der Hub entfernt entfallene evtl. aus den Favoriten) */
   favorite: boolean;
   old?: Snapshot;
@@ -56,24 +54,24 @@ export function changedFields(old: Snapshot, now: Snapshot): Field[] {
 const endOf = (c: Pick<Change, "old" | "now">) => Math.max(c.old?.endMs ?? 0, c.now?.endMs ?? 0);
 
 /** Aus altem und neuem Stand die Art der Änderung bestimmen; null = nichts (mehr) geändert */
-function classify(guid: string, old: Snapshot | undefined, now: Snapshot | undefined, at: number, favorite: boolean): Change | null {
+function classify(guid: string, old: Snapshot | undefined, now: Snapshot | undefined, favorite: boolean): Change | null {
   if (!old && !now) return null;
-  if (!old) return { guid, kind: "new", at, favorite, now };
-  if (!now) return { guid, kind: "removed", at, favorite, old };
-  return changedFields(old, now).length ? { guid, kind: "changed", at, favorite, old, now } : null;
+  if (!old) return { guid, kind: "new", favorite, now };
+  if (!now) return { guid, kind: "removed", favorite, old };
+  return changedFields(old, now).length ? { guid, kind: "changed", favorite, old, now } : null;
 }
 
 /**
  * Unterschiede zwischen zwei Ständen. Schon Vergangenes zählt nicht. Ein leerer Stand ist fast
  * immer ein Fehler beim Abruf und gilt nicht als „alles entfällt“ bzw. „alles neu“.
  */
-export function diffSessions(before: Session[], after: Session[], favorites: ReadonlySet<string>, at: number): Change[] {
+export function diffSessions(before: Session[], after: Session[], favorites: ReadonlySet<string>, time: number): Change[] {
   if (!before.length || !after.length) return [];
   const old = new Map(before.map((s) => [s.guid, s]));
   const out: Change[] = [];
   const add = (guid: string, o?: Session, n?: Session) => {
-    const c = classify(guid, o && snapshot(o), n && snapshot(n), at, favorites.has(guid));
-    if (c && endOf(c) > at) out.push(c);
+    const c = classify(guid, o && snapshot(o), n && snapshot(n), favorites.has(guid));
+    if (c && endOf(c) > time) out.push(c);
   };
   for (const s of after) {
     add(s.guid, old.get(s.guid), s);
@@ -83,23 +81,15 @@ export function diffSessions(before: Session[], after: Session[], favorites: Rea
   return out;
 }
 
-const sameSnapshot = (a: Snapshot | undefined, b: Snapshot | undefined) => (a && b ? !changedFields(a, b).length : a === b);
-const sameChange = (a: Change, b: Change) => a.kind === b.kind && sameSnapshot(a.old, b.old) && sameSnapshot(a.now, b.now);
-
-/** Neue Unterschiede einarbeiten und Vergangenes vergessen. seenAt: bis dahin ist alles angesehen. */
-export function mergeChanges(log: Changes, diff: Change[], seenAt: number, now: number): Changes {
+/** Neue Unterschiede in die noch nicht angesehenen einarbeiten und Vergangenes vergessen. */
+export function mergeChanges(log: Changes, diff: Change[], now: number): Changes {
   const out: Changes = {};
   for (const c of Object.values(log)) if (endOf(c) > now) out[c.guid] = c;
   for (const c of diff) {
     const prev = out[c.guid];
     delete out[c.guid];
-    // Noch nicht angesehen → weiter mit dem Stand vergleichen, den man kannte
-    const unseen = prev && prev.at > seenAt;
-    const merged = classify(c.guid, unseen ? prev.old : c.old, c.now, c.at, c.favorite || (prev?.favorite ?? false));
-    if (!merged) continue;
-    // Schon bekannt und unverändert → Zeitpunkt behalten, sonst gälte sie wieder als neu
-    if (prev && sameChange(prev, merged)) merged.at = prev.at;
-    out[c.guid] = merged;
+    const merged = classify(c.guid, prev ? prev.old : c.old, c.now, c.favorite || (prev?.favorite ?? false));
+    if (merged) out[c.guid] = merged;
   }
   return out;
 }

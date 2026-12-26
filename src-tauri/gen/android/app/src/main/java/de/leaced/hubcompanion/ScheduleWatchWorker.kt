@@ -429,7 +429,7 @@ class ScheduleWatchWorker(context: Context, params: WorkerParameters) : Worker(c
     return true
   }
 
-  /** Fahrplan-Änderung melden; Favoriten öffnen beim Antippen die Änderungen an Favoriten */
-  private fun notify(key: String, title: String, text: String, route: String = NotificationRoute.CHANGES_FAVORITES) =
+  /** Fahrplan-Änderung melden; Antippen öffnet die Seite „Änderungen“ */
+  private fun notify(key: String, title: String, text: String, route: String = NotificationRoute.CHANGES) =
     notify(applicationContext, key, CHANNEL_CHANGES, title, text, route)
 }

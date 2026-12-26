@@ -12,9 +12,8 @@ import android.content.Intent
 object NotificationRoute {
   const val EXTRA = "hub_companion_route"
   const val CHANGES = "schedule/changes"
-  const val CHANGES_FAVORITES = "schedule/changes/favorites"
   const val MESSAGES = "messages"
-  private val ALLOWED = setOf(CHANGES, CHANGES_FAVORITES, MESSAGES)
+  private val ALLOWED = setOf(CHANGES, MESSAGES)
 
   /** Wartet, bis die Oberfläche gestartet ist und danach fragt (Kaltstart). */
   @Volatile private var pending = ""

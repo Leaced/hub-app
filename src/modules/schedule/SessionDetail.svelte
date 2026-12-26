@@ -1,9 +1,10 @@
 <script lang="ts">
   import { t } from "$lib/core/i18n";
-  import { href, navigate } from "$lib/core/router.svelte";
+  import { href } from "$lib/core/router.svelte";
   import { favoritesEnabled, scheduleState } from "$lib/schedule/sync.svelte";
   import { openExternal, openHubPage } from "$lib/hub/web";
   import C3navButton from "$lib/ui/C3navButton.svelte";
+  import StreamButton from "$lib/ui/StreamButton.svelte";
   import { sessionPlaces } from "$lib/hub/places";
   import Button from "$lib/ui/Button.svelte";
   import Icon from "$lib/ui/Icon.svelte";
@@ -14,10 +15,8 @@
   import { EVENT_KIND, ROOM_RECORDING, ROOM_RECORDING_ICON } from "$lib/hub/labels";
   import { longDate, time } from "./format";
   import { view } from "./view.svelte";
-  import { untrack } from "svelte";
-  import { loadLiveConference, loadRecording, roomForSchedule, type LiveRoom } from "$lib/media/media";
-  import { getEvent } from "$lib/config/events";
-  import { settings } from "$lib/core/settings.svelte";
+  import { onDestroy } from "svelte";
+  import { recordingLink } from "$lib/media/media";
 
   let { guid }: { guid: string } = $props();
 
@@ -27,38 +26,18 @@
   const tz = $derived(scheduleState.schedule?.timeZone ?? "Europe/Berlin");
   const room = $derived(s ? (s.roomId ? hubMeta.rooms.find((r) => r.id === s.roomId) : s.room ? roomByName(s.room) : undefined) : undefined);
 
-  // Aufzeichnung (media.ccc.de, gleiche GUID) bzw. Livestream des Raums, solange es läuft
-  let hasRecording = $state(false);
-  let liveRoom = $state<LiveRoom | undefined>(undefined);
-  const present = $derived(!!s);
+  // Livestream, solange es läuft (und kurz davor), danach die Aufzeichnung (gleiche GUID auf media.ccc.de)
+  let now = $state(Date.now());
+  const clock = setInterval(() => (now = Date.now()), 60_000);
+  onDestroy(() => clearInterval(clock));
+  const live = $derived(!!s && s.recorded !== false && s.startMs - 15 * 60_000 <= now && now < s.endMs);
+  const over = $derived(!!s && s.endMs <= now);
+  let recording = $state("");
   $effect(() => {
     const id = guid;
-    if (!present) return;
-    untrack(() => {
-      hasRecording = false;
-      liveRoom = undefined;
-      const session = s;
-      if (!session) return;
-      const now = Date.now();
-      if (session.endMs < now) {
-        loadRecording(id).then((r) => guid === id && (hasRecording = !!r?.recordings.length));
-      } else if (session.startMs - 15 * 60_000 <= now) {
-        loadLiveConference(getEvent(settings.eventId).id)
-          .then((c) => guid === id && (liveRoom = roomForSchedule(c, session.room)))
-          .catch(() => {});
-      }
-    });
+    recording = "";
+    if (over) void recordingLink(id).then((url) => guid === id && (recording = url));
   });
-
-  function open(url: string) {
-    try {
-      const h = new URL(url).hostname;
-      if (h === "ccc.de" || h.endsWith(".ccc.de")) return openHubPage(url);
-    } catch {
-      return;
-    }
-    openExternal(url);
-  }
 </script>
 
 {#if !s}
@@ -115,15 +94,9 @@
 
     <C3navButton places={sessionPlaces(s, room)} />
 
-    {#if liveRoom || hasRecording}
-      <div class="row">
-        {#if liveRoom}
-          <Button icon="broadcast" onclick={() => navigate("streams", "live", liveRoom!.slug)}>{t({ de: "Live ansehen", en: "Watch live" })}</Button>
-        {/if}
-        {#if hasRecording}
-          <Button icon="play-circle" onclick={() => navigate("streams", "rec", guid)}>{t({ de: "Aufzeichnung ansehen", en: "Watch recording" })}</Button>
-        {/if}
-      </div>
+    {#if live}<StreamButton roomId={s.roomId} name={s.room} />{/if}
+    {#if recording}
+      <div><Button icon="play-circle" onclick={() => openExternal(recording)}>{t({ de: "Aufzeichnung ansehen", en: "Watch recording" })}</Button></div>
     {/if}
 
     {#if s.abstract}<p class="text abstract">{s.abstract}</p>{/if}
@@ -133,14 +106,14 @@
       <h2>{t({ de: "Links", en: "Links" })}</h2>
       <ul class="links">
         {#each s.links as l}
-          <li><button class="linkbtn" onclick={() => open(l.url)}><Icon name="box-arrow-up-right" /> {l.title || l.url}</button></li>
+          <li><button class="linkbtn" onclick={() => openHubPage(l.url)}><Icon name="box-arrow-up-right" /> {l.title || l.url}</button></li>
         {/each}
       </ul>
     {/if}
 
     {#if s.url}
       <div>
-        <Button variant="ghost" icon="globe" onclick={() => open(s.url)}>{t({ de: "Im Hub öffnen", en: "Open in Hub" })}</Button>
+        <Button variant="ghost" icon="globe" onclick={() => openHubPage(s.url)}>{t({ de: "Im Hub öffnen", en: "Open in Hub" })}</Button>
       </div>
     {/if}
   </article>

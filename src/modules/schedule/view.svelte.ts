@@ -8,7 +8,7 @@ export const view = $state<{ eventId: string; entry: string | null; from: string
   eventId: "",
   /** Einstieg, mit dem die Filter gesetzt wurden ("" = Fahrplan, sonst my | sos | lightning), null = noch keiner */
   entry: null,
-  /** Unterseite (z. B. changes/favorites), aus der ein Eintrag geöffnet wurde */
+  /** Unterseite (z. B. changes), aus der ein Eintrag geöffnet wurde */
   from: "",
   day: ALL_DAYS,
   query: "",

@@ -14,7 +14,7 @@
 import { countOf } from "$lib/api/hub";
 import type { EventConfig } from "$lib/config/events";
 import { httpFetch, withTimeout } from "$lib/core/net";
-import { loadConferenceRecordings, loadLiveConference } from "$lib/media/media";
+import { hasRecordings, loadLive } from "$lib/media/media";
 import { cachedResource, idbSet } from "$lib/storage/idb";
 
 const MAX_AGE_MS = 60 * 60 * 1000;
@@ -38,6 +38,7 @@ export const MODULE_REQUIREMENTS: Record<string, string[]> = {
   "my-schedule": ["data:schedule"],
   sos: ["data:sos"],
   streams: ["data:streams"],
+  recordings: ["data:recordings"],
 };
 
 export interface FeatureFlags {
@@ -98,13 +99,6 @@ const count = (ev: EventConfig, path: string, query?: Record<string, string>) =>
     () => undefined,
   );
 
-/** Livestreams oder Aufzeichnungen? Eine unbekannte Konferenz (404) heißt: noch keine Aufzeichnungen. */
-async function streamsExist(ev: EventConfig): Promise<boolean | undefined> {
-  const [live, rec] = await Promise.allSettled([loadLiveConference(ev.id), loadConferenceRecordings(ev.id)]);
-  if ((live.status === "fulfilled" && live.value?.rooms.length) || (rec.status === "fulfilled" && rec.value.length)) return true;
-  return live.status === "fulfilled" ? false : undefined;
-}
-
 /** Alles prüfen (parallel). Wirft nie. */
 export async function detectFeatures(ev: EventConfig, lang: string): Promise<FeatureFlags> {
   const checks: [string, Promise<boolean | undefined>][] = [
@@ -115,7 +109,9 @@ export async function detectFeatures(ev: EventConfig, lang: string): Promise<Fea
     ["data:events", count(ev, "/events/")],
     ["data:sos", count(ev, "/events/", { kind: "sos" })],
     ["data:schedulejson", scheduleJsonExists(ev)],
-    ["data:streams", streamsExist(ev)],
+    ["data:streams", loadLive(ev.id).then((c) => !!c, () => undefined)],
+    // Unbekannte Konferenz (404) heißt: noch keine Aufzeichnungen
+    ["data:recordings", hasRecordings(ev.id).catch(() => false)],
   ];
   const flags: Record<string, boolean> = {};
   await Promise.all(

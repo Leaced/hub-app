@@ -20,11 +20,11 @@ const nav = [
 const extras = [
   { id: "settings", kind: "native", title: "Einstellungen", icon: "gear", component: null },
 ] as unknown as AppModule[];
-const native = new Set(["home", "assemblies", "schedule", "streams", "messages", "rooms", "settings"]);
+const native = new Set(["home", "assemblies", "schedule", "messages", "rooms", "settings"]);
 
 describe("menuFromHubNav", () => {
   it("übernimmt Kategorien und Reihenfolge des Hubs, nativ wo möglich", () => {
-    const { sections, items } = menuFromHubNav(nav, { ev: { hubBase: H }, native,  streams: false, extras });
+    const { sections, items } = menuFromHubNav(nav, { ev: { hubBase: H }, native, media: [], extras });
     expect(sections.map((s) => s.title)).toEqual(["Konferenz", "Besucher", "Mein Congress"]);
     const view = items.map((m) => [m.title, m.kind, m.kind === "route" ? [m.target, ...m.params].join("/") : ""]);
     expect(view).toEqual([
@@ -32,11 +32,18 @@ describe("menuFromHubNav", () => {
       ["Wiki", "web", ""],
       ["Assemblies", "route", "assemblies"],
       ["Lightning Talks", "web", ""],
-      ["Streams", "route", "streams"],
+      ["Streams", "web", ""],
       ["Tickets", "web", ""],
       ["Einstellungen", "native", ""],
     ]);
     expect(items.find((m) => m.title === "Einstellungen")?.section).toBe(sections[2].id);
+  });
+  it("ergänzt Streams und Aufzeichnungen nur, wenn sie im Hub-Menü fehlen", () => {
+    const media = ["streams", "recordings"];
+    const more = [...extras, ...media.map((id) => ({ id, kind: "web", title: id, icon: "x", url: () => "" }) as unknown as AppModule)];
+    const ids = (list: HubNavItem[]) => menuFromHubNav(list, { ev: { hubBase: H }, native, media, extras: more }).items.map((m) => m.id).filter((id) => media.includes(id));
+    expect(ids(nav)).toEqual(["recordings"]);
+    expect(ids(nav.filter((n) => n.label !== "Streams"))).toEqual(media);
   });
 });
 
@@ -44,7 +51,7 @@ describe("40C3-Menü (Stand 26.12.2026)", () => {
   const nav = builtinNav({ id: "40c3", hubBase: H }, "de")!;
   const all = new Set([...native, "wiki", "wiki-history", "projects", "badges", "exchanges"]);
   const routes = () => {
-    const { items } = menuFromHubNav(nav, { ev: { hubBase: H }, native: all, streams: false, extras });
+    const { items } = menuFromHubNav(nav, { ev: { hubBase: H }, native: all, media: [], extras });
     return Object.fromEntries(items.map((m) => [m.title, m.kind === "route" ? [m.target, ...m.params].join("/") : m.kind]));
   };
   it("Fahrplan und Mein Fahrplan öffnen verschiedene Ansichten", () => {
@@ -57,12 +64,12 @@ describe("40C3-Menü (Stand 26.12.2026)", () => {
     const e = item("Konferenz", "Events", `${H}/de/events/`, "calendar-event");
     const b = item("Konferenz", "Maschinenraum", `${H}/backoffice/`);
     for (const list of [[f, e, b], [b, e, f]]) {
-      const { items } = menuFromHubNav(list, { ev: { hubBase: H }, native: all,  streams: false, extras: [] });
+      const { items } = menuFromHubNav(list, { ev: { hubBase: H }, native: all, media: [], extras: [] });
       expect(items.map((m) => [m.title, m.icon])).toEqual([["Fahrplan", "calendar-week"]]);
     }
   });
   it("Lightning Talks öffnen wie im Hub den Blogartikel", () => {
-    const { items } = menuFromHubNav(nav, { ev: { hubBase: H }, native: all, streams: false, extras });
+    const { items } = menuFromHubNav(nav, { ev: { hubBase: H }, native: all, media: [], extras });
     const lt = items.find((m) => m.title === "Lightning Talks");
     expect(lt?.kind === "web" && lt.url({} as never, "de")).toBe("https://events.ccc.de/2026/12/18/40c3-lightning-talks/");
   });

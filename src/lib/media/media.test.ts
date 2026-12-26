@@ -1,69 +1,41 @@
 import { describe, expect, it } from "vitest";
-import { parseStreams, playableRecordings, roomForSchedule, type MediaEvent } from "./media";
+import { parseLive, streamLink } from "./media";
 
+const ACCESS = "1f2ddfbc-7e8c-5af7-b018-ccdac5b7f5c2";
+const room = (slug: string, over: object = {}) => ({ guid: "", slug, schedulename: slug, display: slug, link: `https://streaming.media.ccc.de/40c3/${slug}`, ...over });
+// Aufbau wie view/streams-json-v2.php in voc/streaming-website
 const v2 = [
+  "kaputt",
   {
-    conference: "39C3",
-    slug: "39c3",
+    slug: "40c3",
     isCurrentlyStreaming: true,
     groups: [
-      {
-        group: "Live",
-        rooms: [
-          {
-            slug: "saal1",
-            schedulename: "Saal 1",
-            display: "Saal 1",
-            thumb: "https://streaming.media.ccc.de/thumbs/s1.png",
-            talks: { current: { title: "Eröffnung" }, next: { title: "Danach" } },
-            streams: [
-              { slug: "hd-native", display: "Saal 1 HD", type: "video", isTranslated: false, urls: { hls: { url: "https://cdn.c3voc.de/hls/s1/native_hd.m3u8" } } },
-              { slug: "hd-translated", display: "Translated", type: "video", isTranslated: true, urls: { webm: { url: "https://cdn.c3voc.de/s1_translated_hd.webm" } } },
-              { slug: "audio", display: "Audio", type: "audio", urls: { mp3: { url: "https://cdn.c3voc.de/s1_native.mp3" }, opus: { url: "https://cdn.c3voc.de/s1_native.opus" } } },
-              { slug: "dash", type: "dash", urls: { dash: { url: "https://cdn.c3voc.de/dash/s1/manifest.mpd" } } },
-            ],
-          },
-          { slug: "leer", display: "Ohne Streams", streams: [] },
-        ],
-      },
+      { group: "Main Halls", rooms: [room("access", { guid: ACCESS.toUpperCase() }), room("fork", { guid: "f" })] },
+      { group: "Other", rooms: [room("mauldasch", { guid: null, schedulename: "Chaos  Mauldasch" }), room("boese", { link: "https://evil.example/x" }), null] },
     ],
   },
-  "kaputt",
 ];
+const url = (s: string) => `https://streaming.media.ccc.de/40c3/${s}`;
 
-describe("parseStreams", () => {
-  it("liest Räume und bevorzugte Varianten", () => {
-    const [c] = parseStreams(v2);
-    expect(c).toMatchObject({ slug: "39c3", live: true });
-    expect(c.rooms).toHaveLength(1);
-    const r = c.rooms[0];
-    expect(r).toMatchObject({ slug: "saal1", current: "Eröffnung", next: "Danach" });
-    expect(r.variants.map((v) => [v.kind, v.format, v.translated])).toEqual([
-      ["video", "hls", false],
-      ["video", "file", true],
-      ["audio", "file", false],
-    ]);
-    expect(r.variants[2].url).toMatch(/\.opus$/);
-    expect(roomForSchedule(c, "saal 1")?.slug).toBe("saal1");
+describe("Livestream zum Raum", () => {
+  const conf = parseLive(v2, "40C3")!;
+  it("liest nur Räume mit Adresse auf media.ccc.de", () => {
+    expect(conf.streaming).toBe(true);
+    expect(conf.rooms.map((r) => r.link)).toEqual(["access", "fork", "mauldasch"].map(url));
+  });
+  it("ordnet über die Raum-ID zu, auch wenn der Raum anders heißt", () => {
+    expect(streamLink(conf.rooms, { id: ACCESS, name: "Saal 1" })).toBe(url("access"));
+  });
+  it("über den Namen nur, wenn eine Seite keine ID kennt und der Name eindeutig ist", () => {
+    expect(streamLink(conf.rooms, { name: "Fork" })).toBe(url("fork"));
+    expect(streamLink(conf.rooms, { id: "x", name: "chaos mauldasch" })).toBe(url("mauldasch"));
+    // gleicher Name, aber nachweislich ein anderer Raum
+    expect(streamLink(conf.rooms, { id: "x", name: "fork" })).toBe("");
+    expect(streamLink(conf.rooms, { name: "fork", ambiguous: true })).toBe("");
+    expect(streamLink([...conf.rooms, ...conf.rooms], { name: "fork" })).toBe("");
+    expect(streamLink(conf.rooms, { name: "" })).toBe("");
   });
   it("übersteht Unsinn", () => {
-    expect(parseStreams(null)).toEqual([]);
-    expect(parseStreams({})).toEqual([]);
-  });
-});
-
-describe("playableRecordings", () => {
-  it("MP4 in Originalsprache und HD zuerst", () => {
-    const ev = {
-      recordings: [
-        { url: "https://x/a.webm", mime: "video/webm", language: "deu-eng", hd: true, width: 1920 },
-        { url: "https://x/b.mp4", mime: "video/mp4", language: "eng", hd: true, width: 1920 },
-        { url: "https://x/c.mp4", mime: "video/mp4", language: "deu-eng", hd: false, width: 720 },
-        { url: "https://x/d.mp4", mime: "video/mp4", language: "deu-eng", hd: true, width: 1920 },
-        { url: "https://x/e.srt", mime: "application/x-subrip", language: "deu", hd: false, width: 0 },
-        { url: "https://x/f.mp3", mime: "audio/mpeg", language: "deu", hd: false, width: 0 },
-      ],
-    } as MediaEvent;
-    expect(playableRecordings(ev, "de").map((r) => r.url.split("/").pop())).toEqual(["d.mp4", "c.mp4", "b.mp4", "a.webm", "f.mp3"]);
+    for (const x of [null, {}, [1], [{ slug: "40c3", groups: 5 }]]) expect(parseLive(x, "40c3")?.rooms ?? []).toEqual([]);
   });
 });

@@ -45,7 +45,9 @@ pub fn run() {
                         let handle = handle.clone();
                         let target = url.to_string();
                         tauri::async_runtime::spawn(async move {
-                            let _ = handle.opener().open_url(target, None::<&str>);
+                            // Browser-Tab über der App (Android); mailto:, tel: … an die zuständige App
+                            let tab = target.starts_with("http").then_some("inAppBrowser");
+                            let _ = handle.opener().open_url(target, tab);
                         });
                         false
                     }

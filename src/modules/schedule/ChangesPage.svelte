@@ -1,11 +1,13 @@
 <!--
-  Änderungen am Fahrplan (#/schedule/changes, nur Favoriten: #/schedule/changes/favorites).
+  Änderungen am Fahrplan (#/schedule/changes): alles, worüber man informiert werden will und was
+  man noch nicht angesehen hat. Was hier zu sehen war, ist beim nächsten Öffnen weg.
   Neu = grün, geändert = orange (alter Wert durchgestrichen daneben), entfallen = rot und
   durchgestrichen. Die Art steht immer auch als Wort dabei, nicht nur als Farbe.
 -->
 <script module lang="ts">
-  /** Zustand der Seite für die Rückkehr aus einem Eintrag: sonst wäre inzwischen alles „früher“ */
-  const last = { eventId: "", seenBefore: 0, kind: "", onlyFav: false };
+  import type { Change as C } from "$lib/schedule/changes";
+  /** Zustand der Seite für die Rückkehr aus einem Eintrag: Die Liste ist sonst schon abgehakt */
+  const last = { eventId: "", list: [] as C[], kind: "", onlyFav: false };
 </script>
 
 <script lang="ts">
@@ -16,68 +18,58 @@
   import { cameBack } from "$lib/core/scroll";
   import { settings } from "$lib/core/settings.svelte";
   import { hubMeta } from "$lib/hub/meta.svelte";
-  import { isFavorite } from "$lib/notify/popup.svelte";
+  import { changesSeen } from "$lib/notify/popup.svelte";
   import { changedFields, countKinds, type Change, type Kind, type Snapshot } from "$lib/schedule/changes";
-  import { changeLog, loadChanges, markSeen } from "$lib/schedule/changes.svelte";
+  import { isFavorite, loadChanges, openChanges } from "$lib/schedule/changes.svelte";
   import { favorites, favoritesEnabled, loadFavorites, loadSchedule, scheduleState } from "$lib/schedule/sync.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
-  import PullToRefresh from "$lib/ui/PullToRefresh.svelte";
   import Spinner from "$lib/ui/Spinner.svelte";
   import FavoriteButton from "./FavoriteButton.svelte";
   import { longDate, shortDay, time } from "./format";
   import { view } from "./view.svelte";
 
-  let { favoritesOnly }: { favoritesOnly: boolean } = $props();
-
   const eventId = $derived(getEvent(settings.eventId).id);
   const tz = $derived(scheduleState.schedule?.timeZone ?? "Europe/Berlin");
 
-  /** Bis hierhin war beim Öffnen alles angesehen – trennt „neu für dich“ von früheren Änderungen */
-  let seenBefore = $state(0);
+  /** Was dieser Besuch der Seite zeigt; Neues kommt dazu, solange sie offen ist */
+  let all = $state.raw<Change[]>([]);
+  let kind = $state<"" | Kind>("");
+  let onlyFav = $state(false);
   let ready = $state(false);
+  let visible = $state(document.visibilityState === "visible");
 
-  // Beim Öffnen immer nachladen: Die Hintergrundprüfung kann Änderungen gemeldet haben, die
-  // die App selbst noch nicht kennt. Unverändert = kaum Datenverkehr (ETag).
-  const refresh = () => Promise.all([loadSchedule(eventId, true), loadFavorites(eventId)]);
   $effect(() => {
     const id = eventId;
     untrack(() => {
       ready = false;
+      all = [];
+      void loadSchedule(id);
+      void loadFavorites(id);
       void loadChanges(id).then(() => {
         if (id !== eventId) return;
-        const returning = cameBack() && last.eventId === id;
-        seenBefore = returning ? last.seenBefore : changeLog.seenAt;
-        if (returning) {
+        if (cameBack() && last.eventId === id) {
+          all = last.list;
           kind = last.kind as "" | Kind;
           onlyFav = last.onlyFav;
         }
         ready = true;
-        if (!returning) void refresh();
       });
     });
   });
-  // App über eine Benachrichtigung zurückgeholt, während diese Seite schon offen war
-  $effect(() => {
-    const onVisible = () => document.visibilityState === "visible" && void refresh();
-    document.addEventListener("visibilitychange", onVisible);
-    return () => document.removeEventListener("visibilitychange", onVisible);
-  });
   // Was gezeigt wird, gilt als angesehen – auch, was während des Lesens dazukommt
   $effect(() => {
-    if (!ready || changeLog.eventId !== eventId || document.visibilityState !== "visible") return;
-    if (Object.values(changeLog.changes).some((c) => c.at > changeLog.seenAt)) untrack(() => void markSeen());
+    if (!ready || !visible) return;
+    const open = openChanges();
+    if (!open.length) return;
+    untrack(() => {
+      const guids = new Set(open.map((c) => c.guid));
+      all = [...all.filter((c) => !guids.has(c.guid)), ...open];
+      changesSeen(open);
+    });
   });
-
-  let kind = $state<"" | Kind>("");
-  // svelte-ignore state_referenced_locally
-  let onlyFav = $state(favoritesOnly);
   $effect(() => {
-    onlyFav = favoritesOnly;
-  });
-
-  $effect(() => {
-    if (ready) Object.assign(last, { eventId, seenBefore, kind, onlyFav });
+    if (ready) Object.assign(last, { eventId, list: all, kind, onlyFav });
   });
 
   const KINDS: Record<Kind, { icon: string; label: { de: string; en: string } }> = {
@@ -86,34 +78,20 @@
     removed: { icon: "x-circle-fill", label: { de: "Entfällt", en: "Cancelled" } },
   };
 
-  const all = $derived(ready && changeLog.eventId === eventId ? Object.values(changeLog.changes) : []);
   const base = $derived(onlyFav ? all.filter(isFavorite) : all);
   const counts = $derived(countKinds(base));
   const startOf = (c: Change) => (c.now ?? c.old)!.startMs;
   const shown = $derived(base.filter((c) => !kind || c.kind === kind).sort((a, b) => startOf(a) - startOf(b)));
 
-  interface Block {
-    id: string;
-    title: string;
-    days: { label: string; items: Change[] }[];
-  }
-  function byDay(list: Change[]): Block["days"] {
-    const out: Block["days"] = [];
-    for (const c of list) {
+  const days = $derived.by(() => {
+    const out: { label: string; items: Change[] }[] = [];
+    for (const c of shown) {
       const label = longDate(startOf(c), tz);
-      const last = out[out.length - 1];
-      if (last?.label === label) last.items.push(c);
+      const prev = out[out.length - 1];
+      if (prev?.label === label) prev.items.push(c);
       else out.push({ label, items: [c] });
     }
     return out;
-  }
-  const blocks = $derived.by((): Block[] => {
-    const fresh = shown.filter((c) => c.at > seenBefore);
-    const older = shown.filter((c) => c.at <= seenBefore);
-    return [
-      { id: "fresh", title: t({ de: "Seit dem letzten Ansehen", en: "Since you last looked" }), days: byDay(fresh) },
-      { id: "older", title: t({ de: "Frühere Änderungen", en: "Earlier changes" }), days: byDay(older) },
-    ].filter((b) => b.days.length);
   });
 
   const place = (s: Snapshot) =>
@@ -133,11 +111,9 @@
 
 <PageHeader title={t({ de: "Änderungen", en: "Changes" })} back={view.entry ? href("schedule", view.entry) : href("schedule")} />
 
-<PullToRefresh onrefresh={refresh}>
-  {#if scheduleState.error}
-    <p class="error small" role="alert">{t({ de: "Aktualisieren fehlgeschlagen:", en: "Update failed:" })} {scheduleState.error}</p>
-  {/if}
+<svelte:document onvisibilitychange={() => (visible = document.visibilityState === "visible")} />
 
+<div>
   {#if all.length}
     <div class="chips" role="group" aria-label={t({ de: "Anzeigen", en: "Show" })}>
       <button class="chip" aria-pressed={kind === ""} onclick={() => (kind = "")}>{t({ de: "Alle", en: "All" })} {base.length}</button>
@@ -147,7 +123,7 @@
           {t(d.label)} {counts[k as Kind]}
         </button>
       {/each}
-      {#if favoritesEnabled()}
+      {#if favoritesEnabled() && settings.notifyScheduleChanges}
         <button class="chip" aria-pressed={onlyFav} onclick={() => (onlyFav = !onlyFav)}>
           <Icon name={onlyFav ? "star-fill" : "star"} />
           {t({ de: "Favoriten", en: "Favourites" })}
@@ -160,15 +136,13 @@
     <div class="center"><Spinner label={t({ de: "Fahrplan wird geladen …", en: "Loading schedule …" })} /></div>
   {:else if !shown.length}
     <p class="muted" role="status">
-      {all.length ? t({ de: "Keine passenden Änderungen.", en: "No matching changes." }) : t({ de: "Keine Änderungen am Fahrplan.", en: "No schedule changes." })}
+      {all.length ? t({ de: "Keine passenden Änderungen.", en: "No matching changes." }) : t({ de: "Keine neuen Änderungen.", en: "No new changes." })}
     </p>
   {/if}
 
-  {#each blocks as b (b.id)}
-    <section aria-labelledby="ch-{b.id}">
-      {#if blocks.length > 1 || b.id === "older"}<h2 id="ch-{b.id}">{b.title}</h2>{:else}<h2 id="ch-{b.id}" class="sr-only">{b.title}</h2>{/if}
-      {#each b.days as d (d.label)}
-        <h3>{d.label}</h3>
+  {#each days as d (d.label)}
+    <section>
+      <h2>{d.label}</h2>
         <ul class="list">
           {#each d.items as c (c.guid)}
             {@const now = (c.now ?? c.old)!}
@@ -196,15 +170,11 @@
             </li>
           {/each}
         </ul>
-      {/each}
     </section>
   {/each}
-</PullToRefresh>
+</div>
 
 <style>
-  .error {
-    color: var(--c-danger);
-  }
   .center {
     display: flex;
     justify-content: center;
@@ -236,13 +206,7 @@
   .chip[aria-pressed="true"] .mark {
     color: inherit;
   }
-  section + section {
-    margin-top: var(--space-5);
-  }
   h2 {
-    margin: 0 0 var(--space-2);
-  }
-  h3 {
     margin: var(--space-3) 0 var(--space-2);
     font-family: var(--font-mono);
     font-size: 1rem;

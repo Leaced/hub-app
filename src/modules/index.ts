@@ -31,7 +31,6 @@ import login from "./login/module";
 import events from "./events/module";
 import crash from "./crash/module";
 import profile from "./profile/module";
-import streams from "./streams/module";
 import wiki from "./wiki/module";
 import favoritesImport from "./import/module";
 
@@ -44,7 +43,8 @@ export const modules: AppModule[] = [
   schedule, // Fahrplan und Events (20)
   routeModule({ id: "sos", title: { de: "Self-organized Sessions", en: "Self-organized Sessions" }, icon: "person-video3", section: "conference", order: 21, target: "schedule", params: ["sos"] }),
   linkModule({ id: "lightning", title: { de: "Lightning Talks", en: "Lightning Talks" }, icon: "lightning", section: "conference", order: 22, href: "https://c3lt.de/" }),
-  streams, // 50 – nativ (streaming.media.ccc.de + media.ccc.de)
+  linkModule({ id: "streams", title: { de: "Streams", en: "Streams" }, icon: "camera-reels", section: "conference", order: 50, href: "https://streaming.media.ccc.de/{slug}" }),
+  linkModule({ id: "recordings", title: { de: "Aufzeichnungen", en: "Recordings" }, icon: "collection-play", section: "conference", order: 51, href: "https://media.ccc.de/c/{slug}" }),
   wiki, // 110 – nativ lesbar, Bearbeiten im Hub
   webModule({ id: "wiki-history", title: { de: "Letzte Änderungen (Wiki)", en: "Recent changes (Wiki)" }, icon: "book", section: "conference", order: 111, path: "wiki_/history/" }),
   webModule({ id: "exchanges", title: { de: "Tauschbörsen", en: "Exchanges" }, icon: "shop", section: "conference", order: 113, path: "exchanges/" }),

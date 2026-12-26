@@ -21,7 +21,8 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = [] }
 tauri-plugin-opener = "2"
-tauri-plugin-http = "2"
+# gzip: ohne diese Angabe kommen Fahrplan und Events (mehrere MB) unkomprimiert
+tauri-plugin-http = { version = "2", features = ["gzip"] }
 tauri-plugin-store = "2"
 tauri-plugin-os = "2"
 tauri-plugin-notification = "2"

@@ -33,34 +33,30 @@ describe("diffSessions", () => {
 });
 
 describe("mergeChanges", () => {
-  const change = (kind: Change["kind"], over: Partial<Change>): Change => ({ guid: "a", kind, at: NOW, favorite: false, ...over });
+  const change = (kind: Change["kind"], over: Partial<Change>): Change => ({ guid: "a", kind, favorite: false, ...over });
   const log = (c: Change): Changes => ({ [c.guid]: c });
   const A = snapshot(s("a"));
   const B = snapshot(s("a", { room: "access" }));
   const C = snapshot(s("a", { room: "inspect" }));
 
   it("sammelt nicht angesehene Änderungen gegenüber dem zuletzt bekannten Stand", () => {
-    const m = mergeChanges(log(change("changed", { old: A, now: B })), [change("changed", { old: B, now: C, at: NOW + 1 })], 0, NOW);
-    expect(m.a).toMatchObject({ kind: "changed", old: A, now: C, at: NOW + 1 });
+    const m = mergeChanges(log(change("changed", { old: A, now: B })), [change("changed", { old: B, now: C})], NOW);
+    expect(m.a).toMatchObject({ kind: "changed", old: A, now: C});
   });
   it("hebt sich auf: zurückverschoben oder neu und wieder entfallen", () => {
-    expect(mergeChanges(log(change("changed", { old: A, now: B })), [change("changed", { old: B, now: A })], 0, NOW)).toEqual({});
-    expect(mergeChanges(log(change("new", { now: A })), [change("removed", { old: A })], 0, NOW)).toEqual({});
+    expect(mergeChanges(log(change("changed", { old: A, now: B })), [change("changed", { old: B, now: A })], NOW)).toEqual({});
+    expect(mergeChanges(log(change("new", { now: A })), [change("removed", { old: A })], NOW)).toEqual({});
   });
   it("neu und dann geändert bleibt neu, entfallen und wieder da wird geändert oder verschwindet", () => {
-    expect(mergeChanges(log(change("new", { now: A })), [change("changed", { old: A, now: B })], 0, NOW).a).toMatchObject({ kind: "new", now: B });
-    expect(mergeChanges(log(change("removed", { old: A })), [change("new", { now: B })], 0, NOW).a).toMatchObject({ kind: "changed", old: A, now: B });
-    expect(mergeChanges(log(change("removed", { old: A })), [change("new", { now: A })], 0, NOW)).toEqual({});
+    expect(mergeChanges(log(change("new", { now: A })), [change("changed", { old: A, now: B })], NOW).a).toMatchObject({ kind: "new", now: B });
+    expect(mergeChanges(log(change("removed", { old: A })), [change("new", { now: B })], NOW).a).toMatchObject({ kind: "changed", old: A, now: B });
+    expect(mergeChanges(log(change("removed", { old: A })), [change("new", { now: A })], NOW)).toEqual({});
   });
-  it("nach dem Ansehen beginnt der Vergleich neu; ein Favorit bleibt markiert", () => {
-    const m = mergeChanges(log(change("changed", { old: A, now: B, favorite: true })), [change("changed", { old: B, now: C, at: NOW + 5 })], NOW, NOW);
-    expect(m.a).toMatchObject({ old: B, now: C, favorite: true });
-  });
-  it("dieselbe Änderung noch einmal erkannt gilt nicht als neu", () => {
-    const m = mergeChanges(log(change("changed", { old: A, now: B })), [change("changed", { old: A, now: B, at: NOW + 9 })], 0, NOW);
-    expect(m.a.at).toBe(NOW);
+  it("ein Favorit bleibt markiert, dieselbe Änderung noch einmal erkannt ändert nichts", () => {
+    const known = log(change("changed", { old: A, now: B, favorite: true }));
+    expect(mergeChanges(known, [change("changed", { old: A, now: B })], NOW)).toEqual(known);
   });
   it("vergisst Vergangenes", () => {
-    expect(mergeChanges(log(change("changed", { old: A, now: B })), [], 0, at("15:00"))).toEqual({});
+    expect(mergeChanges(log(change("changed", { old: A, now: B })), [], at("15:00"))).toEqual({});
   });
 });

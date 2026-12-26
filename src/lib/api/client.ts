@@ -6,7 +6,7 @@
  */
 import { getEvent } from "$lib/config/events";
 import { currentToken, settings } from "$lib/core/settings.svelte";
-import { httpRead } from "$lib/core/net";
+import { httpRead, readText } from "$lib/core/net";
 import type { ApiErrorItem } from "./types";
 
 export class ApiError extends Error {
@@ -58,9 +58,9 @@ export async function apiV2<T>(path: string, opts: RequestOptions = {}): Promise
     body = JSON.stringify(opts.body);
   }
 
-  const { res, text } = await httpRead(v2Url(path, opts.query, opts.base), { method: opts.method ?? "GET", headers, body, timeoutMs: opts.timeoutMs }, async (res) => ({
+  const { res, text } = await httpRead(v2Url(path, opts.query, opts.base), { method: opts.method ?? "GET", headers, body, timeoutMs: opts.timeoutMs }, async (res, alive) => ({
     res,
-    text: await res.text(),
+    text: await readText(res, alive),
   }));
   let json: unknown = null;
   try {

@@ -94,7 +94,6 @@ body {
   line-height: 1.5;
   -webkit-tap-highlight-color: transparent;
   overflow-wrap: break-word; /* wie im Hub: lange Wörter umbrechen */
-  overscroll-behavior-y: contain; /* Herunterziehen übernimmt PullToRefresh.svelte */
 }
 
 body::before {

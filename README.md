@@ -9,8 +9,8 @@ Nicht vom CCC. Läuft auf **Android** und **Linux** (Tauri 2, Svelte 5).
 - **Wiki** nativ lesbar: Seiten, Seitenliste mit Suche, Sprungmarken, Hinweiskästen; Wiki-Links öffnen in der App.
   Gelesene Seiten bleiben offline verfügbar. Bearbeiten, Verlauf und Seiten nur für Angemeldete öffnen im Hub
   (dafür gibt es keine API – die App liest die öffentlichen Seiten des Hubs)
-- **Streams** nativ: Livestreams (streaming.media.ccc.de, HLS über die Webansicht bzw. hls.js, Audio-only,
-  Übersetzung) und Aufzeichnungen (media.ccc.de); im Fahrplan „Live ansehen“ / „Aufzeichnung ansehen“
+- **Streams** und **Aufzeichnungen**: Links zu streaming.media.ccc.de und media.ccc.de, am Vortrag und am Raum
+  direkt zum passenden Livestream (Zuordnung über die Raum-ID) bzw. zur Aufzeichnung
 - **Assemblies** und **Projekte** nativ, mit Favoriten (Hub-Konto)
 - **Räume** nativ (`/rooms/`): Typ, Plätze, Aufzeichnung, Beschreibung, nächste Einträge
 - **Nachrichten** nativ (`/messages/`): Posteingang/-ausgang, lesen, antworten, löschen, neue DN mit Empfänger-Vorschlägen, Zähler für ungelesene
@@ -167,11 +167,11 @@ Contents, Pull requests, Issues, Workflows: Read and write).
 ## Sicherheit
 
 - Hub-Seiten laufen in derselben Webansicht, haben aber **keinen** Zugriff auf App-Funktionen.
-- Nur `https://*.ccc.de` und `https://*.cccv.de` laden in der App, alles andere im System-Browser.
+- Nur Hub-Seiten (`https://*.ccc.de/…/hub/…`, Anmeldung auch über `*.cccv.de`) laden in der App, alles andere im
+  Browser-Tab des Systems (Custom Tab).
 - API-Anfragen nur an `https://*.ccc.de` und die Konfigurationsdatei im Repo (siehe `capabilities/default.json`).
-- Videos: `media-src https:` (Aufzeichnungen kommen von wechselnden Spiegelservern), hls.js lädt Streams von
-  `https://*.c3voc.de` (`connect-src`). Inhalte aus dem Hub-Wiki werden vor der Anzeige bereinigt (nur Text,
-  Links und Bilder; keine Skripte, Stile, Formulare).
+- Inhalte aus dem Hub-Wiki werden vor der Anzeige bereinigt (nur Text, Links und Bilder;
+  keine Skripte, Stile, Formulare).
 - Nachgeladene Konfiguration wird streng geprüft: nur `https://*.ccc.de`, Menüpfade nur innerhalb des Hubs.
 - Der API-Token liegt unverschlüsselt im App-Datenordner.
 

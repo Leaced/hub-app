@@ -14,6 +14,23 @@ export type HubDoc =
   | { status: "unpublished"; doc: Document; url: string }
   | { status: "http"; code: number; url: string };
 
+/** Teile einer Hub-Seite, die nicht zum Inhalt gehören */
+const CHROME =
+  "nav, header, footer, form, dialog, [popover], script, style, #messages, #hub-main-navbar, .hub-main-navbar, .hub-mobile-navbar, .hub-top-nav, .hub-breadcrumbs, .btn, .visually-hidden";
+
+/**
+ * Inhalt einer Hub-Seite über den Seitenaufbau (Ziel des Sprunglinks „Zum Inhalt“), ohne
+ * Kopf, Menü und Knöpfe. Rückfall, wenn die Seite nicht die Klassen benutzt, die der
+ * veröffentlichte Hub-Code kennt. null = kein Inhaltsbereich, also wohl keine Hub-Seite.
+ */
+export function pageContent(doc: Document): Element | null {
+  const root = doc.querySelector("#content") ?? doc.querySelector("main");
+  if (!root) return null;
+  const copy = root.cloneNode(true) as Element;
+  for (const el of copy.querySelectorAll(CHROME)) el.remove();
+  return copy;
+}
+
 /** Wirft nur, wenn der Hub nicht erreichbar ist (offline, Zeitüberschreitung). */
 export async function fetchHubDoc(url: string): Promise<HubDoc> {
   return httpRead<HubDoc>(url, { headers: { Accept: "text/html" }, timeoutMs: TIMEOUT_MS }, async (res) => {

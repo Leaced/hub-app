@@ -84,9 +84,13 @@
   });
 
   const title = $derived(
-    mode === "list" ? t({ de: "Wiki-Seiten", en: "Wiki pages" }) : page?.status === "ok" ? page.title : isStart ? "Wiki" : path[path.length - 1],
+    mode === "list" ? t({ de: "Wiki-Seiten", en: "Wiki pages" }) : isStart ? "Wiki" : page?.status === "ok" ? page.title : path[path.length - 1],
   );
-  const open = (sub?: "edit" | "history") => openHubPage(wikiUrl(event, settings.lang, path, sub));
+  /** Adresse der gezeigten Seite – sie kann in der anderen Sprache liegen (siehe fetchWikiPage) */
+  const open = (sub?: "edit" | "history") => {
+    const lang = page?.url.startsWith(`${event.hubBase}/${settings.lang === "de" ? "en" : "de"}/`) ? (settings.lang === "de" ? "en" : "de") : settings.lang;
+    openHubPage(wikiUrl(event, lang, path, sub));
+  };
 </script>
 
 <PageHeader {title} back={mode === "list" || !isStart ? href("wiki") : undefined}>

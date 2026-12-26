@@ -11,7 +11,7 @@
  */
 import type { EventConfig } from "$lib/config/events";
 import { cachedResource, idbDelete, idbGet, idbSet } from "$lib/storage/idb";
-import { fetchHubDoc } from "./fetch";
+import { fetchHubDoc, pageContent } from "./fetch";
 import { linkTarget, sanitize } from "./wiki";
 
 export type WikiPage =
@@ -44,20 +44,44 @@ export function wikiUrl(ev: Pick<EventConfig, "hubBase">, lang: string, path: st
   return `${ev.hubBase}/${lang}/wiki/${parts.join("/")}${parts.length ? "/" : ""}${sub ? sub + "/" : ""}`;
 }
 
-/** Seite aus dem HTML einer Hub-Wiki-Seite lesen (rein, testbar). */
+/** Hinweise des Hubs statt einer Seite (static_page.html.j2, deutsch und englisch) */
+const MISSING = /Seite existiert nicht|missing page|page does not exist/i;
+const PRIVATE = /Seite ist privat|page is private/i;
+
+/** Seite aus dem HTML einer Hub-Wiki-Seite lesen (rein, testbar). Wirft, wenn es keine Hub-Seite ist. */
 export function parseWikiPage(doc: Document, url: string, ev: Pick<EventConfig, "hubBase">, fallbackTitle: string): WikiPage {
-  const article = doc.querySelector("article.hub-text");
+  const heading = (doc.querySelector("h1.hub-head-page") ?? doc.querySelector("#content h1, main h1"))?.textContent?.trim() ?? "";
+  let article = doc.querySelector("article.hub-text");
   if (!article) {
-    // static_page.html.j2: „This Page is private“ (danger) bzw. „does not exist“ (warning/info)
-    return { status: doc.querySelector("#content .hub-alert--danger, main .hub-alert--danger") ? "private" : "missing", url };
+    // Anderer Aufbau als im bekannten Hub-Code: erst Hinweise ausschließen, dann den ganzen Inhalt nehmen
+    article = pageContent(doc);
+    if (!article) throw new Error(`Unerwartete Antwort vom Hub: ${doc.title.trim().slice(0, 80) || "leere Seite"}`);
+    const text = article.textContent?.trim() ?? "";
+    if (text.length < 400) {
+      if (PRIVATE.test(text)) return { status: "private", url };
+      if (!text || MISSING.test(text) || MISSING.test(doc.title)) return { status: "missing", url };
+    }
   }
-  const heading = doc.querySelector("h1.hub-head-page")?.textContent?.trim() ?? "";
   const title = heading.replace(/^Wiki:\s*/, "") || fallbackTitle;
   sanitize(article, url, ev);
+  // Der Titel steht schon in der oberen Leiste der App
+  const first = article.querySelector("h2");
+  if (first?.textContent?.trim() === title && !first.previousElementSibling) first.remove();
   return { status: "ok", title, html: article.innerHTML.trim(), url };
 }
 
+/**
+ * Wiki-Seiten gelten im Hub oft nur für eine Sprache; in der anderen heißt es dann
+ * „existiert nicht“. Deshalb danach die zweite Sprache versuchen.
+ */
 export async function fetchWikiPage(ev: EventConfig, lang: string, path: string[]): Promise<WikiPage> {
+  const page = await fetchWikiPageIn(ev, lang, path);
+  if (page.status !== "missing") return page;
+  const other = await fetchWikiPageIn(ev, lang === "de" ? "en" : "de", path).catch(() => page);
+  return other.status === "missing" ? page : other;
+}
+
+async function fetchWikiPageIn(ev: EventConfig, lang: string, path: string[]): Promise<WikiPage> {
   const url = wikiUrl(ev, lang, path);
   const res = await fetchHubDoc(url);
   if (res.status === "private") return { status: "private", url };

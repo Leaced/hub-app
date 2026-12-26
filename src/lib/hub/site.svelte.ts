@@ -13,7 +13,7 @@
  */
 import type { EventConfig } from "$lib/config/events";
 import { cachedResource, idbGet, idbSet } from "$lib/storage/idb";
-import { fetchHubDoc, type HubDoc } from "./fetch";
+import { fetchHubDoc, pageContent, type HubDoc } from "./fetch";
 import { sanitize } from "./wiki";
 
 export interface HubNavItem {
@@ -92,8 +92,9 @@ export function parseNav(doc: Document, base: string): HubNavItem[] | null {
 }
 
 /** Inhalt der Startseite: Widget-Seite (.hub-vlayout) oder Wiki-Inhalt (article.hub-text). */
-function extractContent(doc: Document, base: string, ev: EventConfig): string | null {
-  const root = doc.querySelector("main .hub-vlayout, .hub-vlayout") ?? doc.querySelector("article.hub-text");
+function extractContent(doc: Document, base: string, ev: EventConfig, published: boolean): string | null {
+  const root =
+    doc.querySelector("main .hub-vlayout, .hub-vlayout") ?? doc.querySelector("article.hub-text") ?? (published ? pageContent(doc) : null);
   if (!root) return null;
   // Streams der Startseite (vocPlayer) gibt es in der App nativ
   for (const el of root.querySelectorAll(".hub-hlayout, .hub-index-stream__name")) el.remove();
@@ -122,7 +123,7 @@ export async function fetchHubSite(ev: EventConfig, lang: string): Promise<HubSi
       site.nav = parseNav(page.doc, page.url);
       if (site.nav) site.navAt = Date.now();
     }
-    site.content ??= extractContent(page.doc, page.url, ev);
+    site.content ??= extractContent(page.doc, page.url, ev, page.status === "ok");
     if (site.nav && site.content) break;
   }
   // Hub gar nicht erreichbar → nichts zwischenspeichern (später erneut versuchen)

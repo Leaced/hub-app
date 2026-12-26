@@ -179,9 +179,18 @@
     }
   }
 
+  // Anmeldeseite: „Angemeldet bleiben“ vorauswählen (sichtbar, abwählbar). Sonst gilt die
+  // Sitzung nur bis zum Ende der App und Seiten wie „Letzte Änderungen“ fragen jedes Mal neu.
+  function rememberLogin() {
+    if (!/\/accounts\/login\/?$/.test(location.pathname)) return;
+    var box = document.querySelector('input[type="checkbox"][name="remember"]');
+    if (box) box.checked = true;
+  }
+
   function start() {
     applyFontScale();
     ensureBack();
+    rememberLogin();
     runSetup();
     // Falls die Seite den Knopf entfernt (neu gerenderte Inhalte), wieder einfügen
     try {

@@ -62,7 +62,23 @@ describe("parseWikiPage", () => {
     const p = parseWikiPage(page(`<div class="hub-card"><article class="hub-text"><section class="hub-markdown"><p>Hallo</p></section></article></div>`), `${H}/de/wiki/venue/`, ev, "venue");
     expect(p).toEqual({ status: "ok", title: "Gebäude", html: "<p>Hallo</p>", url: `${H}/de/wiki/venue/` });
   });
+  it("liest Seiten auch bei unbekanntem Aufbau – ohne Kopf, Knöpfe und doppelten Titel", () => {
+    const d = doc(
+      `<nav><a href="/x">Menü</a></nav><main id="content"><div id="messages"><div class="hub-alert hub-alert--danger">Hinweis der Konferenz</div></div>
+       <h1>start</h1><div class="hub-top-nav"><form><input></form></div><a class="btn" href="history/">Verlauf</a>
+       <div class="neu"><h2>start</h2><p>Willkommen im Wiki</p></div></main><footer>Impressum</footer>`,
+    );
+    const p = parseWikiPage(d, `${H}/de/wiki/start/`, ev, "start");
+    expect(p).toMatchObject({ status: "ok", title: "start" });
+    const html = p.status === "ok" ? p.html : "";
+    expect(html).toContain("<p>Willkommen im Wiki</p>");
+    expect(html).not.toMatch(/Verlauf|Hinweis|Impressum|Menü/);
+  });
+  it("hält fremde Antworten nicht für eine fehlende Seite", () => {
+    expect(() => parseWikiPage(doc("<title>Bitte warten</title><p>Prüfung</p>"), "u", ev, "x")).toThrow(/Bitte warten/);
+  });
   it("erkennt fehlende und private Seiten", () => {
+    expect(parseWikiPage(page(`<div class="alert">Diese Seite existiert nicht.</div>`), "u", ev, "x").status).toBe("missing");
     expect(parseWikiPage(page(`<div class="hub-alert hub-alert--warning">This page does not exist.</div>`), "u", ev, "x").status).toBe("missing");
     expect(parseWikiPage(page(`<div class="hub-alert hub-alert--danger">This Page is private.</div>`), "u", ev, "x").status).toBe("private");
   });

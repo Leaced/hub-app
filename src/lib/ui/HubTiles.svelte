@@ -69,7 +69,7 @@
     { id: "messages", label: { de: "Nachrichten", en: "Messages" }, icon: "envelope", run: () => go("messages") },
     {
       id: "event",
-      label: { de: "Veranstaltung", en: "Event" },
+      label: { de: "Event", en: "Event" },
       icon: "grid-3x3-gap",
       options: () => [
         {
@@ -219,11 +219,12 @@
     justify-content: center;
     gap: 0.25rem;
     min-height: 2.75rem;
-    padding: 0.5rem 0.25rem;
-    background: var(--c-surface);
-    border: 1px solid var(--c-border);
+    padding: 0.5rem 0.125rem;
+    /* wie .hub-navbar-tile: leichte Fläche ohne Rahmen, Symbol und Text in der Zweitfarbe */
+    background: color-mix(in srgb, var(--c-text) 6%, transparent);
+    border: 1px solid transparent;
     border-radius: var(--radius);
-    color: var(--c-text);
+    color: var(--c-secondary);
     cursor: pointer;
   }
   .tile {
@@ -250,8 +251,10 @@
     color: var(--c-primary);
   }
   .label {
-    font-size: 0.75rem;
+    /* so klein, dass „Nachrichten“ auch in der breiten Hack-Schrift in eine Zeile passt */
+    font-size: 0.7rem;
     line-height: 1.2;
+    hyphens: auto;
     overflow-wrap: anywhere;
   }
   .panel {

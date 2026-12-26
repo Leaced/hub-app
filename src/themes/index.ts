@@ -23,6 +23,7 @@ export const THEMES: ThemeInfo[] = [
   { id: "hub-high-contrast", label: "Hub hoher Kontrast", scheme: "dark" },
   { id: "39c3", label: "39C3 Power Cycles", scheme: "dark" },
   { id: "40c3", label: "40C3 Model Citizens", scheme: "dark" },
+  { id: "40c3-proportional", label: "40C3 (Proportionalschrift)", scheme: "dark" },
   { id: "40c3-light", label: "40C3 Model Citizens hell", scheme: "light" },
 ];
 

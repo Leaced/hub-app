@@ -1,14 +1,15 @@
 /*
- * 40C3 "Model Citizens"
- * Nach dem offiziellen Styleguide (v1, 06.11.2026), Design: mcgraw.
- * https://events.ccc.de/congress/2026/infos/styleguide/
- * Design-Konzept und Assets: CC0 1.0.
+ * 40C3 "Model Citizens" – wie das Design „40C3“ im Hub.
  *
- * Farben (Styleguide-Variablen):
- *   --color-dark #001300, --color-neutral #ebedf0, --color-primary #75b44b,
- *   additional-01..07: #15ada3 #9fa4e8 #c892d6 #ee5da2 #ea6f82 #f88a30 #ffbc40
+ * Farben und Schriften des Hub-Designs (plainui/themes/40c3): dunkelgrüner Grund, Bernstein
+ * für Links und Aktionen, Grün für Abschnitte und Kacheln, Text in Hack. Übernommen aus
+ * https://github.com/weberval/40c3-badgemagic-rs-workshop (docs/assets/style.css, dort aus
+ * dem Hub entnommen), weil der Hub-Quellcode dieses Designs noch nicht vorliegt.
+ * Nicht belegt, sondern passend gewählt: Flächen- und Rahmenfarben sowie das helle Design
+ * (der Hub hat für die 40C3 kein helles).
+ *
+ * Styleguide: https://events.ccc.de/congress/2026/infos/styleguide/ (Design: mcgraw, CC0 1.0).
  * Schriften: Jersey 10 (OFL-1.1), Hack (MIT/Bitstream Vera). Lizenzen: fonts/40c3/.
- * Motive: einfache Formen und Linien, manchmal in einer Box → eckige Karten.
  */
 @font-face {
   font-family: "Jersey 10";
@@ -18,60 +19,77 @@
   font-display: swap;
 }
 @font-face {
+  font-family: "Jersey 10";
+  src: url("./fonts/40c3/jersey-10-latin-ext-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-024F, U+1E00-1EFF;
+}
+@font-face {
   font-family: "Hack";
-  src: url("./fonts/40c3/hack-regular-subset.woff2") format("woff2");
+  src: url("./fonts/40c3/hack-regular.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "Hack";
-  src: url("./fonts/40c3/hack-bold-subset.woff2") format("woff2");
+  src: url("./fonts/40c3/hack-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Hack";
+  src: url("./fonts/40c3/hack-bold.woff2") format("woff2");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
 }
 
-/*
- * Umsetzung wie die Hub-Themes (39c3.scss): wenige Variablen – schwarzer Hintergrund,
- * Text, zwei Akzentfarben aus dem Styleguide (Primärgrün + additional-06 Orange wie im Logo),
- * die sich wie bei 39C3 (Grün/Lila) in Überschriften abwechseln. Display-Schrift nur in
- * Seitenköpfen, Hack für Zwischenüberschriften/Metadaten, Fließtext serifenlos.
- */
 [data-theme="40c3"],
+[data-theme="40c3-proportional"],
 [data-theme="40c3-light"] {
+  --font-body: "Hack", ui-monospace, monospace;
   --font-heading: "Jersey 10", "Hack", monospace;
   --font-mono: "Hack", ui-monospace, monospace;
   --fw-heading: 400;
+  /* Hack läuft breit: Fließtext etwas kleiner, Pixelschrift dafür größer */
+  --fs-base: 0.9375rem;
+  --fs-small: 0.8125rem;
   --fs-h1: 2.4rem;
+  --fs-h2: 1.6rem;
   --radius: 0;
   --radius-lg: 0;
 }
 
-[data-theme="40c3"] h2,
-[data-theme="40c3-light"] h2 {
-  font-family: var(--font-mono);
-  font-weight: 700;
-  font-size: 1.05rem;
+/* wie „40C3 (Proportionalschrift)“ im Hub: gleiche Farben, Fließtext in Systemschrift */
+[data-theme="40c3-proportional"] {
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Liberation Sans", Arial, sans-serif;
+  --fs-base: 1rem;
+  --fs-small: 0.875rem;
 }
 
-[data-theme="40c3"] {
-  --c-bg: #000000;
-  --c-surface: #0d0f0d;
-  --c-surface-2: #181b18;
+[data-theme="40c3"],
+[data-theme="40c3-proportional"] {
+  --c-bg: #001300;
+  --c-surface: #0d210d;
+  --c-surface-2: #183018;
   --c-text: #ebedf0;
   --c-text-strong: #ffffff;
-  --c-text-muted: #a3aca3;
-  --c-border: #2a2f2a;
-  --c-primary: #75b44b;
+  --c-text-muted: rgba(235, 237, 240, 0.72);
+  --c-border: rgba(235, 237, 240, 0.16);
+  --c-primary: #ffbc40;
   --c-on-primary: #001300;
-  --c-secondary: #f88a30;
+  --c-secondary: #75b44b;
   --c-on-secondary: #001300;
-  --c-heading-1: #75b44b;
-  --c-heading-2: #f88a30;
-  --c-category: #f88a30;
-  --c-success: #75b44b;
-  --c-warning: #ffbc40;
+  --c-link: #ffbc40;
+  --c-heading-1: #ebedf0;
+  --c-heading-2: #75b44b;
+  --c-category: #ebedf0;
+  --c-success: #15ada3;
+  --c-warning: #f88a30;
   --c-danger: #ea6f82;
   --c-focus: #ebedf0;
   color-scheme: dark;
@@ -85,16 +103,17 @@
   --c-text-strong: #001300;
   --c-text-muted: #4a554a;
   --c-border: #c4cbc4;
-  --c-primary: #75b44b;
-  --c-on-primary: #001300;
   /* abgedunkelte Akzente für Text-Kontrast auf Hell */
-  --c-secondary: #a34b00;
+  --c-primary: #7a4d00;
+  --c-on-primary: #ffffff;
+  --c-secondary: #2f6a1a;
   --c-on-secondary: #ffffff;
-  --c-heading-1: #2f6a1a;
-  --c-heading-2: #a34b00;
-  --c-category: #a34b00;
-  --c-success: #2f6a1a;
-  --c-warning: #8a5a00;
+  --c-link: #7a4d00;
+  --c-heading-1: #001300;
+  --c-heading-2: #2f6a1a;
+  --c-category: #001300;
+  --c-success: #0b625c;
+  --c-warning: #a34b00;
   --c-danger: #a3244f;
   --c-focus: #001300;
   --shadow: 0 2px 8px rgba(0, 19, 0, 0.12);

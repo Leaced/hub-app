@@ -194,13 +194,19 @@
       <h2>{t({ de: "Direkt teilen", en: "Share directly" })}</h2>
       <ol>
         <li>{t({ de: "In EventFahrplan die Favoriten öffnen", en: "Open the favourites in EventFahrplan" })}</li>
-        <li>{t({ de: "Teilen → „Als JSON teilen“", en: "Share → “Share as JSON”" })}</li>
+        <li>{t({ de: "Teilen → „Als Text teilen“", en: "Share → “Share as text”" })}</li>
         <li>{t({ de: "„Hub Companion“ auswählen", en: "Pick “Hub Companion”" })}</li>
       </ol>
+      <p class="small muted">
+        {t({
+          de: "„Als JSON teilen“ geht auch, bleibt bei vielen Favoriten aber manchmal ohne Wirkung.",
+          en: "“Share as JSON” works too, but sometimes does nothing if you have many favourites.",
+        })}
+      </p>
     </section>
     <section class="stack card">
       <h2>{t({ de: "Aus einer Datei", en: "From a file" })}</h2>
-      <p>{t({ de: "Gespeicherter Export aus EventFahrplan, als JSON oder als Text.", en: "A saved EventFahrplan export, as JSON or as text." })}</p>
+      <p>{t({ de: "Gespeicherter Export aus EventFahrplan, als Text oder JSON.", en: "A saved EventFahrplan export, as text or JSON." })}</p>
       <div><FilePicker /></div>
     </section>
   {/if}

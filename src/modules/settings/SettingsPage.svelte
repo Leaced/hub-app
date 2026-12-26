@@ -88,8 +88,8 @@
     <h2>{t({ de: "Favoriten importieren", en: "Import favourites" })}</h2>
     <p class="small muted">
       {t({
-        de: "Aus einem Export der App „EventFahrplan“ (JSON oder Text). Vor dem Übernehmen siehst du eine Vorschau.",
-        en: "From an export of the “EventFahrplan” app (JSON or text). You see a preview before anything is imported.",
+        de: "Aus einem Export der App „EventFahrplan“ (Text oder JSON). Vor dem Übernehmen siehst du eine Vorschau.",
+        en: "From an export of the “EventFahrplan” app (text or JSON). You see a preview before anything is imported.",
       })}
     </p>
     <div class="row">

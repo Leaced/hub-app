@@ -4,7 +4,10 @@
  * EventFahrplan (https://github.com/EventFahrplan/EventFahrplan), Favoriten → Teilen:
  *  - „als JSON“ (sharing/JsonSessionFormat.kt): {"lectures":[{"lecture_id","title","starts_at","url",…}]}
  *    lecture_id ist die GUID aus dem Fahrplan, dieselbe wie im Hub
- *  - „als Text“ (sharing/SimpleSessionFormat.kt): Titel, Datum, Link; Einträge getrennt durch „---“
+ *    Enthält alle Beschreibungen und geht als ein Intent hinaus: Bei vielen Favoriten vermutlich
+ *    zu groß für Android, dann passiert dort nichts. Deshalb empfiehlt die Anleitung den Text.
+ *  - „als Text“ (sharing/SimpleSessionFormat.kt): Titel, Datum, Link; Einträge getrennt durch „---“.
+ *    Der Slug im Hub-Link ist eindeutig, auch bei mehrfach angebotenen Workshops mit gleichem Titel.
  */
 import type { Session } from "./types";
 

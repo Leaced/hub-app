@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractRedeemToken } from "./redeem";
+import { extractRedeemToken, linkEvent } from "./redeem";
 
 const HOSTS = ["events.ccc.de"];
 
@@ -27,5 +27,14 @@ describe("extractRedeemToken", () => {
     expect(extractRedeemToken("https://events.ccc.de/congress/2026/hub/wiki/start", HOSTS)).toBeNull();
     expect(extractRedeemToken("hello world")).toBeNull();
     expect(extractRedeemToken("")).toBeNull();
+  });
+});
+
+describe("linkEvent", () => {
+  it("findet die Veranstaltung zum Link", () => {
+    const events = [2026, 2025].map((y) => ({ hubBase: `https://events.ccc.de/congress/${y}/hub` }));
+    expect(linkEvent(" https://events.ccc.de/congress/2025/hub/me/redeem_badge/abc123def/", events)).toBe(events[1]);
+    expect(linkEvent("https://events.ccc.de/congress/2024/hub/me/redeem_badge/abc123def/", events)).toBeNull();
+    expect(linkEvent("abc123def", events)).toBeNull();
   });
 });

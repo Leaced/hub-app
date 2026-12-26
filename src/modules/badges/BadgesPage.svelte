@@ -2,17 +2,18 @@
   import { listBadges, listMyBadges, redeemBadge } from "$lib/api/hub";
   import { ApiError } from "$lib/api/client";
   import type { Badge } from "$lib/api/types";
-  import { allowedHubHosts, getEvent } from "$lib/config/events";
+  import { allowedHubHosts, getEvent, getEvents } from "$lib/config/events";
   import { t } from "$lib/core/i18n";
-  import { href } from "$lib/core/router.svelte";
-  import { currentToken, settings } from "$lib/core/settings.svelte";
-  import { extractRedeemToken } from "$lib/hub/redeem";
-  import { openExternal } from "$lib/hub/web";
+  import { href, replaceRoute } from "$lib/core/router.svelte";
+  import { settings } from "$lib/core/settings.svelte";
+  import { extractRedeemToken, linkEvent } from "$lib/hub/redeem";
+  import { nativeAvailable, nativeCall } from "$lib/native/bridge";
   import Async from "$lib/ui/Async.svelte";
   import Button from "$lib/ui/Button.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
   import SearchField from "$lib/ui/SearchField.svelte";
   import BadgeTile from "./BadgeTile.svelte";
+  import CameraHint from "./CameraHint.svelte";
   import ManageBadges from "./ManageBadges.svelte";
   import QrScanner from "./QrScanner.svelte";
   import { scannerAvailable } from "./scanner";
@@ -29,8 +30,6 @@
   let canScan = $state(false);
   scannerAvailable().then((v) => (canScan = v));
 
-  const hasToken = $derived(!!currentToken());
-
   function filter(list: Badge[]): Badge[] {
     const q = query.trim().toLowerCase();
     return q ? list.filter((b) => (b.name + " " + (b.location ?? "")).toLowerCase().includes(q)) : list;
@@ -43,9 +42,13 @@
       message = { kind: "error", text: t({ de: "Das ist kein Badge-Code des Hubs.", en: "This is not a Hub badge code." }) };
       return;
     }
-    if (!hasToken) {
-      // Ohne API-Token: im Hub einlösen (dort ist man per Cookie angemeldet).
-      openExternal(`${getEvent(settings.eventId).hubBase}/me/redeem_badge/${encodeURIComponent(token)}/`);
+    const from = linkEvent(raw, getEvents());
+    const event = getEvent(settings.eventId);
+    if (from && from.id !== event.id) {
+      message = {
+        kind: "error",
+        text: t({ de: `Dieser Code gehört zu ${from.name}, gewählt ist ${event.name}.`, en: `This code belongs to ${from.name}, but ${event.name} is selected.` }),
+      };
       return;
     }
     busy = true;
@@ -74,6 +77,29 @@
     }
   }
 
+  // Mit einer Kamera-App gescannt (#/badges/link, BadgeLink.kt). Solche Links kann jede Webseite
+  // öffnen, deshalb erst nachfragen.
+  let offered = $state("");
+  let offer: HTMLElement | undefined = $state();
+  $effect(() => {
+    if (params[0] === "link") replaceRoute("badges");
+    // Auch ohne die Adresse nachsehen: Wer beim Scannen noch nicht angemeldet war, kommt später hierher
+    if (!nativeAvailable()) return;
+    void nativeCall<string>("takeBadge")
+      .catch(() => "")
+      .then((link) => {
+        if (!link) return;
+        message = null;
+        offered = link;
+      });
+  });
+  $effect(() => offer?.focus());
+  function collect() {
+    const link = offered;
+    offered = "";
+    void handleInput(link);
+  }
+
   let scanning = $state(false);
   $effect(() => {
     if (params[0] === "scan" && canScan) {
@@ -96,6 +122,16 @@
 {/if}
 
 <div class="stack">
+  {#if offered}
+    <section class="redeem stack" bind:this={offer} tabindex="-1" aria-labelledby="offer-title">
+      <h2 id="offer-title">{t({ de: "Badge einsammeln?", en: "Collect badge?" })}</h2>
+      <p>{t({ de: "Du hast einen Badge-Code gescannt.", en: "You scanned a badge code." })}</p>
+      <div class="row">
+        <Button icon="award" onclick={collect}>{t({ de: "Einsammeln", en: "Collect" })}</Button>
+        <Button variant="ghost" onclick={() => (offered = "")}>{t({ de: "Abbrechen", en: "Cancel" })}</Button>
+      </div>
+    </section>
+  {/if}
   <section class="redeem stack">
     {#if canScan}
       <Button icon="qr-code-scan" onclick={() => ((message = null), (scanning = true))} disabled={busy}>{t({ de: "QR-Code scannen", en: "Scan QR code" })}</Button>
@@ -117,15 +153,7 @@
     </form>
     {#if busy}<Spinner label={t({ de: "Wird eingelöst …", en: "Redeeming …" })} />{/if}
     {#if message}<p class="msg {message.kind}" role="status">{message.text}</p>{/if}
-    {#if !hasToken}
-      <p class="small muted">
-        {t({
-          de: "Ohne API-Token wird der Code im Hub eingelöst. Mit Token geht es direkt in der App –",
-          en: "Without an API token, codes are redeemed in the Hub. With a token it works right in the app –",
-        })}
-        <a href={href("settings")}>{t({ de: "Token eintragen", en: "add token" })}</a>.
-      </p>
-    {/if}
+    <CameraHint />
   </section>
 
   <nav class="tabs" aria-label="Badges">
@@ -141,19 +169,6 @@
   {#key `${tab}-${reloadKey}-${settings.eventId}`}
     {#if tab === "manage"}
       <ManageBadges />
-    {:else if tab === "mine" && !hasToken}
-      <p class="muted">
-        {t({ de: "Für deine Badges brauchst du einen API-Token.", en: "You need an API token to see your badges." })}
-      </p>
-      <div>
-        <Button
-          variant="ghost"
-          icon="globe"
-          onclick={() => openExternal(`${getEvent(settings.eventId).hubBase}/${settings.lang}/me/manage_badges/`)}
-        >
-          {t({ de: "Meine Badges im Hub", en: "My badges in the Hub" })}
-        </Button>
-      </div>
     {:else}
       <Async load={tab === "mine" ? listMyBadges : () => listBadges()}>
         {#snippet children(list)}
@@ -178,6 +193,12 @@
     border: 1px solid var(--c-border);
     border-radius: var(--radius-lg);
     padding: var(--space-3);
+  }
+  .redeem :is(h2, p) {
+    margin: 0;
+  }
+  .redeem:focus {
+    outline: none;
   }
   .redeem-form {
     flex-wrap: nowrap;

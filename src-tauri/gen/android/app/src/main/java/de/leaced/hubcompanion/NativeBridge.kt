@@ -29,6 +29,8 @@ import org.json.JSONObject
  *   notify key, title, body, channel, route: sofort melden (route = Seite beim Antippen)
  *   takeRoute: Seite, die über eine Benachrichtigung geöffnet werden soll (einmalig)
  *   takeImport: von einer anderen App geteilte Favoriten abholen (einmalig, siehe SharedImport)
+ *   takeBadge: Adresse eines außerhalb gescannten Badge-Codes abholen (einmalig, siehe BadgeLink)
+ *   openByDefaultSettings: Systemseite „Standardmäßig öffnen“ der App (Android 12+)
  *   openC3nav url: Ort in der c3nav-App öffnen → true, false = App fehlt oder kennt die Adresse nicht
  *   share title, text: Teilen-Menü von Android öffnen
  *   takeCrash: gespeicherten Absturzbericht abholen und löschen (siehe CrashReporter)
@@ -114,6 +116,11 @@ object NativeBridge {
       )
       "takeRoute" -> res.put("value", NotificationRoute.take())
       "takeImport" -> res.put("value", SharedImport.take())
+      "takeBadge" -> res.put("value", BadgeLink.take())
+      "openByDefaultSettings" -> {
+        val action = if (Build.VERSION.SDK_INT >= 31) Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS else Settings.ACTION_APPLICATION_DETAILS_SETTINGS
+        ctx.startActivity(Intent(action, Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+      }
       "openC3nav" -> res.put("value", openC3nav(ctx, req.getString("url")))
       "share" -> share(ctx, req.getString("title"), req.getString("text"))
       "takeCrash" -> res.put("value", CrashReporter.take(ctx))
@@ -135,6 +142,7 @@ object NativeBridge {
       }
       "status" -> {
         val st = JSONObject()
+        st.put("badgeLinks", BadgeLink.state(ctx))
         st.put("intervalMinutes", prefs.getInt(ScheduleWatchWorker.KEY_INTERVAL, 30))
         st.put("lastRun", prefs.getLong(ScheduleWatchWorker.KEY_LAST_RUN, 0))
         st.put("lastResult", prefs.getString(ScheduleWatchWorker.KEY_LAST_RESULT, "") ?: "")

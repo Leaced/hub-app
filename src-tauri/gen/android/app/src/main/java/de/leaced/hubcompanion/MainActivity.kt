@@ -21,14 +21,17 @@ class MainActivity : TauriActivity() {
     super.onCreate(savedInstanceState)
     // Über „Teilen“ aus einer anderen App gestartet
     if (savedInstanceState == null && SharedImport.receive(this, intent, ::importReady)) NotificationRoute.remember(SharedImport.ROUTE)
+    // Über einen Badge-QR-Code aus einer Kamera-App gestartet
+    if (savedInstanceState == null && BadgeLink.receive(intent)) NotificationRoute.remember(BadgeLink.ROUTE)
     // Hintergrundprüfung einplanen (prüft selbst, ob sie etwas tun soll).
     ScheduleWatchWorker.enqueue(this, replace = false)
   }
 
-  /** App läuft schon: Benachrichtigung angetippt oder etwas geteilt → direkt zur Seite */
+  /** App läuft schon: Benachrichtigung angetippt, etwas geteilt oder Badge gescannt → direkt zur Seite */
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     if (SharedImport.receive(this, intent, ::importReady)) return open(SharedImport.ROUTE)
+    if (BadgeLink.receive(intent)) return open(BadgeLink.ROUTE)
     NotificationRoute.from(intent)?.let { open(it) }
   }
 

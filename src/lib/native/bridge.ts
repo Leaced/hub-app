@@ -63,6 +63,8 @@ export interface NativeStatus {
   lastRun: number;
   lastResult: string;
   exactAlarms: boolean;
+  /** Öffnen Badge-Links die App? ask = Android fragt selbst nach (siehe BadgeLink.kt) */
+  badgeLinks: "on" | "off" | "ask";
 }
 
 export async function nativeStatus(): Promise<NativeStatus | null> {

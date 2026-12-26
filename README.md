@@ -17,6 +17,7 @@ Nicht vom CCC. Läuft auf **Android** und **Linux** (Tauri 2, Svelte 5).
 - **Profile** (`/users/`) und **eigenes Profil** nativ (`/auth/me/`: Angaben, Badges, Favoriten; Bearbeiten im Hub)
 - **Vortragende** anklickbar: Text, Bild und alle Veranstaltungen der Person, auch offline aus dem Fahrplan
 - **Badges**: eigene Sammlung, alle Badges, **QR-Scanner** zum Einlösen (ohne Google-Dienste, jsQR), Link einfügen (überall)
+  Codes aus einer Kamera-App öffnen die App ebenfalls (ab Android 12 einmal unter „Standardmäßig öffnen“ einschalten)
 - **Fahrplan** nativ und offline: schedule.json + Events-API (Self-organized Sessions, Events ohne Raum), Filter nach Tag/Raum/Art, Suche, Favoriten, „Jetzt“
 - **Einrichtung in drei Schritten** (einfache Sprache): Konto vorhanden oder neu anlegen → „Mit Hub verbinden“
   (der Hub öffnet die Token-Seite, die App füllt sie aus, nach „Erstellen“ übernimmt sie den Schlüssel selbst)

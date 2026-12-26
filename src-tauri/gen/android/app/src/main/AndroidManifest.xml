@@ -40,6 +40,19 @@
                 <data android:mimeType="text/plain" />
                 <data android:mimeType="application/json" />
             </intent-filter>
+            <!-- Badge-QR-Codes aus Kamera-Apps (BadgeLink.kt), mit und ohne Sprache in der Adresse.
+                 In pathPattern endet „.*“ am nächsten passenden Zeichen – jeder Pfadteil braucht ein eigenes. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="events.ccc.de" />
+                <data android:pathPattern="/.*/.*/hub/me/redeem_badge/.*" />
+                <data android:pathPattern="/.*/.*/hub/.*/me/redeem_badge/.*" />
+                <data android:pathPattern="/.*/.*/hub/me/manage_badges/redeem/.*" />
+                <data android:pathPattern="/.*/.*/hub/.*/me/manage_badges/redeem/.*" />
+            </intent-filter>
         </activity>
 
         <provider

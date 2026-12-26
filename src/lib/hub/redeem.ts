@@ -11,6 +11,12 @@
 const TOKEN_RE = /^[A-Za-z0-9_-]{6,128}$/;
 const PATH_RE = /\/(?:redeem_badge|manage_badges\/redeem)\/([^/?#]+)\/?/;
 
+/** Hub-Adressen verschiedener Congresse sehen fast gleich aus: Zu welchem gehört der Link? null = unbekannt oder nur ein Code */
+export function linkEvent<E extends { hubBase: string }>(input: string, events: E[]): E | null {
+  const url = input.trim();
+  return events.find((e) => url.startsWith(`${e.hubBase}/`)) ?? null;
+}
+
 export function extractRedeemToken(input: string, allowedHosts?: string[]): string | null {
   const text = input.trim();
   if (!text) return null;

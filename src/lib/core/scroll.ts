@@ -66,6 +66,34 @@ export function trackNavigation(from: string, to: string): void {
 
 let stop: AbortController | null = null;
 
+/** Scrollen übernehmen, bis jemand selbst scrollt oder tippt (oder die nächste Übernahme kommt) */
+function takeOver(): AbortController {
+  stop?.abort();
+  const ctrl = (stop = new AbortController());
+  for (const type of ["touchstart", "wheel", "keydown", "mousedown"]) {
+    window.addEventListener(type, () => ctrl.abort(), { signal: ctrl.signal, passive: true, capture: true });
+  }
+  return ctrl;
+}
+
+/**
+ * Element auf diese Höhe des Bildschirms scrollen und kurz dort halten: Einträge bekommen ihre
+ * endgültige Höhe erst, wenn sie zu sehen sind (content-visibility).
+ */
+export function holdAt(find: () => Element | null | undefined, top: number): Promise<void> {
+  const ctrl = takeOver();
+  return new Promise((done) => {
+    let left = 10;
+    const step = () => {
+      const el = ctrl.signal.aborted ? null : find();
+      if (!el || !left--) return done();
+      window.scrollBy({ top: el.getBoundingClientRect().top - top, behavior: "instant" });
+      requestAnimationFrame(step);
+    };
+    step();
+  });
+}
+
 /** Nach dem Wechsel aufrufen (Seite ist aufgebaut). Gibt zurück, ob eine Position wiederhergestellt wird. */
 export function restoreScroll(hash: string): boolean {
   stop?.abort();
@@ -74,11 +102,7 @@ export function restoreScroll(hash: string): boolean {
     window.scrollTo(0, 0);
     return false;
   }
-  const ctrl = (stop = new AbortController());
-  // Sobald jemand selbst scrollt oder tippt, nicht mehr eingreifen
-  for (const type of ["touchstart", "wheel", "keydown", "mousedown"]) {
-    window.addEventListener(type, () => ctrl.abort(), { signal: ctrl.signal, passive: true, capture: true });
-  }
+  const ctrl = takeOver();
   const until = performance.now() + WAIT_MS;
   let calm = 0;
   let focused = false;

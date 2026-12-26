@@ -5,10 +5,13 @@
   sichtbar nur links an der Zeitleiste.
 
   Es sind immer ganze Spalten zu sehen (auf dem Handy zwei); Wischen rückt um eine weiter.
+  Senkrecht scrollt der äußere Bereich, waagerecht nur die Spalten darin (.cols). Zusammen in
+  einem Bereich würde das Einrasten der Spalten auch senkrecht den Schwung nehmen. Die Raumnamen
+  liegen deshalb außerhalb der Spalten und werden mitgeführt.
   Aufbau der Kacheln wie in EventFahrplan: Titel, Personen, unten Sprache und Track.
 -->
 <script lang="ts">
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import { t } from "$lib/core/i18n";
   import { href } from "$lib/core/router.svelte";
   import type { Session } from "$lib/schedule/types";
@@ -26,7 +29,17 @@
     tz,
     now,
     day,
-  }: { sessions: Session[]; rooms: string[]; trackColor: (name: string) => string | undefined; tz: string; now: number; day: number } = $props();
+    start,
+  }: {
+    sessions: Session[];
+    rooms: string[];
+    trackColor: (name: string) => string | undefined;
+    tz: string;
+    now: number;
+    day: number;
+    /** Nach dem Wechsel aus der Liste: Uhrzeit (ms), die oben stehen soll, oder „restore“ = wie zuletzt */
+    start?: number | "restore";
+  } = $props();
 
   const cal = $derived(buildCalendar(sessions, rooms));
   const favs = $derived(new Set(favorites.ids));
@@ -43,73 +56,128 @@
   /** So viele ganze Zeilen des Titels passen in eine Kachel dieser Länge */
   const titleLines = (min: number) => Math.max(1, Math.floor((min * MINUTE - REST - (trackLines(min) - 1)) / TITLE_LINE));
 
-  // Beim Öffnen und beim Tageswechsel zur aktuellen Uhrzeit springen (sonst an den Anfang)
-  // – aus einem Eintrag zurück dagegen an dieselbe Stelle
-  let first = true;
   let scroller: HTMLElement | undefined = $state();
+  let cols: HTMLElement | undefined = $state();
+  let names: HTMLElement | undefined = $state();
+
+  /** Höhe einer Minute in px */
+  const minutePx = () => (cal && cols ? cols.offsetHeight / cal.minutes : 1);
+
+  // Beim Öffnen und beim Tageswechsel zur aktuellen Uhrzeit springen (sonst an den Anfang)
+  // – aus einem Eintrag oder der Liste zurück dagegen an dieselbe Stelle
+  let first = true;
   $effect(() => {
     void [day, cal?.startMs];
-    const el = scroller;
-    if (!el) return;
-    const returning = first && cameBack() && calendarScroll.day === day;
+    const [el, c] = [scroller, cols];
+    if (!el || !c) return;
+    const from = first ? untrack(() => start) : undefined;
+    const restore = first && calendarScroll.day === day && (from === "restore" || (from === undefined && cameBack()));
+    const opened = first;
     first = false;
     tick().then(() => {
-      if (returning) {
-        el.scrollTo(calendarScroll.left, calendarScroll.top);
-        return;
+      if (!cal) return;
+      if (opened && (restore || from !== undefined)) c.scrollLeft = calendarScroll.left;
+      if (restore) {
+        el.scrollTop = calendarScroll.top;
+        // Aus einem Eintrag zurück: Was vorher bewegt war, bleibt bewegt
+        if (from === undefined) return;
+      } else if (typeof from === "number") {
+        el.scrollTop = Math.max(0, ((from - cal.startMs) / 60_000) * minutePx() - 8);
+      } else {
+        el.scrollTop = showNow ? Math.max(0, nowMin * minutePx() - el.clientHeight / 4) : 0;
       }
-      const line = el.querySelector<HTMLElement>(".now");
-      el.scrollTop = line ? Math.max(0, line.offsetTop - el.clientHeight / 4) : 0;
+      Object.assign(calendarScroll, { day, top: el.scrollTop, placed: el.scrollTop });
     });
   });
+
+  /** Uhrzeit am oberen Rand und ob man seit dem Öffnen gescrollt hat (für den Wechsel zur Liste) */
+  export function position(): { ms: number; moved: boolean } | null {
+    if (!cal || !scroller) return null;
+    const top = scroller.scrollTop;
+    return { ms: cal.startMs + (top / minutePx()) * 60_000, moved: Math.abs(top - calendarScroll.placed) > 4 };
+  }
+
+  function onColumns() {
+    if (!cols) return;
+    if (names) names.scrollLeft = cols.scrollLeft;
+    calendarScroll.left = cols.scrollLeft;
+  }
+  /** Eine Spalte weiter – für Maus und Tastatur, mit dem Finger wischt man */
+  function step(dir: 1 | -1) {
+    const col = cols?.querySelector<HTMLElement>(".room");
+    if (!col) return;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    cols?.scrollBy({ left: dir * col.offsetWidth, behavior: calm ? "auto" : "smooth" });
+  }
 </script>
 
 {#if cal}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex (scrollbarer Bereich muss per Tastatur erreichbar sein) -->
-  <div class="scroller" bind:this={scroller} data-own-scroll onscroll={(e) => Object.assign(calendarScroll, { day, top: e.currentTarget.scrollTop, left: e.currentTarget.scrollLeft })} tabindex="0" role="region" aria-label={t({ de: "Kalender", en: "Calendar" })}>
-    <div class="grid" style:--minutes={cal.minutes} style:--min="{MINUTE}rem" style:--title-line="{TITLE_LINE}rem">
-      <div class="times" aria-hidden="true">
-        <div class="corner"></div>
-        <div class="track">
-          {#each cal.steps as ms, i (ms)}<span class="tick" class:hour={(i * STEP_MIN) % 60 === 0} style:--at={i * STEP_MIN}>{time(ms, tz)}</span>{/each}
-        </div>
+  <div
+    class="scroller"
+    bind:this={scroller}
+    data-own-scroll
+    onscroll={(e) => Object.assign(calendarScroll, { day, top: e.currentTarget.scrollTop })}
+    tabindex="0"
+    role="region"
+    aria-label={t({ de: "Kalender", en: "Calendar" })}
+    style:--min="{MINUTE}rem"
+    style:--title-line="{TITLE_LINE}rem"
+  >
+    <div class="heads">
+      <div class="corner">
+        {#if cal.rooms.length > 1}
+          <button aria-label={t({ de: "Vorige Räume", en: "Previous rooms" })} onclick={() => step(-1)}><Icon name="chevron-left" /></button>
+          <button aria-label={t({ de: "Weitere Räume", en: "More rooms" })} onclick={() => step(1)}><Icon name="chevron-right" /></button>
+        {/if}
       </div>
-      {#each cal.rooms as room (room.name)}
-        <section class="room" aria-label={room.name}>
-          <h2 class="name"><span>{room.name}</span></h2>
-          <ul class="track lines">
-            {#each room.items as i (i.s.guid)}
-              <li
-                style:--at={i.top}
-                style:--len={i.height}
-                style:--lane={i.lane}
-                style:--lanes={i.lanes}
-                style:--track={trackColor(i.s.track) ?? "var(--c-secondary)"}
-              >
-                <a href={href("schedule", "s", i.s.guid)} class:past={i.s.endMs <= now}>
-                  <span class="body">
-                    <span class="head">
-                      <strong style:--lines={titleLines(i.height)}>{i.s.title}</strong>
-                      {#if favs.has(i.s.guid)}<Icon name="star-fill" label={t({ de: "Favorit", en: "Favourite" })} />{/if}
-                      {#if i.s.recorded === false && i.s.kind === "official"}
-                        <Icon name="camera-video-off" label={t({ de: "nicht aufgezeichnet", en: "not recorded" })} />
-                      {/if}
+      <!-- Für Screenreader stehen die Namen an den Listen -->
+      <div class="names" bind:this={names} aria-hidden="true">
+        {#each cal.rooms as room (room.name)}<div class="name"><span>{room.name}</span></div>{/each}
+      </div>
+    </div>
+    <div class="grid" style:--minutes={cal.minutes}>
+      <div class="times track" aria-hidden="true">
+        {#each cal.steps as ms, i (ms)}<span class="tick" class:hour={(i * STEP_MIN) % 60 === 0} style:--at={i * STEP_MIN}>{time(ms, tz)}</span>{/each}
+      </div>
+      <div class="cols" bind:this={cols} onscroll={onColumns}>
+        {#each cal.rooms as room (room.name)}
+          <section class="room" aria-label={room.name}>
+            <h2 class="sr-only">{room.name}</h2>
+            <ul class="track lines">
+              {#each room.items as i (i.s.guid)}
+                <li
+                  style:--at={i.top}
+                  style:--len={i.height}
+                  style:--lane={i.lane}
+                  style:--lanes={i.lanes}
+                  style:--track={trackColor(i.s.track) ?? "var(--c-secondary)"}
+                >
+                  <a href={href("schedule", "s", i.s.guid)} class:past={i.s.endMs <= now}>
+                    <span class="body">
+                      <span class="head">
+                        <strong style:--lines={titleLines(i.height)}>{i.s.title}</strong>
+                        {#if favs.has(i.s.guid)}<Icon name="star-fill" label={t({ de: "Favorit", en: "Favourite" })} />{/if}
+                        {#if i.s.recorded === false && i.s.kind === "official"}
+                          <Icon name="camera-video-off" label={t({ de: "nicht aufgezeichnet", en: "not recorded" })} />
+                        {/if}
+                      </span>
+                      <span class="sr-only">{time(i.s.startMs, tz)}–{time(i.s.endMs, tz)}</span>
+                      {#if i.s.persons.length}<span class="persons">{i.s.persons.join(", ")}</span>{/if}
                     </span>
-                    <span class="sr-only">{time(i.s.startMs, tz)}–{time(i.s.endMs, tz)}</span>
-                    {#if i.s.persons.length}<span class="persons">{i.s.persons.join(", ")}</span>{/if}
-                  </span>
-                  {#if i.s.language || i.s.track}
-                    <span class="foot">
-                      {#if i.s.language}<span class="lang">{i.s.language.toUpperCase()}</span>{/if}
-                      {#if i.s.track}<span class="topic" style:--lines={trackLines(i.height)}>{i.s.track}</span>{/if}
-                    </span>
-                  {/if}
-                </a>
-              </li>
-            {/each}
-          </ul>
-        </section>
-      {/each}
+                    {#if i.s.language || i.s.track}
+                      <span class="foot">
+                        {#if i.s.language}<span class="lang">{i.s.language.toUpperCase()}</span>{/if}
+                        {#if i.s.track}<span class="topic" style:--lines={trackLines(i.height)}>{i.s.track}</span>{/if}
+                      </span>
+                    {/if}
+                  </a>
+                </li>
+              {/each}
+            </ul>
+          </section>
+        {/each}
+      </div>
       {#if showNow}<div class="now" style:--at={nowMin} aria-hidden="true"></div>{/if}
     </div>
   </div>
@@ -120,47 +188,83 @@
     --head: 3rem;
     --times: 3.4rem;
     container-type: inline-size;
-    /* Ganze Spalten: rastet nach jedem Wischen an der Zeitleiste ein */
-    scroll-snap-type: x mandatory;
-    scroll-padding-left: var(--times);
     /* füllt den Bildschirm unter der oberen Leiste, damit Raumnamen und Uhrzeiten stehen bleiben */
-    height: calc(100dvh - var(--nav-height) - env(safe-area-inset-top) - var(--space-4));
+    height: calc(100dvh - var(--nav-height) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--space-5));
     margin: 0 calc(-1 * var(--space-3));
-    overflow: auto;
-    overscroll-behavior-x: contain; /* senkrecht läuft das Scrollen am Rand in die Seite weiter */
+    overflow: hidden auto;
     border-top: 1px solid var(--c-border);
   }
+  .heads,
   .grid {
     --cols: 2;
-    position: relative;
     display: flex;
-    width: max-content;
-    min-width: 100%;
   }
-  .times {
-    position: sticky;
-    left: 0;
-    z-index: 3;
-    flex: none;
-    width: var(--times);
-    background: var(--c-bg);
-    border-right: 1px solid var(--c-border);
-  }
-  .corner,
-  .name {
+  .heads {
     position: sticky;
     top: 0;
-    z-index: 2;
+    z-index: 3;
     height: var(--head);
     background: var(--c-bg);
     border-bottom: 1px solid var(--c-border);
   }
+  .grid {
+    position: relative;
+  }
+  .corner,
+  .times {
+    flex: none;
+    width: var(--times);
+    border-right: 1px solid var(--c-border);
+  }
+  .corner {
+    display: flex;
+  }
+  .corner button {
+    display: none;
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    place-items: center;
+    background: none;
+    border: 0;
+    color: var(--c-text);
+    cursor: pointer;
+  }
+  .corner button:focus-visible {
+    outline-offset: -3px;
+  }
+  /* Mit der Maus lässt sich nicht wischen */
+  @media (hover: hover) and (pointer: fine) {
+    .corner button {
+      display: grid;
+    }
+  }
+  .names,
+  .cols {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+  }
+  .names {
+    overflow: hidden;
+  }
+  .cols {
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    /* Ganze Spalten: rastet nach jedem Wischen ein */
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none; /* läge erst am Ende des Tages */
+  }
   .name {
+    flex: 1 0 calc(100% / var(--cols));
+    width: calc(100% / var(--cols));
     display: grid;
     place-items: center;
-    margin: 0;
     padding: 0 var(--space-1);
+    border-right: 1px solid var(--c-border);
+    font-family: var(--font-heading);
     font-size: 1.05rem;
+    font-weight: var(--fw-heading);
     line-height: 1.15;
     text-align: center;
     color: var(--c-text-strong);
@@ -193,36 +297,41 @@
     color: var(--c-text-strong);
   }
   .room {
-    flex: 1 0 calc((100cqw - var(--times)) / var(--cols));
-    width: calc((100cqw - var(--times)) / var(--cols));
+    position: relative;
+    flex: 1 0 calc(100% / var(--cols));
+    width: calc(100% / var(--cols));
     border-right: 1px solid var(--c-border);
     scroll-snap-align: start;
     scroll-snap-stop: always;
   }
   /* sehr große Schrift: eine Spalte; Tablet, Querformat, Rechner: mehr */
   @container (max-width: 17rem) {
+    .heads,
     .grid {
       --cols: 1;
     }
   }
   @container (min-width: 40rem) {
+    .heads,
     .grid {
       --cols: 3;
     }
   }
   @container (min-width: 54rem) {
+    .heads,
     .grid {
       --cols: 4;
     }
   }
   @container (min-width: 68rem) {
+    .heads,
     .grid {
       --cols: 5;
     }
   }
   /* Linien alle 15 Minuten, volle Stunden kräftiger */
   .lines,
-  .times .track {
+  .times {
     background:
       repeating-linear-gradient(to bottom, var(--c-border) 0 1px, transparent 1px calc(60 * var(--min))),
       repeating-linear-gradient(to bottom, color-mix(in srgb, var(--c-border) 50%, transparent) 0 1px, transparent 1px calc(15 * var(--min)));
@@ -320,7 +429,7 @@
   }
   .now {
     position: absolute;
-    top: calc(var(--head) + var(--at) * var(--min));
+    top: calc(var(--at) * var(--min));
     left: 0;
     right: 0;
     z-index: 1;

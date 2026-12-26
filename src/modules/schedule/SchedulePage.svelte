@@ -4,10 +4,11 @@
   Alle Filter liegen im Filter-Menü (FilterSheet); auf der Seite bleiben nur Suche, Ansicht und Tag.
 -->
 <script lang="ts">
-  import { onDestroy, untrack } from "svelte";
+  import { onDestroy, tick, untrack } from "svelte";
   import { getEvent } from "$lib/config/events";
   import { t } from "$lib/core/i18n";
   import { href, replaceRoute } from "$lib/core/router.svelte";
+  import { holdAt } from "$lib/core/scroll";
   import { settings, updateSettings } from "$lib/core/settings.svelte";
   import { EVENT_KIND_SHORT } from "$lib/hub/labels";
   import { hubMeta } from "$lib/hub/meta.svelte";
@@ -55,7 +56,7 @@
       view.entry = e;
       view.filter = presetFilter(e);
       view.query = "";
-      view.day = ALL_DAYS;
+      view.day = view.calDay = ALL_DAYS;
     });
   });
   // Filter von Hand geändert → nicht mehr „Mein Fahrplan“ usw., sondern der allgemeine Fahrplan
@@ -96,7 +97,11 @@
   const running = $derived(!!sched && !over && sched.sessions.some((s) => s.endMs <= now));
   const today = $derived(sched?.days.find((d) => now >= d.startMs && now < d.endMs)?.index);
   /** Gezeigter Tag; der Kalender braucht immer einen */
-  const day = $derived(calendar && view.day === ALL_DAYS ? (today ?? sched?.days[0]?.index ?? 0) : view.day);
+  const day = $derived.by(() => {
+    if (!calendar || view.day !== ALL_DAYS) return view.day;
+    const last = sched?.days.find((d) => d.index === view.calDay)?.index;
+    return last ?? today ?? sched?.days[0]?.index ?? 0;
+  });
 
   /** Noch nicht angesehene Änderungen (Zahl am Symbol) */
   const unseen = $derived(openChanges().length);
@@ -192,6 +197,81 @@
     }
     return out;
   });
+
+  // --- Wechsel zwischen Liste und Kalender ---
+  // Die Stelle geht mit: Man landet bei derselben Uhrzeit. Hat man sich in der anderen Ansicht
+  // nicht bewegt, geht es genau dorthin zurück, wo man war. Gilt, solange der Fahrplan offen ist.
+  interface Spot {
+    href: string;
+    top: number;
+    s: Session;
+  }
+  let listEl: HTMLElement | undefined = $state();
+  let calendarView: CalendarView | undefined = $state();
+  let calendarStart = $state.raw<number | "restore" | undefined>(undefined);
+  /** Wo die letzte Umschaltung gelandet ist (spot null = Anfang der Liste) */
+  let inList: { day: number; spot: Spot | null } | null = null;
+  let inCalendar: { day: number } | null = null;
+
+  /** Unterkante von oberer Leiste und mitlaufender Uhrzeit */
+  function listTop(): number {
+    const h = listEl?.querySelector<HTMLElement>("h2.time");
+    return h ? parseFloat(getComputedStyle(h).top) + h.offsetHeight : 0;
+  }
+  /** Oberster Eintrag, der ganz zu sehen ist; null = die Liste steht am Anfang */
+  function listSpot(): Spot | null {
+    const edge = listTop();
+    if (!listEl || listEl.getBoundingClientRect().top >= edge - 1) return null;
+    for (const a of listEl.querySelectorAll<HTMLElement>("li a.body")) {
+      const { top } = a.getBoundingClientRect();
+      const link = a.getAttribute("href")!;
+      if (top < edge - 1) continue;
+      const s = matching.find((x) => href("schedule", "s", x.guid) === link);
+      return s ? { href: link, top, s } : null;
+    }
+    return null;
+  }
+  const linkIn = (link: string) => [...(listEl?.querySelectorAll("li a.body") ?? [])].find((a) => a.getAttribute("href") === link);
+
+  async function showCalendar() {
+    if (calendar) return;
+    const spot = listSpot();
+    const same = inList && inList.day === view.day && inList.spot?.href === spot?.href && Math.abs((inList.spot?.top ?? 0) - (spot?.top ?? 0)) < 4;
+    if (same && inCalendar) calendarStart = "restore";
+    else {
+      calendarStart = spot?.s.startMs;
+      view.calDay = spot?.s.day ?? ALL_DAYS;
+    }
+    inList = { day: view.day, spot };
+    void updateSettings({ scheduleView: "calendar" });
+    await tick();
+    inCalendar = { day };
+    calendarStart = undefined;
+  }
+
+  async function showList() {
+    if (!calendar) return;
+    const pos = calendarView?.position();
+    const back = !pos?.moved && (!inCalendar || inCalendar.day === day);
+    const spot = back && inList?.day === view.day ? inList.spot : null;
+    if (view.day === ALL_DAYS) view.calDay = day;
+    void updateSettings({ scheduleView: "list" });
+    await tick();
+    let target = spot && matching.some((s) => s.guid === spot.s.guid) ? spot : null;
+    if (!back && pos) {
+      const s = matching.find((x) => x.startMs >= pos.ms) ?? matching.at(-1);
+      // Der erste Eintrag heißt: ganz an den Anfang
+      if (s && s !== matching[0]) target = { href: href("schedule", "s", s.guid), top: listTop(), s };
+    }
+    if (target) {
+      const { href: link, top, s } = target;
+      const needed = matching.indexOf(s) + PAGE_SIZE / 2;
+      if (needed > limit) view.limit = Math.ceil(needed / PAGE_SIZE) * PAGE_SIZE;
+      await tick();
+      await holdAt(() => linkIn(link), top);
+    } else window.scrollTo(0, 0);
+    if (!calendar) inList = { day: view.day, spot: listSpot() };
+  }
 </script>
 
 {#if detail}
@@ -212,8 +292,8 @@
         </a>
       {/if}
       <div class="views" role="group" aria-label={t({ de: "Ansicht", en: "View" })}>
-        <button aria-pressed={!calendar} aria-label={t({ de: "Liste", en: "List" })} onclick={() => updateSettings({ scheduleView: "list" })}><Icon name="list-ul" /></button>
-        <button aria-pressed={calendar} aria-label={t({ de: "Kalender", en: "Calendar" })} onclick={() => updateSettings({ scheduleView: "calendar" })}>
+        <button aria-pressed={!calendar} aria-label={t({ de: "Liste", en: "List" })} onclick={showList}><Icon name="list-ul" /></button>
+        <button aria-pressed={calendar} aria-label={t({ de: "Kalender", en: "Calendar" })} onclick={showCalendar}>
           <Icon name="calendar-week" />
         </button>
       </div>
@@ -297,10 +377,10 @@
               : t({ de: `${withoutRoom} Einträge ohne Raum stehen nur in der Liste.`, en: `${withoutRoom} entries without a room are only in the list.` })}
           </p>
         {/if}
-        <CalendarView sessions={matching} rooms={sched.rooms} {trackColor} {tz} {now} {day} />
+        <CalendarView bind:this={calendarView} start={calendarStart} sessions={matching} rooms={sched.rooms} {trackColor} {tz} {now} {day} />
       {:else}
         <p class="sr-only" role="status">{count} {count === 1 ? t({ de: "Eintrag", en: "entry" }) : t({ de: "Einträge", en: "entries" })}</p>
-        <div class="stack">
+        <div class="stack" bind:this={listEl}>
           {#each groups as g (g.ms)}
             <section aria-labelledby="t-{g.ms}">
               <h2 class="time" id="t-{g.ms}">{g.label}</h2>

@@ -157,7 +157,7 @@
       {:else if me}
         <p>
           {t({ de: "Du bist im Hub angemeldet als", en: "You are logged in to the Hub as" })}
-          <strong>{me.user.display_name || me.user.username || "?"}</strong>.
+          <strong>{me.user?.display_name || me.user?.username || "?"}</strong>.
         </p>
         <p>{t({ de: "Soll die App dieses Konto benutzen?", en: "Should the app use this account?" })}</p>
         <div class="actions">

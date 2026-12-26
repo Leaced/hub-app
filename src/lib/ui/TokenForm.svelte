@@ -98,7 +98,7 @@
   {#if hasToken && !replacing}
     <p class="ok" aria-live="polite">
       {#if me}
-        ✓ {t({ de: "Angemeldet als", en: "Signed in as" })} <strong>{me.user.display_name || me.user.username || "?"}</strong>
+        ✓ {t({ de: "Angemeldet als", en: "Signed in as" })} <strong>{me.user?.display_name || me.user?.username || "?"}</strong>
       {:else}
         ✓ {t({ de: "Token hinterlegt", en: "Token stored" })}
       {/if}

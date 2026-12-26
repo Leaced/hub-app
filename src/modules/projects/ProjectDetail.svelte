@@ -17,7 +17,7 @@
 
 <Async load={() => getProject(id)}>
   {#snippet children(p)}
-    <PageHeader title={p.name} back={href("projects")}>
+    <PageHeader title={p.name} detail back={href("projects")}>
       {#snippet actions()}<HubFavoriteButton kind="projects" id={p.id} title={p.name} favorited={p.favorited} />{/snippet}
     </PageHeader>
     <div class="stack">

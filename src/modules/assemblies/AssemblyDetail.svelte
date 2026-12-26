@@ -23,7 +23,7 @@
 
 <Async {load}>
   {#snippet children({ assembly, badges })}
-    <PageHeader title={assembly.name} back={href("assemblies")}>
+    <PageHeader title={assembly.name} detail back={href("assemblies")}>
       {#snippet actions()}<HubFavoriteButton kind="assemblies" id={assembly.id} title={assembly.name} favorited={assembly.favorited} />{/snippet}
     </PageHeader>
     <div class="stack">

@@ -24,7 +24,11 @@ import type { Schedule } from "./types";
 const MAX_AGE_MS = 15 * 60 * 1000;
 const TIMEOUT_MS = 30_000;
 
+/** Erhöhen, wenn parse.ts neue Felder liest – sonst bliebe bei unverändertem Fahrplan (304) der alte Stand. */
+const FORMAT = 2;
+
 interface Stored {
+  format?: number;
   schedule: Schedule;
   etag: string | null;
   fetchedAt: number;
@@ -72,7 +76,7 @@ export function onHubEventsUpdated(fn: HubEventsListener): () => void {
 }
 
 /** Hub-Events laden (Cache, alle 30 Min. neu) und einmischen. */
-async function loadHubEvents(eventId: string): Promise<void> {
+async function loadHubEvents(eventId: string, force: boolean): Promise<void> {
   const apply = (events: HubEvent[]) => {
     if (scheduleState.eventId !== eventId) return;
     scheduleState.hubEvents = events;
@@ -80,9 +84,14 @@ async function loadHubEvents(eventId: string): Promise<void> {
     if (scheduleState.schedule) for (const fn of hubListeners) fn(eventId, scheduleState.schedule);
   };
   try {
+    if (force) {
+      const events = await listHubEvents();
+      await idbSet("cache", `${eventId}:events`, { at: Date.now(), value: events }).catch(() => {});
+      return apply(events);
+    }
     apply(await cachedResource(`${eventId}:events`, EVENTS_MAX_AGE_MS, listHubEvents, apply));
   } catch {
-    /* offline und kein Cache: nur schedule.json */
+    /* offline: vorhandener Stand bleibt, sonst nur schedule.json */
   }
 }
 
@@ -126,11 +135,15 @@ export async function loadSchedule(eventId: string, force = false): Promise<void
     scheduleState.fetchedAt = null;
     scheduleState.error = "";
   }
-  void loadHubEvents(ev.id);
+  const events = loadHubEvents(ev.id, force);
 
   let stored: Stored | undefined;
   try {
     stored = await idbGet<Stored>("schedules", ev.id);
+    if (stored && stored.format !== FORMAT) {
+      stored.etag = null;
+      stored.fetchedAt = 0;
+    }
   } catch {
     /* Speicher nicht verfügbar → nur online */
   }
@@ -142,7 +155,7 @@ export async function loadSchedule(eventId: string, force = false): Promise<void
 
   const fresh = stored && Date.now() - stored.fetchedAt < MAX_AGE_MS;
   if (fresh && !force) return;
-  if (scheduleState.loading) return;
+  if (scheduleState.loading) return events;
 
   scheduleState.loading = true;
   scheduleState.error = "";
@@ -169,7 +182,7 @@ export async function loadSchedule(eventId: string, force = false): Promise<void
           continue;
         }
         const { schedule } = result;
-        const next: Stored = { schedule, etag: result.etag, fetchedAt: Date.now(), url };
+        const next: Stored = { format: FORMAT, schedule, etag: result.etag, fetchedAt: Date.now(), url };
         await idbSet("schedules", ev.id, next).catch(() => {});
         if (scheduleState.eventId === ev.id) {
           scheduleState.json = schedule;
@@ -185,6 +198,7 @@ export async function loadSchedule(eventId: string, force = false): Promise<void
     if (scheduleState.eventId === ev.id) scheduleState.error = lastError || "Unbekannter Fehler";
   } finally {
     scheduleState.loading = false;
+    if (force) await events; // „Aktualisieren“ ist erst fertig, wenn beides da ist
   }
 }
 

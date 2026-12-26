@@ -46,6 +46,12 @@ export function fallbackDays(start: string, end: string): ScheduleDay[] {
   return days;
 }
 
+/** Ohne Angabe am Eintrag gilt die Vorgabe des Raums (wie im Hub, api/schedule.py). */
+function recordedInRoom(room: Room | undefined): boolean | undefined {
+  if (room?.recording_state === "record_by_default") return true;
+  return room && room.recording_state !== "unknown" ? false : undefined;
+}
+
 export function hubEventToSession(e: HubEvent, days: ScheduleDay[], ctx: MergeContext): Session | null {
   if (!e || typeof e.id !== "string" || typeof e.schedule_start !== "string") return null;
   const startMs = Date.parse(e.schedule_start);
@@ -77,6 +83,7 @@ export function hubEventToSession(e: HubEvent, days: ScheduleDay[], ctx: MergeCo
     links: [],
     source: "hub",
     kind: e.kind,
+    recorded: recordedInRoom(room),
     location: text(e.location, ctx.pick),
     roomId: typeof e.room_id === "string" ? e.room_id : undefined,
     end: text(e.schedule_end),
@@ -100,7 +107,8 @@ export function mergeSchedule(json: Schedule | null, events: HubEvent[], ctx: Me
     const e = byId.get(s.guid);
     if (!e) return s;
     byId.delete(s.guid);
-    return { ...s, kind: e.kind, location: s.location || text(e.location, ctx.pick), roomId: typeof e.room_id === "string" ? e.room_id : undefined };
+    const room = e.room_id ? ctx.rooms.find((r) => r.id === e.room_id) : undefined;
+    return { ...s, kind: e.kind, recorded: s.recorded ?? recordedInRoom(room), location: s.location || text(e.location, ctx.pick), roomId: typeof e.room_id === "string" ? e.room_id : undefined };
   });
   for (const e of byId.values()) {
     const s = hubEventToSession(e, base.days, ctx);

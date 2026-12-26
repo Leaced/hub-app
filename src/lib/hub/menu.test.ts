@@ -18,14 +18,13 @@ const nav = [
   item("Mein Congress", "Nachrichten", `${H}/de/pm/inbox/`),
 ];
 const extras = [
-  { id: "rooms", kind: "native", title: "Räume", icon: "door-open", component: null },
   { id: "settings", kind: "native", title: "Einstellungen", icon: "gear", component: null },
 ] as unknown as AppModule[];
 const native = new Set(["home", "assemblies", "schedule", "streams", "messages", "rooms", "settings"]);
 
 describe("menuFromHubNav", () => {
   it("übernimmt Kategorien und Reihenfolge des Hubs, nativ wo möglich", () => {
-    const { sections, items } = menuFromHubNav(nav, { ev: { hubBase: H }, native, lightning: false, streams: false, rooms: false, extras });
+    const { sections, items } = menuFromHubNav(nav, { ev: { hubBase: H }, native, lightning: false, streams: false, extras });
     expect(sections.map((s) => s.title)).toEqual(["Konferenz", "Besucher", "Mein Congress"]);
     const view = items.map((m) => [m.title, m.kind, m.kind === "route" ? [m.target, ...m.params].join("/") : ""]);
     expect(view).toEqual([
@@ -34,17 +33,15 @@ describe("menuFromHubNav", () => {
       ["Assemblies", "route", "assemblies"],
       ["Lightning Talks", "web", ""],
       ["Streams", "route", "streams"],
-      ["Maschinenraum", "web", ""],
       ["Tickets", "web", ""],
       ["Einstellungen", "native", ""],
     ]);
     expect(items.find((m) => m.title === "Einstellungen")?.section).toBe(sections[2].id);
   });
-  it("Lightning Talks nativ und Räume, sobald es sie gibt", () => {
-    const { items } = menuFromHubNav(nav, { ev: { hubBase: H }, native, lightning: true, streams: true, rooms: true, extras });
+  it("Lightning Talks nativ, sobald es sie gibt", () => {
+    const { items } = menuFromHubNav(nav, { ev: { hubBase: H }, native, lightning: true, streams: true, extras });
     const lt = items.find((m) => m.title === "Lightning Talks");
     expect(lt?.kind === "route" && [lt.target, ...lt.params]).toEqual(["schedule", "lightning"]);
-    expect(items.some((m) => m.title === "Räume")).toBe(true);
   });
 });
 
@@ -52,14 +49,22 @@ describe("40C3-Menü (Stand 26.12.2026)", () => {
   const nav = builtinNav({ id: "40c3", hubBase: H }, "de")!;
   const all = new Set([...native, "wiki", "wiki-history", "projects", "badges", "exchanges"]);
   const routes = (lightning: boolean) => {
-    const { items } = menuFromHubNav(nav, { ev: { hubBase: H }, native: all, lightning, streams: false, rooms: false, extras });
+    const { items } = menuFromHubNav(nav, { ev: { hubBase: H }, native: all, lightning, streams: false, extras });
     return Object.fromEntries(items.map((m) => [m.title, m.kind === "route" ? [m.target, ...m.params].join("/") : m.kind]));
   };
-  it("Fahrplan, Events und Mein Fahrplan öffnen verschiedene Ansichten", () => {
+  it("Fahrplan und Mein Fahrplan öffnen verschiedene Ansichten", () => {
     const r = routes(false);
-    expect(r["Fahrplan"]).toBe("schedule/now");
-    expect(r["Events"]).toBe("schedule/all");
+    expect(r["Fahrplan"]).toBe("schedule");
     expect(r["Mein Fahrplan"]).toBe("schedule/my");
+  });
+  it("Events und Fahrplan werden ein Eintrag, der Maschinenraum entfällt – egal in welcher Reihenfolge", () => {
+    const f = item("Konferenz", "Fahrplan", `${H}/de/schedule/?mode=calendar#now`, "calendar-week");
+    const e = item("Konferenz", "Events", `${H}/de/events/`, "calendar-event");
+    const b = item("Konferenz", "Maschinenraum", `${H}/backoffice/`);
+    for (const list of [[f, e, b], [b, e, f]]) {
+      const { items } = menuFromHubNav(list, { ev: { hubBase: H }, native: all, lightning: false, streams: false, extras: [] });
+      expect(items.map((m) => [m.title, m.icon])).toEqual([["Fahrplan", "calendar-week"]]);
+    }
   });
   it("Lightning Talks: Blogartikel, bis welche im Fahrplan stehen", () => {
     expect(routes(false)["Lightning Talks"]).toBe("web");

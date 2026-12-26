@@ -1,11 +1,10 @@
 import { nativeModule } from "$lib/core/modules";
-import RoomsPage from "./RoomsPage.svelte";
+import RoomDetail from "./RoomDetail.svelte";
 
+/** Ohne Menüeintrag: nur Ziel von Links (#/rooms/<id>). */
 export default nativeModule({
   id: "rooms",
-  title: { de: "Räume", en: "Rooms" },
+  title: { de: "Raum", en: "Room" },
   icon: "door-open",
-  section: "conference",
-  order: 350,
-  component: RoomsPage,
+  component: RoomDetail,
 });

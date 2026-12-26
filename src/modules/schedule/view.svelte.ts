@@ -1,12 +1,14 @@
 /** Ansichtszustand des Fahrplans – bleibt erhalten, wenn man in Details und zurück geht. */
-export const view = $state({
-  day: -1,
-  room: "",
-  query: "",
-  onlyFavorites: false,
-  /** "" = alle, sonst official | assembly | sos | lightning */
-  kind: "",
-});
+import { emptyFilter, type Filter } from "./filter";
 
-/** Wert für "ohne Raum" im Raum-Filter */
-export const NO_ROOM = "__none__";
+/** Tag-Auswahl „ab jetzt“ (bzw. alle Tage, wenn gerade nichts vorbei ist) */
+export const ALL_DAYS = -1;
+
+export const view = $state<{ eventId: string; entry: string | null; day: number; query: string; filter: Filter }>({
+  eventId: "",
+  /** Einstieg, mit dem die Filter gesetzt wurden ("" = Fahrplan, sonst my | sos | lightning), null = noch keiner */
+  entry: null,
+  day: ALL_DAYS,
+  query: "",
+  filter: emptyFilter(),
+});

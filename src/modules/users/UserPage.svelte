@@ -50,7 +50,7 @@
             <div><Button variant="ghost" icon="pencil" onclick={() => openHubPage(links.profile)}>{t({ de: "Dein Profil bearbeiten", en: "Edit your profile" })}</Button></div>
           </div>
         {:else}
-        <PageHeader title={u.display_name || u.slug || username} />
+        <PageHeader title={u.display_name || u.slug || username} detail />
         <div class="stack">
           <div class="row head">
             {#if u.avatar?.url}

@@ -11,6 +11,7 @@
   import { hubMeta, roomByName } from "$lib/hub/meta.svelte";
   import { EVENT_KIND, ROOM_RECORDING, ROOM_RECORDING_ICON } from "$lib/hub/labels";
   import { longDate, time } from "./format";
+  import { view } from "./view.svelte";
   import { untrack } from "svelte";
   import { loadLiveConference, loadRecording, roomForSchedule, type LiveRoom } from "$lib/media/media";
   import { getEvent } from "$lib/config/events";
@@ -18,6 +19,8 @@
 
   let { guid }: { guid: string } = $props();
 
+  /** zurück zur Ansicht, aus der man kam („Mein Fahrplan“ …) */
+  const back = $derived(view.entry ? href("schedule", view.entry) : href("schedule"));
   const s = $derived(scheduleState.schedule?.sessions.find((x) => x.guid === guid));
   const tz = $derived(scheduleState.schedule?.timeZone ?? "Europe/Berlin");
   const room = $derived(s ? (s.roomId ? hubMeta.rooms.find((r) => r.id === s.roomId) : s.room ? roomByName(s.room) : undefined) : undefined);
@@ -57,15 +60,16 @@
 </script>
 
 {#if !s}
-  <PageHeader title={t({ de: "Fahrplan", en: "Schedule" })} back={href("schedule")} />
+  <PageHeader title={t({ de: "Fahrplan", en: "Schedule" })} back={back} />
   {#if scheduleState.loading}
     <Spinner label={t({ de: "Fahrplan wird geladen …", en: "Loading schedule …" })} />
   {:else}
     <p class="muted">{t({ de: "Eintrag nicht gefunden.", en: "Entry not found." })}</p>
   {/if}
 {:else}
-  <PageHeader title={s.title} back={href("schedule")}>
-    {#snippet actions()}{#if favoritesEnabled()}<FavoriteButton guid={s.guid} title={s.title} />{/if}{/snippet}
+  <PageHeader title={s.title} detail back={back}>
+    <!-- s prüfen: Die Leiste zeigt den Knopf beim Verlassen der Seite noch einen Moment -->
+    {#snippet actions()}{#if s && favoritesEnabled()}<FavoriteButton guid={s.guid} title={s.title} />{/if}{/snippet}
   </PageHeader>
   <article class="stack">
     {#if s.subtitle}<p class="subtitle">{s.subtitle}</p>{/if}
@@ -82,7 +86,10 @@
         {/if}
         {#if s.location && s.room}<span class="muted"> · {s.location}</span>{/if}
       </dd>
-      {#if room}
+      {#if s.recorded !== undefined}
+        <dt><Icon name={s.recorded ? "record-circle" : "camera-video-off"} label={t({ de: "Aufzeichnung", en: "Recording" })} /></dt>
+        <dd>{s.recorded ? t({ de: "wird aufgezeichnet", en: "will be recorded" }) : t({ de: "wird nicht aufgezeichnet", en: "will not be recorded" })}</dd>
+      {:else if room}
         <dt><Icon name={ROOM_RECORDING_ICON[room.recording_state] ?? "question-circle"} label={t({ de: "Aufzeichnung", en: "Recording" })} /></dt>
         <dd>{t(ROOM_RECORDING[room.recording_state] ?? ROOM_RECORDING.unknown)}</dd>
       {/if}

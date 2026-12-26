@@ -13,4 +13,6 @@ function fmt(tz: string, opts: Intl.DateTimeFormatOptions): Intl.DateTimeFormat 
 
 export const time = (ms: number, tz: string) => fmt(tz, { hour: "2-digit", minute: "2-digit" }).format(ms);
 export const dayLabel = (ms: number, tz: string) => fmt(tz, { weekday: "short", day: "numeric", month: "numeric" }).format(ms);
+/** „So 27“ – kurz für die Tagesauswahl */
+export const shortDay = (ms: number, tz: string) => `${fmt(tz, { weekday: "short" }).format(ms).replace(".", "")} ${fmt(tz, { day: "numeric" }).format(ms).replace(".", "")}`;
 export const longDate = (ms: number, tz: string) => fmt(tz, { weekday: "long", day: "numeric", month: "long" }).format(ms);

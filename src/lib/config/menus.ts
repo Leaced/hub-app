@@ -21,7 +21,6 @@ const MENUS: Record<string, Category[]> = {
       items: [
         ["Willkommen", "Welcome", "rocket-takeoff", "{lang}/index/"],
         ["Fahrplan", "Schedule", "calendar-week", "{lang}/schedule/?mode=calendar#now"],
-        ["Events", "Events", "calendar-event", "{lang}/events/"],
         ["Lightning Talks", "Lightning talks", "lightning", "https://events.ccc.de/2026/12/18/40c3-lightning-talks/"],
         ["Wiki", "Wiki", "book", "{lang}/wiki/start/"],
         ["Letzte Änderungen (Wiki)", "Recent changes (Wiki)", "book", "{lang}/wiki_history/"],
@@ -29,7 +28,6 @@ const MENUS: Record<string, Category[]> = {
         ["Assemblies", "Assemblies", "person-arms-up", "{lang}/assemblies/"],
         ["Projekte", "Projects", "lightbulb", "{lang}/projects/"],
         ["Badges", "Badges", "award", "{lang}/badges/"],
-        ["Maschinenraum", "Backoffice", "wrench", "backoffice/"],
       ],
     },
     {

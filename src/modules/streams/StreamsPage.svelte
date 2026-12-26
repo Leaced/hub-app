@@ -82,7 +82,7 @@
         {:else}
           {@const files = playableRecordings(ev, settings.lang)}
           {@const f = files[Math.min(recIdx, files.length - 1)]}
-          <PageHeader title={ev.title} back={href("streams")} />
+          <PageHeader title={ev.title} detail back={href("streams")} />
           <div class="stack">
             {#if f}
               <Player src={f.url} format="file" kind={f.mime.startsWith("audio/") ? "audio" : "video"} poster={ev.poster} label={ev.title} />

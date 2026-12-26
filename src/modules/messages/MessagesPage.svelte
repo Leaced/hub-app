@@ -39,7 +39,7 @@
 </script>
 
 {#if !currentToken()}
-  <PageHeader title={t({ de: "Persönliche Nachrichten", en: "Personal Messages" })} />
+  <PageHeader title={t({ de: "Nachrichten", en: "Messages" })} />
   <p>{t({ de: "Für Nachrichten brauchst du einen API-Token mit dem Scope „messages“.", en: "Messages need an API token with the scope “messages”." })}</p>
   <a href={href("settings")}>{t({ de: "Zu den Einstellungen", en: "Go to settings" })}</a>
 {:else if params[0] === "m" && params[1]}
@@ -47,7 +47,7 @@
 {:else if params[0] === "new"}
   <Compose to={params[1] ?? ""} replyTo={params[2] ?? ""} />
 {:else}
-  <PageHeader title={t({ de: "Persönliche Nachrichten", en: "Personal Messages" })}>
+  <PageHeader title={t({ de: "Nachrichten", en: "Messages" })}>
     {#snippet actions()}
       <Button icon="pencil-square" onclick={() => navigate("messages", "new")}>{t({ de: "Neue DN", en: "New DM" })}</Button>
     {/snippet}

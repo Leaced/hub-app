@@ -40,8 +40,7 @@ export const PUBLIC_MODULES = ["login", "events", "crash"];
 export const modules: AppModule[] = [
   // --- Konferenz ---
   home, // Willkommen (10)
-  routeModule({ id: "events-now", title: { de: "Events (Jetzt)", en: "Events (now)" }, icon: "calendar-event", section: "conference", order: 19, target: "schedule", params: ["now"] }),
-  schedule, // Fahrplan (20)
+  schedule, // Fahrplan und Events (20)
   routeModule({ id: "sos", title: { de: "Self-organized Sessions", en: "Self-organized Sessions" }, icon: "person-video3", section: "conference", order: 21, target: "schedule", params: ["sos"] }),
   linkModule({ id: "lightning", title: { de: "Lightning Talks", en: "Lightning Talks" }, icon: "lightning", section: "conference", order: 22, href: "https://c3lt.de/" }),
   streams, // 50 – nativ (streaming.media.ccc.de + media.ccc.de)
@@ -50,9 +49,7 @@ export const modules: AppModule[] = [
   webModule({ id: "exchanges", title: { de: "Tauschbörsen", en: "Exchanges" }, icon: "shop", section: "conference", order: 113, path: "exchanges/" }),
   assemblies, // 120
   projects, // 300
-  rooms, // 350 (im Hub nicht im Standardmenü, aber als Seite vorhanden)
   routeModule({ id: "badges-all", title: { de: "Badges", en: "Badges" }, icon: "award", section: "conference", order: 400, target: "badges", params: ["all"] }),
-  webModule({ id: "backoffice", title: { de: "Maschinenraum", en: "Backoffice" }, icon: "wrench", section: "conference", order: 9001, path: "backoffice/", localized: false }),
 
   // --- Besucher ---
   linkModule({ id: "tickets", title: { de: "Tickets", en: "Tickets" }, icon: "ticket-perforated", section: "visitors", order: 10, href: "https://events.ccc.de/congress/{year}/infos/tickets.html" }),
@@ -67,6 +64,7 @@ export const modules: AppModule[] = [
   settings, // 1000
 
   // ohne Menüeintrag
+  rooms,
   users,
   profile,
   events,

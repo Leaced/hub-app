@@ -47,7 +47,6 @@
       native,
       lightning,
       streams: known && features.flags["data:streams"] === true,
-      rooms: known && features.flags["data:rooms"] === true,
       extras: modules,
     });
   });
@@ -74,7 +73,7 @@
       return;
     }
     tick().then(() => {
-      const h1 = document.querySelector<HTMLElement>("main h1");
+      const h1 = document.querySelector<HTMLElement>("h1");
       h1?.focus();
       announcement = h1?.textContent?.trim() || title;
     });
@@ -134,7 +133,7 @@
   {t({ de: "Zum Inhalt springen", en: "Skip to content" })}
 </a>
 
-<Nav modules={menu} home={startModule} sections={hubMenu?.sections} />
+<Nav modules={menu} home={startModule} sections={hubMenu?.sections} fallbackTitle={active ? t(active.title) : ""} />
 
 <p class="sr-only" aria-live="polite">{announcement}</p>
 
@@ -209,7 +208,7 @@
   @media (min-width: 900px) {
     .content {
       margin-left: 16.25rem;
-      padding: var(--space-5);
+      padding: calc(var(--nav-height) + var(--space-4)) var(--space-5) var(--space-5);
     }
   }
 </style>

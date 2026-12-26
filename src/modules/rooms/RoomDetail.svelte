@@ -1,7 +1,12 @@
+<!-- Raum des Hubs (Ziel von Links aus Fahrplan, Wiki und Assemblies). Eine Raumliste gibt es im Hub-Menü nicht. -->
 <script lang="ts">
+  import { untrack } from "svelte";
+  import { getEvent } from "$lib/config/events";
+  import { settings } from "$lib/core/settings.svelte";
+  import Spinner from "$lib/ui/Spinner.svelte";
   import { pickTranslated, t } from "$lib/core/i18n";
   import { href } from "$lib/core/router.svelte";
-  import { hubMeta } from "$lib/hub/meta.svelte";
+  import { hubMeta, loadHubMeta } from "$lib/hub/meta.svelte";
   import { ROOM_RECORDING, ROOM_RECORDING_ICON, ROOM_TYPE } from "$lib/hub/labels";
   import { openExternal } from "$lib/hub/web";
   import { scheduleState } from "$lib/schedule/sync.svelte";
@@ -9,7 +14,22 @@
   import PageHeader from "$lib/ui/PageHeader.svelte";
   import SessionItem from "../schedule/SessionItem.svelte";
 
-  let { id }: { id: string } = $props();
+  let { params }: { params: string[] } = $props();
+  const id = $derived(params[0] ?? "");
+  let loading = $state(false);
+
+  const eventId = $derived(getEvent(settings.eventId).id);
+  // Nur laden, wenn für diese Veranstaltung noch nichts geladen wurde
+  $effect(() => {
+    if (hubMeta.eventId !== eventId || !hubMeta.ready) {
+      const ev = eventId;
+      untrack(() => {
+        loading = true;
+        loadHubMeta(ev).finally(() => (loading = false));
+      });
+    }
+  });
+
   const room = $derived(hubMeta.rooms.find((r) => r.id === id || r.slug === id));
   const now = Date.now();
   const sessions = $derived(
@@ -20,10 +40,14 @@
 </script>
 
 {#if !room}
-  <PageHeader title={t({ de: "Räume", en: "Rooms" })} back={href("rooms")} />
-  <p class="muted">{t({ de: "Raum nicht gefunden.", en: "Room not found." })}</p>
+  <PageHeader title={t({ de: "Raum", en: "Room" })} back={href("schedule")} />
+  {#if loading}
+    <Spinner label={t({ de: "Lädt …", en: "Loading …" })} />
+  {:else}
+    <p class="muted">{t({ de: "Raum nicht gefunden.", en: "Room not found." })}</p>
+  {/if}
 {:else}
-  <PageHeader title={room.name} back={href("rooms")} />
+  <PageHeader title={room.name} detail back={href("schedule")} />
   <div class="stack">
     {#if room.banner_image?.url}<img class="banner" src={room.banner_image.url} alt="" loading="lazy" />{/if}
     <dl class="facts">

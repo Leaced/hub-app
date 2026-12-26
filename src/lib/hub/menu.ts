@@ -7,7 +7,9 @@
  *  - Nachrichten fehlen im Menü (Kachel „Nachrichten“ oben)
  *  - Streams (streaming.media.ccc.de) öffnen die native Seite
  *  - Lightning Talks (c3lt.de oder Blogartikel) öffnen den Fahrplan gefiltert, sobald dort welche stehen
- *  - App-eigene Seiten: Räume und Streams (wenn es welche gibt) und Einstellungen
+ *  - „Events“ und „Fahrplan“ sind in der App eine Seite → ein Eintrag
+ *  - Maschinenraum (Backoffice) fehlt: Verwalten ist kein Ziel der App
+ *  - App-eigene Seiten: Streams (wenn es welche gibt) und Einstellungen
  */
 import type { EventConfig } from "$lib/config/events";
 import type { AppModule, NativeModule } from "$lib/core/modules";
@@ -25,11 +27,9 @@ export interface MenuContext {
   native: Set<string>;
   /** Gibt es Lightning Talks im Fahrplan? */
   lightning: boolean;
-  /** Gibt es Räume? */
-  rooms: boolean;
   /** Gibt es gerade Livestreams oder schon Aufzeichnungen? */
   streams: boolean;
-  /** eingebaute Module für die App-eigenen Einträge (rooms, streams, settings) */
+  /** eingebaute Module für die App-eigenen Einträge (streams, settings) */
   extras: AppModule[];
 }
 
@@ -57,7 +57,10 @@ export function menuFromHubNav(nav: HubNavItem[], ctx: MenuContext): { sections:
   };
   const routes = new Set<string>();
 
+  const backoffice = `${ctx.ev.hubBase}/backoffice`;
+
   nav.forEach((n, i) => {
+    if (n.url === backoffice || n.url.startsWith(`${backoffice}/`)) return;
     const base = { id: `hub-${i}`, title: n.label || n.title, icon: n.icon, section: sectionFor(n.category), order: i };
     const host = hostOf(n.url);
     let route: string[] | null = null;
@@ -72,6 +75,14 @@ export function menuFromHubNav(nav: HubNavItem[], ctx: MenuContext): { sections:
     if (route) {
       if (route[0] === "messages") return; // gibt es als Kachel
       if (ctx.native.has(route[0])) {
+        if (route.join("/") === "schedule") {
+          const same = items.find((m) => m.kind === "route" && m.target === "schedule" && !m.params.length);
+          if (same) {
+            // Bezeichnung des Fahrplans gewinnt, egal welcher Eintrag zuerst kommt
+            if (!/\/events\//.test(n.url)) Object.assign(same, { title: base.title, icon: base.icon });
+            return;
+          }
+        }
         routes.add(route[0]);
         items.push({ ...base, kind: "route", target: route[0], params: route.slice(1) });
         return;
@@ -88,7 +99,6 @@ export function menuFromHubNav(nav: HubNavItem[], ctx: MenuContext): { sections:
     const m = ctx.extras.find((x) => x.id === id);
     if (m && !routes.has(id)) items.push({ ...(m as NativeModule), section, order: 10_000 + items.length });
   };
-  if (ctx.rooms) extra("rooms", first);
   if (ctx.streams) extra("streams", first);
   extra("settings", last);
   return { sections, items };

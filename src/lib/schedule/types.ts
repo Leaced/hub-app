@@ -25,6 +25,8 @@ export interface Session {
   source?: "schedule" | "hub";
   /** Art laut Hub: official, assembly, sos, lightning (leer = unbekannt) */
   kind?: string;
+  /** Wird aufgezeichnet? undefined = unbekannt */
+  recorded?: boolean;
   /** Freitext-Ort (Events ohne Raum) */
   location?: string;
   /** Raum-ID im Hub */

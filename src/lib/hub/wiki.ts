@@ -88,20 +88,22 @@ export function linkTarget(raw: string, ev: Pick<EventConfig, "hubBase">): LinkT
     case "events":
     case "schedule":
     case "fahrplan": {
-      // Filter stehen im Query (?favorited=1&kind=sos) oder bei älteren Adressen im Pfad (kind=sos)
-      const q = u.searchParams;
-      const kind = q.getAll("kind").length === 1 ? q.get("kind") : parts.some((p) => /\bsos\b/.test(p)) ? "sos" : "";
+      // Filter stehen im Query (?favorited=1&kind=sos) oder im Pfad (kind:sos, früher kind=sos)
+      const q = new URLSearchParams(u.search);
+      for (const p of parts.slice(1)) {
+        const m = p.match(/^(\w+)[:=](.+)$/);
+        if (m) q.append(m[1], m[2]);
+      }
+      const kind = q.getAll("kind").length === 1 ? q.get("kind") : "";
+      if (q.has("assembly")) return hub; // Fahrplan einer Assembly: den Filter kennt die App nicht
       if (["1", "y", "true"].includes(q.get("favorited") ?? q.get("my") ?? "")) return { kind: "app", route: ["schedule", "my"] };
       if (kind === "sos" || kind === "lightning") return { kind: "app", route: ["schedule", kind] };
-      if (a === "events") return { kind: "app", route: ["schedule", "all"] };
-      return { kind: "app", route: u.hash === "#now" ? ["schedule", "now"] : ["schedule"] };
+      return { kind: "app", route: ["schedule"] };
     }
     case "upcoming":
-      return { kind: "app", route: ["schedule", "now"] };
-    case "rooms":
-      return { kind: "app", route: ["rooms"] };
+      return { kind: "app", route: ["schedule"] };
     case "room":
-      if (!b) return { kind: "app", route: ["rooms"] };
+      if (!b) return hub;
       return UUID.test(b) ? { kind: "app", route: ["rooms", b] } : { kind: "resolve", type: "rooms", slug: b };
     case "badges":
       return { kind: "app", route: ["badges", "all"] };

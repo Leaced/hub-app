@@ -52,8 +52,8 @@
 <div class="actions">
   <Button icon="qr-code-scan" onclick={() => navigate("badges", "scan")}>{t({ de: "Badge scannen", en: "Scan badge" })}</Button>
   {#if hasSchedule}
-    <Button variant="ghost" icon="calendar-event" onclick={() => navigate("schedule", "now")}>
-      {t({ de: "Events (Jetzt)", en: "Events (now)" })}
+    <Button variant="ghost" icon="calendar-week" onclick={() => navigate("schedule")}>
+      {t({ de: "Fahrplan", en: "Schedule" })}
     </Button>
   {/if}
 </div>

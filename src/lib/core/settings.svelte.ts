@@ -23,6 +23,8 @@ export interface Settings {
   lang: Lang;
   /** Schriftgröße relativ zur Standardgröße (1 = 100 %). */
   fontScale: number;
+  /** Ansicht des Fahrplans */
+  scheduleView: "list" | "calendar";
   /** Erinnerung so viele Minuten vor favorisierten Einträgen, 0 = aus. */
   reminderMinutes: number;
   /** Benachrichtigen, wenn sich ein Favorit ändert (Zeit, Raum, Titel, entfällt). */
@@ -43,6 +45,7 @@ const DEFAULTS: Settings = {
   language: "auto",
   lang: "en",
   fontScale: 1,
+  scheduleView: "list",
   reminderMinutes: 10,
   notifyFavoriteChanges: true,
   notifyScheduleChanges: true,

@@ -46,6 +46,8 @@ function parseEvent(e: Json, day: number, fallbackRoom: string): Session | null 
     persons,
     url: /^https?:\/\//.test(str(e.url)) ? str(e.url) : "",
     links,
+    // do_not_record: true = nein, false = ja, null = unbekannt
+    recorded: typeof e.do_not_record === "boolean" ? !e.do_not_record : undefined,
     source: "schedule",
   };
 }

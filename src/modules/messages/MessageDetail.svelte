@@ -38,7 +38,7 @@
 
 <Async {load}>
   {#snippet children(m)}
-    <PageHeader title={m.subject || t({ de: "(ohne Betreff)", en: "(no subject)" })} back={href("messages")} />
+    <PageHeader title={m.subject || t({ de: "(ohne Betreff)", en: "(no subject)" })} detail back={href("messages")} />
     <article class="stack">
       <dl class="facts">
         <dt>{t({ de: "Von", en: "From" })}</dt>

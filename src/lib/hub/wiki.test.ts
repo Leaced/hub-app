@@ -49,9 +49,11 @@ describe("linkTarget (Wiki)", () => {
 describe("linkTarget: Adressen des 40C3-Hubs", () => {
   it("beachtet Filter im Query", () => {
     expect(linkTarget(`${H}/de/schedule/?mode=list&favorited=1&kind=all`, ev)).toEqual({ kind: "app", route: ["schedule", "my"] });
-    expect(linkTarget(`${H}/de/schedule/?mode=calendar#now`, ev)).toEqual({ kind: "app", route: ["schedule", "now"] });
+    expect(linkTarget(`${H}/de/schedule/?mode=calendar#now`, ev)).toEqual({ kind: "app", route: ["schedule"] });
+    expect(linkTarget(`${H}/de/schedule/mode:list/kind:sos/`, ev)).toEqual({ kind: "app", route: ["schedule", "sos"] });
+    expect(linkTarget(`${H}/de/schedule/?assembly=cms`, ev)?.kind).toBe("hub");
     expect(linkTarget(`${H}/de/events/?kind=sos`, ev)).toEqual({ kind: "app", route: ["schedule", "sos"] });
-    expect(linkTarget(`${H}/de/events/`, ev)).toEqual({ kind: "app", route: ["schedule", "all"] });
+    expect(linkTarget(`${H}/de/events/`, ev)).toEqual({ kind: "app", route: ["schedule"] });
   });
   it("löst Räume über den Slug auf", () => {
     expect(linkTarget(`${H}/room/access/`, ev)).toEqual({ kind: "resolve", type: "rooms", slug: "access" });

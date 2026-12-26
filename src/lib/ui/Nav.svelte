@@ -12,6 +12,8 @@
   import { openHubPage } from "$lib/hub/web";
   import Icon from "./Icon.svelte";
   import HubTiles from "./HubTiles.svelte";
+  import { header } from "./header.svelte";
+  import { recordCrash } from "$lib/crash/reports.svelte";
   import { hubMeta } from "$lib/hub/meta.svelte";
   import HubLogo from "./HubLogo.svelte";
   import { inbox } from "$lib/messages/store.svelte";
@@ -20,8 +22,9 @@
   let {
     modules,
     home = "home",
+    fallbackTitle = "",
     sections: sectionList = SECTIONS,
-  }: { modules: AppModule[]; home?: string; sections?: readonly { id: string; title: Text }[] } = $props();
+  }: { modules: AppModule[]; home?: string; fallbackTitle?: string; sections?: readonly { id: string; title: Text }[] } = $props();
   let open = $state(false);
   let menuBtn: HTMLButtonElement | undefined = $state();
   let menuEl: HTMLElement | undefined = $state();
@@ -39,7 +42,7 @@
   /** Titel der aktuellen Seite für die obere Leiste (wie hub-mobile-nav-title) */
   const pageTitle = $derived.by(() => {
     const entry = modules.find((m) => isActive(m));
-    return entry ? t(entry.title) : event.name;
+    return entry ? t(entry.title) : fallbackTitle || event.name;
   });
 
   const sections = $derived(
@@ -123,7 +126,26 @@
     <Icon name={open ? "x-lg" : "list"} />
     {#if inbox.unread && !open}<span class="badge" aria-hidden="true">{inbox.unread}</span>{/if}
   </button>
-  <span class="title">{pageTitle}</span>
+  {#if header.current?.back}
+    <a class="bar-btn" href={header.current.back} aria-label={t({ de: "Zurück", en: "Back" })}><Icon name="arrow-left" /></a>
+  {/if}
+  <!-- Seitentitel steht nur hier. Detailseiten bringen ihre Überschrift selbst mit (PageHeader detail). -->
+  {#if header.current && !header.current.detail}
+    <h1 class="title" tabindex="-1">{header.current.title}</h1>
+  {:else}
+    <p class="title">{pageTitle}</p>
+  {/if}
+  {#if header.current?.actions}
+    <div class="actions">
+      {#key header.current.actions}
+        <!-- Fehler in den Aktionen einer Seite dürfen die Leiste samt Menü nicht mitreißen -->
+        <svelte:boundary onerror={(e) => recordCrash("page", e)}>
+          {@render header.current.actions()}
+          {#snippet failed()}{/snippet}
+        </svelte:boundary>
+      {/key}
+    </div>
+  {/if}
 </header>
 
 {#if open}
@@ -202,8 +224,26 @@
     font-size: 1.5rem;
     cursor: pointer;
   }
+  .bar-btn {
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    display: grid;
+    place-items: center;
+    color: var(--c-text-strong);
+    font-size: 1.4rem;
+  }
+  .actions {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
   .title {
-    text-decoration: none;
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    line-height: 1.3;
     font-family: var(--font-heading);
     font-weight: var(--fw-heading);
     font-size: 1.35rem;
@@ -323,7 +363,8 @@
       display: none;
     }
     .topbar {
-      display: none;
+      left: 16.25rem;
+      padding-left: var(--space-5);
     }
   }
 </style>

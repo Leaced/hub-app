@@ -1,27 +1,23 @@
+<!--
+  Titel, Zurück-Pfeil und Aktionen einer Seite. Alles erscheint in der oberen Leiste
+  (header.svelte.ts → Nav.svelte). Nur auf Detailseiten (detail) steht der volle Titel
+  zusätzlich als Überschrift im Inhalt, die Leiste zeigt dann den Bereich.
+-->
 <script lang="ts">
-  import type { Snippet } from "svelte";
-  import Icon from "./Icon.svelte";
-  import { t } from "$lib/core/i18n";
-  let { title, back, actions }: { title: string; back?: string; actions?: Snippet } = $props();
+  import { onDestroy, type Snippet } from "svelte";
+  import { header } from "./header.svelte";
+
+  let { title, back, detail = false, actions }: { title: string; back?: string; detail?: boolean; actions?: Snippet } = $props();
+  const owner = {};
+  $effect.pre(() => header.set(owner, { title, back, detail, actions }));
+  onDestroy(() => header.clear(owner));
 </script>
 
-<header class="page-header row">
-  {#if back}<a class="back" href={back} aria-label={t({ de: "Zurück", en: "Back" })}><Icon name="arrow-left" /></a>{/if}
-  <h1 class="grow" tabindex="-1">{title}</h1>
-  {#if actions}{@render actions()}{/if}
-</header>
+{#if detail}<h1 tabindex="-1">{title}</h1>{/if}
 
 <style>
-  .page-header {
-    margin-bottom: var(--space-3);
-    flex-wrap: nowrap;
-  }
   h1 {
-    margin: 0;
-  }
-  .back {
-    font-size: 1.4rem;
-    color: var(--c-text);
-    padding: var(--space-1);
+    margin: 0 0 var(--space-3);
+    overflow-wrap: anywhere;
   }
 </style>

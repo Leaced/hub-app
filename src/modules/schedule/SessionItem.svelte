@@ -5,14 +5,15 @@
   import FavoriteButton from "./FavoriteButton.svelte";
   import { favoritesEnabled } from "$lib/schedule/sync.svelte";
   import { EVENT_KIND_SHORT } from "$lib/hub/labels";
+  import Icon from "$lib/ui/Icon.svelte";
   import { time } from "./format";
 
-  let { s, tz, now }: { s: Session; tz: string; now: number } = $props();
+  let { s, tz, now, color }: { s: Session; tz: string; now: number; color?: string } = $props();
   const running = $derived(now >= s.startMs && now < s.endMs);
   const past = $derived(now >= s.endMs);
 </script>
 
-<li class="item" class:past class:running>
+<li class="item" class:past class:running style:border-left-color={color} style:border-left-width={color ? "4px" : undefined}>
   <a class="body" href={href("schedule", "s", s.guid)}>
     <span class="title">{s.title}</span>
     {#if s.subtitle}<span class="subtitle small">{s.subtitle}</span>{/if}
@@ -23,6 +24,9 @@
       {#if running}<strong class="live">· {t({ de: "läuft", en: "now" })}</strong>{/if}
     </span>
     {#if s.persons.length}<span class="persons small">{s.persons.join(", ")}</span>{/if}
+    {#if s.recorded === false && s.kind === "official"}
+      <span class="small muted"><Icon name="camera-video-off" /> {t({ de: "nicht aufgezeichnet", en: "not recorded" })}</span>
+    {/if}
     {#if s.track || (s.kind && s.kind !== "official")}
       <span class="track small muted">{[s.track, s.kind && s.kind !== "official" ? t(EVENT_KIND_SHORT[s.kind] ?? s.kind) : ""].filter(Boolean).join(" · ")}</span>
     {/if}

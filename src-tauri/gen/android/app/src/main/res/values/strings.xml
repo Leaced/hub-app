@@ -1,4 +1,5 @@
 <resources>
-    <string name="app_name">"Hub Companion"</string>
-    <string name="main_activity_title">"Hub Companion"</string>
+    <string name="app_name" translatable="false">"Hub Companion"</string>
+    <string name="main_activity_title" translatable="false">"Hub Companion"</string>
+    <string name="import_favorites">Hub Companion: import favourites</string>
 </resources>

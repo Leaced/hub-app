@@ -243,9 +243,11 @@ export const favorites = $state<{
   eventId: string;
   ids: string[];
   syncing: boolean;
+  /** Änderungen, die gerade noch zum Hub unterwegs sind */
+  queued: number;
   syncError: string;
   syncedAt: number | null;
-}>({ eventId: "", ids: [], syncing: false, syncError: "", syncedAt: null });
+}>({ eventId: "", ids: [], syncing: false, queued: 0, syncError: "", syncedAt: null });
 
 type FavListener = (eventId: string, ids: string[]) => void;
 const favListeners = new Set<FavListener>();
@@ -270,8 +272,28 @@ async function readFav(eventId: string): Promise<FavStored> {
     return { ids: [], pending: [] };
   }
 }
-async function writeFav(eventId: string, v: FavStored): Promise<void> {
-  await idbSet("favorites", eventId, JSON.parse(JSON.stringify(v))).catch(() => {});
+
+/** Lesen und Schreiben am Stück: Sonst überschreibt ein laufender Abgleich, was inzwischen angetippt wurde. */
+let favLock: Promise<unknown> = Promise.resolve();
+function updateFav(eventId: string, change: (v: FavStored) => void): Promise<FavStored> {
+  const run = favLock.then(async () => {
+    const v = await readFav(eventId);
+    change(v);
+    await idbSet("favorites", eventId, JSON.parse(JSON.stringify(v))).catch(() => {});
+    return v;
+  });
+  favLock = run.catch(() => {});
+  return run;
+}
+
+/** Vorgemerkte Änderungen auf eine Liste anwenden */
+function applyOps(ids: string[], ops: FavStored["pending"]): string[] {
+  const out = new Set(ids);
+  for (const { guid, on } of ops) {
+    if (on) out.add(guid);
+    else out.delete(guid);
+  }
+  return [...out];
 }
 
 /** Favoriten sind nur mit API-Token der Veranstaltung verfügbar. */
@@ -300,23 +322,58 @@ export async function resetFavorites(eventId: string): Promise<void> {
 
 export async function toggleFavorite(guid: string): Promise<void> {
   if (!favoritesEnabled()) return;
-  const eventId = favorites.eventId;
-  const stored = await readFav(eventId);
-  const on = !stored.ids.includes(guid);
-  stored.ids = on ? [...stored.ids, guid] : stored.ids.filter((x) => x !== guid);
-  stored.pending = [...stored.pending.filter((p) => p.guid !== guid), { guid, on }];
-  await writeFav(eventId, stored);
-  if (favorites.eventId === eventId) favorites.ids = stored.ids;
-  emitFavorites();
+  await queue(favorites.eventId, (ids) => [{ guid, on: !ids.includes(guid) }]);
   void syncFavorites();
+}
+
+/** Änderungen vormerken: sofort in der Offline-Kopie und der Anzeige, danach per Abgleich im Hub. */
+async function queue(eventId: string, ops: (ids: string[]) => FavStored["pending"]): Promise<void> {
+  const next = await updateFav(eventId, (v) => {
+    const list = ops(v.ids);
+    const touched = new Set(list.map((p) => p.guid));
+    v.pending = [...v.pending.filter((p) => !touched.has(p.guid)), ...list];
+    v.ids = applyOps(v.ids, list);
+  });
+  if (favorites.eventId !== eventId) return;
+  favorites.ids = next.ids;
+  emitFavorites();
+}
+
+/**
+ * Mehrere Einträge zu Favoriten machen (Import) und auf den Hub warten.
+ * refused: kennt der Hub nicht; error: Verbindung abgebrochen, der Rest folgt beim nächsten Abgleich.
+ */
+export async function addFavorites(guids: string[]): Promise<{ added: number; refused: number; error: string }> {
+  const eventId = favorites.eventId;
+  if (!favoritesEnabled() || !eventId) return { added: 0, refused: 0, error: "" };
+  await queue(eventId, (ids) => guids.filter((g) => !ids.includes(g)).map((guid) => ({ guid, on: true })));
+  let left = new Set<string>();
+  // Ein schon laufender Abgleich kann gerade enden, ohne die neuen Einträge gesehen zu haben
+  for (let i = 0; i < 3; i++) {
+    await syncFavorites();
+    left = new Set((await readFav(eventId)).pending.map((p) => p.guid));
+    if (favorites.syncError || !guids.some((g) => left.has(g))) break;
+  }
+  const have = new Set((await readFav(eventId)).ids);
+  const waiting = guids.filter((g) => left.has(g)).length;
+  const added = guids.filter((g) => have.has(g) && !left.has(g)).length;
+  return { added, refused: guids.length - added - waiting, error: waiting ? favorites.syncError || "offline" : "" };
 }
 
 let syncRunning: Promise<void> | null = null;
 
 /** Gleicht Favoriten mit dem Hub ab (nur mit API-Token). Fehler werden angezeigt, nicht geworfen. */
 export function syncFavorites(): Promise<void> {
-  if (!syncRunning) syncRunning = doSync().finally(() => (syncRunning = null));
+  if (!syncRunning) syncRunning = syncAll().finally(() => (syncRunning = null));
   return syncRunning;
+}
+
+async function syncAll(): Promise<void> {
+  for (let i = 0; i < 5; i++) {
+    await doSync();
+    // Während der letzten Abfrage angetippt? Dann gleich noch einmal, sonst erst beim nächsten Abgleich.
+    if (favorites.syncError || !favoritesEnabled() || !(await readFav(favorites.eventId)).pending.length) return;
+  }
 }
 
 async function doSync(): Promise<void> {
@@ -325,26 +382,33 @@ async function doSync(): Promise<void> {
   favorites.syncing = true;
   favorites.syncError = "";
   try {
-    const stored = await readFav(eventId);
-
-    // 1. Warteschlange abarbeiten
-    while (stored.pending.length) {
-      const op = stored.pending[0];
+    // 1. Warteschlange abarbeiten (immer frisch gelesen: inzwischen kann etwas dazugekommen sein)
+    for (;;) {
+      const { pending } = await readFav(eventId);
+      // Veranstaltung gewechselt: Der Rest gehört zu einem anderen Hub und wartet dort
+      if (favorites.eventId !== eventId) return;
+      favorites.queued = pending.length;
+      const op = pending[0];
+      if (!op) break;
       try {
         await setHubFavorite(op.guid, op.on);
       } catch (e) {
         // Unbekanntes Event (z. B. nur in externem Fahrplan) → verwerfen, sonst später erneut
         if (!(e instanceof ApiError && (e.status === 404 || e.status === 422))) throw e;
       }
-      stored.pending.shift();
-      await writeFav(eventId, stored);
+      await updateFav(eventId, (v) => {
+        v.pending = v.pending.filter((p) => p.guid !== op.guid || p.on !== op.on);
+      });
     }
 
     // 2. Stand aus dem Hub übernehmen
     const remote = await listFavoriteEventIds();
+    if (favorites.eventId !== eventId) return;
 
-    stored.ids = [...new Set(remote)];
-    await writeFav(eventId, stored);
+    const stored = await updateFav(eventId, (v) => {
+      // Was während der Abfrage angetippt wurde, bleibt und geht beim nächsten Abgleich raus
+      v.ids = applyOps(remote, v.pending);
+    });
     if (favorites.eventId === eventId) {
       favorites.ids = stored.ids;
       favorites.syncedAt = Date.now();
@@ -360,5 +424,6 @@ async function doSync(): Promise<void> {
           : String(e);
   } finally {
     favorites.syncing = false;
+    favorites.queued = 0;
   }
 }

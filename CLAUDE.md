@@ -23,6 +23,8 @@
 - Fahrplan und Events sind eine Seite (`src/modules/schedule`): Liste und Kalender, alle Filter in `filter.ts`/`FilterSheet.svelte`. Aktualisieren per Herunterziehen (`PullToRefresh.svelte`). Neue Felder in `parse.ts` → `FORMAT` in `sync.svelte.ts` erhöhen.
 - Fahrplan-Änderungen: Vergleich in `src/lib/schedule/changes.ts` (rein, Tests), gemerkt in `changes.svelte.ts`, Seite `#/schedule/changes`, Popup beim Öffnen `src/lib/notify/popup.svelte.ts` + `ChangesPopup.svelte`. Die Hintergrundprüfung zählt nach denselben Regeln (`compare()` in `ScheduleWatchWorker.kt`) – beide gleich ändern.
 - Seiten, die eine Benachrichtigung öffnen darf: feste Liste in `NotificationRoute.kt` und `NotifyRoute` in `notify.ts`. Nie beliebige Routen aus Intents annehmen.
+- Favoriten-Import: Zuordnung in `src/lib/schedule/import.ts` (rein, Tests), Seite `src/modules/import`, „Teilen“ aus anderen Apps über `SharedImport.kt`. Geteilte Inhalte und Dateien sind fremd: nur als Vorschau zeigen, nie ohne Bestätigung übernehmen.
+- Favoriten nur über `updateFav()`/`queue()` in `sync.svelte.ts` ändern (sonst gehen Eingaben während eines Abgleichs verloren).
 - Kein Ziel der App: Maschinenraum (Backoffice) und eine Raumliste; Räume gibt es nur als Ziel von Links.
 - In `$effect` keine Ladefunktionen direkt aufrufen, die selbst Zustand lesen und schreiben – mit `untrack` kapseln (sonst `effect_update_depth_exceeded`). API-Felder in der Oberfläche nie ungeprüft als String behandeln (ältere Hub-Versionen liefern andere Formate).
 - Absturzberichte: `src/lib/crash/reports.svelte.ts` (Oberfläche), `src-tauri/src/crash.rs` (Rust), `CrashReporter.kt` (Android). Nichts automatisch versenden, Tokens entfernen.

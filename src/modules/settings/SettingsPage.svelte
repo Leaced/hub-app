@@ -11,6 +11,7 @@
   import { t } from "$lib/core/i18n";
   import { settings, updateSettings } from "$lib/core/settings.svelte";
   import TokenForm from "$lib/ui/TokenForm.svelte";
+  import FilePicker from "../import/FilePicker.svelte";
   import NotifySettings from "./NotifySettings.svelte";
   import Button from "$lib/ui/Button.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
@@ -81,6 +82,20 @@
   <section class="stack card">
     <h2>{t({ de: "Konto", en: "Account" })} ({getEvent(settings.eventId).name})</h2>
     <TokenForm compact />
+  </section>
+
+  <section class="stack card">
+    <h2>{t({ de: "Favoriten importieren", en: "Import favourites" })}</h2>
+    <p class="small muted">
+      {t({
+        de: "Aus einem Export der App „EventFahrplan“ (JSON oder Text). Vor dem Übernehmen siehst du eine Vorschau.",
+        en: "From an export of the “EventFahrplan” app (JSON or text). You see a preview before anything is imported.",
+      })}
+    </p>
+    <div class="row">
+      <FilePicker variant="ghost" />
+      <a class="link-btn" href={href("import")}>{t({ de: "So geht’s", en: "How it works" })}</a>
+    </div>
   </section>
 
   <section class="stack card">

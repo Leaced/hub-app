@@ -27,6 +27,7 @@ import org.json.JSONObject
  *   notificationSettings: Benachrichtigungs-Einstellungen der App öffnen
  *   notify key, title, body, channel, route: sofort melden (route = Seite beim Antippen)
  *   takeRoute: Seite, die über eine Benachrichtigung geöffnet werden soll (einmalig)
+ *   takeImport: von einer anderen App geteilte Favoriten abholen (einmalig, siehe SharedImport)
  *   openC3nav url: Ort in der c3nav-App öffnen → true, false = App fehlt oder kennt die Adresse nicht
  *   takeCrash: gespeicherten Absturzbericht abholen und löschen (siehe CrashReporter)
  */
@@ -97,6 +98,7 @@ object NativeBridge {
         ctx, req.getString("key"), req.getString("channel"), req.getString("title"), req.optString("body"), req.optString("route"),
       )
       "takeRoute" -> res.put("value", NotificationRoute.take())
+      "takeImport" -> res.put("value", SharedImport.take())
       "openC3nav" -> res.put("value", openC3nav(ctx, req.getString("url")))
       "takeCrash" -> res.put("value", CrashReporter.take(ctx))
       "exactAlarmSettings" -> {

@@ -33,6 +33,7 @@ import crash from "./crash/module";
 import profile from "./profile/module";
 import streams from "./streams/module";
 import wiki from "./wiki/module";
+import favoritesImport from "./import/module";
 
 /** Seiten, die auch ohne Token erreichbar sind (alles andere braucht eine Anmeldung). */
 export const PUBLIC_MODULES = ["login", "events", "crash"];
@@ -65,6 +66,7 @@ export const modules: AppModule[] = [
 
   // ohne Menüeintrag
   rooms,
+  favoritesImport,
   users,
   profile,
   events,

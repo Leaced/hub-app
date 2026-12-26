@@ -19,14 +19,28 @@ class MainActivity : TauriActivity() {
     // Über eine Benachrichtigung gestartet: Die Oberfläche fragt gleich danach (main.ts)
     if (savedInstanceState == null) NotificationRoute.from(intent)?.let { NotificationRoute.remember(it) }
     super.onCreate(savedInstanceState)
+    // Über „Teilen“ aus einer anderen App gestartet
+    if (savedInstanceState == null && SharedImport.receive(this, intent, ::importReady)) NotificationRoute.remember(SharedImport.ROUTE)
     // Hintergrundprüfung einplanen (prüft selbst, ob sie etwas tun soll).
     ScheduleWatchWorker.enqueue(this, replace = false)
   }
 
-  /** App läuft schon und eine Benachrichtigung wurde angetippt → direkt zur Seite */
+  /** App läuft schon: Benachrichtigung angetippt oder etwas geteilt → direkt zur Seite */
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
-    val route = NotificationRoute.from(intent) ?: return
+    if (SharedImport.receive(this, intent, ::importReady)) return open(SharedImport.ROUTE)
+    NotificationRoute.from(intent)?.let { open(it) }
+  }
+
+  /** Geteilter Inhalt liegt bereit: Ist die Import-Seite schon offen, holt sie ihn jetzt ab. */
+  private fun importReady() {
+    val view = webView ?: return
+    if (view.url?.let { Uri.parse(it).host } == APP_HOST) {
+      view.evaluateJavascript("window.dispatchEvent(new Event('${SharedImport.EVENT}'))", null)
+    }
+  }
+
+  private fun open(route: String) {
     val view = webView
     when {
       view?.url == null -> NotificationRoute.remember(route)

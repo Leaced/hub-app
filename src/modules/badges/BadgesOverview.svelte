@@ -1,15 +1,22 @@
+<script module lang="ts">
+  /** Suche und Kategorie bleiben erhalten, wenn man aus einem Badge zurückkommt (category: Slug, "" = alle) */
+  const view = $state({ query: "", category: "" });
+</script>
+
 <script lang="ts">
-  import { listBadges, listMyBadges, redeemBadge } from "$lib/api/hub";
+  import { listAssemblies, listBadges, listMyBadges, redeemBadge } from "$lib/api/hub";
   import { ApiError } from "$lib/api/client";
-  import type { Badge } from "$lib/api/types";
+  import type { Badge, BadgeCategory } from "$lib/api/types";
   import { allowedHubHosts, getEvent, getEvents } from "$lib/config/events";
-  import { t } from "$lib/core/i18n";
+  import { pickTranslated, t } from "$lib/core/i18n";
   import { href, replaceRoute } from "$lib/core/router.svelte";
+  import { cameBack } from "$lib/core/scroll";
   import { settings } from "$lib/core/settings.svelte";
   import { extractRedeemToken, linkEvent } from "$lib/hub/redeem";
   import { nativeAvailable, nativeCall } from "$lib/native/bridge";
   import Async from "$lib/ui/Async.svelte";
   import Button from "$lib/ui/Button.svelte";
+  import Icon from "$lib/ui/Icon.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
   import SearchField from "$lib/ui/SearchField.svelte";
   import BadgeTile from "./BadgeTile.svelte";
@@ -22,7 +29,7 @@
   let { params }: { params: string[] } = $props();
   let tab = $derived(params[0] === "all" ? "all" : params[0] === "manage" ? "manage" : "mine");
   // #/badges/scan öffnet direkt den Scanner (z. B. von der Startseite)
-  let query = $state("");
+  if (!cameBack()) Object.assign(view, { query: "", category: "" });
   let pasted = $state("");
   let message = $state<{ kind: "ok" | "error"; text: string } | null>(null);
   let busy = $state(false);
@@ -30,9 +37,28 @@
   let canScan = $state(false);
   scannerAvailable().then((v) => (canScan = v));
 
-  function filter(list: Badge[]): Badge[] {
-    const q = query.trim().toLowerCase();
-    return q ? list.filter((b) => (b.name + " " + (b.location ?? "")).toLowerCase().includes(q)) : list;
+  /** Namen der Assemblies sind Beiwerk für die Suche: ohne sie erscheint die Liste trotzdem */
+  async function load(own: boolean) {
+    const [badges, mine, assemblies] = await Promise.all([own ? listMyBadges() : listBadges(), listMyBadges().catch(() => []), listAssemblies().catch(() => [])]);
+    return { badges, mine: new Set(mine.map((b) => b.id)), names: new Map(assemblies.map((a) => [a.id, a.name])) };
+  }
+
+  function categoriesOf(list: Badge[]): { c: BadgeCategory; count: number }[] {
+    const out = new Map<string, { c: BadgeCategory; count: number }>();
+    for (const { category: c } of list) {
+      if (!c?.slug) continue;
+      const entry = out.get(c.slug);
+      if (entry) entry.count++;
+      else out.set(c.slug, { c, count: 1 });
+    }
+    return [...out.values()].sort((a, b) => b.count - a.count || a.c.name.localeCompare(b.c.name));
+  }
+
+  function matches(b: Badge, names: Map<string, string>): boolean {
+    const words = view.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return true;
+    const hay = [b.name, b.location, b.category?.name, names.get(b.assembly_id), pickTranslated(b.description)].filter(Boolean).join(" ").toLowerCase();
+    return words.every((w) => hay.includes(w));
   }
 
   async function handleInput(raw: string) {
@@ -163,22 +189,36 @@
   </nav>
 
   {#if tab !== "manage"}
-    <SearchField bind:value={query} placeholder={t({ de: "Badges suchen", en: "Search badges" })} />
+    <SearchField bind:value={view.query} placeholder={t({ de: "Name, Assembly, Ort …", en: "Name, assembly, location …" })} />
   {/if}
 
   {#key `${tab}-${reloadKey}-${settings.eventId}`}
     {#if tab === "manage"}
       <ManageBadges />
     {:else}
-      <Async load={tab === "mine" ? listMyBadges : () => listBadges()}>
-        {#snippet children(list)}
-          {@const shown = filter(list)}
-          {#if shown.length === 0}
+      <Async load={() => load(tab === "mine")} keep="badges-{tab}">
+        {#snippet children({ badges, mine, names })}
+          {@const categories = categoriesOf(badges)}
+          <!-- In der anderen Liste kann es die gewählte Kategorie nicht geben -->
+          {@const chosen = categories.find((x) => x.c.slug === view.category)?.c}
+          {@const shown = badges.filter((b) => (!chosen || b.category?.slug === chosen.slug) && matches(b, names))}
+          {#if !badges.length}
             <p class="muted">{t({ de: "Noch keine Badges.", en: "No badges yet." })}</p>
           {:else}
-            <p class="muted small">{shown.length}</p>
+            {#if categories.length > 1}
+              <div class="row" role="group" aria-label={t({ de: "Kategorie", en: "Category" })}>
+                {#each categories as { c, count } (c.slug)}
+                  <button class="chip" aria-pressed={chosen?.slug === c.slug} onclick={() => (view.category = chosen?.slug === c.slug ? "" : c.slug)}>
+                    <Icon name={c.symbol || "tag"} />
+                    {c.name} <span class="small">{count}</span>
+                  </button>
+                {/each}
+              </div>
+              {#if pickTranslated(chosen?.description)}<p class="muted small about">{pickTranslated(chosen?.description)}</p>{/if}
+            {/if}
+            <p class="muted small" role="status">{shown.length} / {badges.length}</p>
             <div class="grid">
-              {#each shown as b (b.id)}<BadgeTile badge={b} owned={tab === "mine"} />{/each}
+              {#each shown as b (b.id)}<BadgeTile badge={b} owned={mine.has(b.id)} mark={tab === "all"} />{/each}
             </div>
           {/if}
         {/snippet}
@@ -241,6 +281,9 @@
     background: var(--c-primary);
     color: var(--c-on-primary);
     border-color: var(--c-primary);
+  }
+  .about {
+    margin: 0;
   }
   .grid {
     display: grid;

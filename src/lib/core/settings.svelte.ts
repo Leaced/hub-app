@@ -4,10 +4,12 @@
  * In der App über das Tauri-Store-Plugin (JSON-Datei im App-Datenordner),
  * im Browser (npm run dev) über localStorage.
  *
- * Hinweis: API-Tokens liegen unverschlüsselt im App-Datenordner. Andere Apps
- * kommen unter Android dort nicht heran, unter Linux aber jeder Prozess deines Benutzers.
+ * API-Tokens liegen unter Android nicht in dieser Datei, sondern verschlüsselt mit einem Schlüssel
+ * aus dem Android Keystore (Vault.kt). Nur wo es den nicht gibt (Linux) oder er versagt, stehen sie
+ * unverschlüsselt bei den Einstellungen.
  */
 import { AUTO_EVENT, getEvent } from "$lib/config/events";
+import { nativeAvailable, nativeCall } from "$lib/native/bridge";
 import { isTauri } from "./platform";
 
 export type Lang = "de" | "en";
@@ -41,6 +43,8 @@ export interface Settings {
   backgroundMinutes: number;
   /** API-Token je Veranstaltung (jeder Congress hat seinen eigenen Hub). Ohne Token nur Anmeldung. */
   apiTokens: Record<string, string>;
+  /** Fremde Seiten, die ohne Rückfrage öffnen („https://example.org“) */
+  allowedSites: string[];
 }
 
 const DEFAULTS: Settings = {
@@ -58,6 +62,7 @@ const DEFAULTS: Settings = {
   notifyPopup: true,
   backgroundMinutes: 30,
   apiTokens: {},
+  allowedSites: [],
 };
 
 // v2: Format ohne Migration geändert (Token je Veranstaltung, Sprache "auto").
@@ -94,6 +99,37 @@ function resolveLang(): void {
 type StoreLike = { get<T>(k: string): Promise<T | undefined>; set(k: string, v: unknown): Promise<void>; save(): Promise<void> };
 let store: StoreLike | null = null;
 
+/** Liegen die Tokens verschlüsselt? (Dann gehören sie nicht in die Einstellungsdatei.) */
+export const vault = $state({ used: false });
+
+type Tokens = Record<string, string>;
+
+async function storeInVault(tokens: Tokens): Promise<boolean> {
+  if (!nativeAvailable()) return false;
+  const value = Object.keys(tokens).length ? JSON.stringify(tokens) : "";
+  return nativeCall("vaultSet", { value }).then(
+    () => true,
+    () => false,
+  );
+}
+
+/** fromFile: Tokens aus der Einstellungsdatei (ältere Version oder Keystore hat versagt) – sie ziehen um */
+async function loadTokens(fromFile: Tokens): Promise<Tokens> {
+  if (!nativeAvailable()) return fromFile;
+  const read = async (): Promise<Tokens> => JSON.parse((await nativeCall<string>("vaultGet")) || "{}") as Tokens;
+  const plain = Object.keys(fromFile).length > 0;
+  let tokens: Tokens;
+  try {
+    tokens = { ...(await read().catch(read)), ...fromFile };
+  } catch {
+    // Gerade nicht lesbar: nichts überschreiben, beim nächsten Start klappt es vielleicht wieder
+    vault.used = !plain;
+    return fromFile;
+  }
+  vault.used = plain ? await storeInVault(tokens) : true;
+  return tokens;
+}
+
 export async function loadSettings(): Promise<void> {
   let loaded: Partial<Settings> = {};
   systemLang = await detectSystemLang();
@@ -110,11 +146,15 @@ export async function loadSettings(): Promise<void> {
   }
   Object.assign(settings, DEFAULTS, loaded);
   delete (settings as Partial<Settings> & { setupSeen?: unknown }).setupSeen;
+  const fromFile = settings.apiTokens ?? {};
+  settings.apiTokens = await loadTokens(fromFile);
   resolveLang();
+  // Umgezogen: aus der Datei entfernen
+  if (vault.used && Object.keys(fromFile).length) await saveSettings();
 }
 
 export async function saveSettings(): Promise<void> {
-  const snapshot = $state.snapshot(settings);
+  const snapshot = { ...$state.snapshot(settings), ...(vault.used ? { apiTokens: {} } : {}) };
   if (store) {
     await store.set("settings", snapshot);
     await store.save();
@@ -138,6 +178,7 @@ export async function setToken(eventId: string, token: string): Promise<void> {
   const next = { ...settings.apiTokens };
   if (token.trim()) next[eventId] = token.trim();
   else delete next[eventId];
+  vault.used = await storeInVault(next);
   await updateSettings({ apiTokens: next });
 }
 

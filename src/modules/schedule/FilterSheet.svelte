@@ -5,7 +5,9 @@
 -->
 <script lang="ts">
   import { t, type Text } from "$lib/core/i18n";
-  import { EVENT_KIND_SHORT } from "$lib/hub/labels";
+  import type { InterpretationType } from "$lib/api/types";
+  import { EVENT_KIND_SHORT, INTERPRETATION } from "$lib/hub/labels";
+  import { languageName } from "$lib/hub/languages";
   import { favoritesEnabled } from "$lib/schedule/sync.svelte";
   import Button from "$lib/ui/Button.svelte";
   import Icon from "$lib/ui/Icon.svelte";
@@ -18,6 +20,8 @@
     tracks,
     rooms,
     languages,
+    interpretations,
+    interpretationTypes,
     onreset,
   }: {
     filter: Filter;
@@ -26,6 +30,9 @@
     tracks: { name: string; color?: string }[];
     rooms: string[];
     languages: string[];
+    /** Sprachen und Arten der Live-Übersetzung, die es im Fahrplan gibt */
+    interpretations: string[];
+    interpretationTypes: InterpretationType[];
     onreset: () => void;
   } = $props();
 
@@ -40,7 +47,7 @@
     ["yes", { de: "Aufgezeichnet", en: "Recorded" }],
     ["no", { de: "Nicht aufgezeichnet", en: "Not recorded" }],
   ];
-  const toggled = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+  const toggled = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 </script>
 
 <dialog
@@ -102,9 +109,32 @@
           <h3 id="f-lang">{t({ de: "Sprache", en: "Language" })}</h3>
           <div class="chips">
             {#each languages as l (l)}
-              <button class="chip" aria-pressed={filter.languages.includes(l)} onclick={() => (filter.languages = toggled(filter.languages, l))}>{l.toUpperCase()}</button>
+              <button class="chip" aria-pressed={filter.languages.includes(l)} onclick={() => (filter.languages = toggled(filter.languages, l))}>{languageName(l)}</button>
             {/each}
           </div>
+        </section>
+      {/if}
+
+      {#if interpretations.length}
+        <section aria-labelledby="f-int">
+          <h3 id="f-int">{t({ de: "Live-Übersetzung", en: "Live translation" })}</h3>
+          <div class="chips">
+            {#each interpretations as l (l)}
+              <button class="chip" aria-pressed={filter.interpretations.includes(l)} onclick={() => (filter.interpretations = toggled(filter.interpretations, l))}>
+                {languageName(l)}
+              </button>
+            {/each}
+          </div>
+          {#if interpretationTypes.length > 1}
+            <div class="chips types">
+              {#each interpretationTypes as k (k)}
+                <button class="chip" aria-pressed={filter.interpretationTypes.includes(k)} onclick={() => (filter.interpretationTypes = toggled(filter.interpretationTypes, k))}>
+                  <Icon name={INTERPRETATION[k].icon} />
+                  {t(INTERPRETATION[k].label)}
+                </button>
+              {/each}
+            </div>
+          {/if}
         </section>
       {/if}
 
@@ -217,6 +247,9 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
+  }
+  .types {
+    margin-top: var(--space-2);
   }
   .chip {
     display: inline-flex;

@@ -18,6 +18,16 @@ describe("linkTarget", () => {
     const id = "0f7d0b92-1660-4734-bdc2-af95b62001b9";
     expect(linkTarget(`${H}/de/event/${id}/`, ev)).toEqual({ kind: "app", route: ["schedule", "s", id] });
   });
+  it("Profile, Badges und Tauschbörsen", () => {
+    const id = "0f7d0b92-1660-4734-bdc2-af95b62001b9";
+    expect(linkTarget(`${H}/de/profile/ABC12/`, ev)).toEqual({ kind: "app", route: ["users", "profile", "ABC12"] });
+    expect(linkTarget(`${H}/de/badge/${id}/`, ev)).toEqual({ kind: "app", route: ["badges", "b", id] });
+    expect(linkTarget(`${H}/de/badge/redeem/abc/`, ev)?.kind).toBe("external");
+    expect(linkTarget(`${H}/de/badge/${id}/award/`, ev)?.kind).toBe("external");
+    expect(linkTarget(`${H}/de/exchanges/`, ev)).toEqual({ kind: "app", route: ["exchanges"] });
+    expect(linkTarget(`${H}/de/exchanges/hardware/`, ev)).toEqual({ kind: "app", route: ["exchanges", "hardware"] });
+    expect(linkTarget(`${H}/de/exchanges/hardware/new/`, ev)?.kind).toBe("external");
+  });
   it("andere Hub-Seiten und Fremdes im Browser", () => {
     expect(linkTarget(`${H}/de/wiki/venue/edit/`, ev)).toEqual({ kind: "external", url: `${H}/de/wiki/venue/edit/` });
     expect(linkTarget(`${H}/de/wiki_/history/`, ev)?.kind).toBe("external");

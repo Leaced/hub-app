@@ -1,4 +1,5 @@
 /** Bezeichnungen wie im Hub (core/locale/de|en/LC_MESSAGES/django.po), damit die App vertraut klingt. */
+import type { InterpretationType, ParticipantRole } from "$lib/api/types";
 import type { Text } from "$lib/core/i18n";
 
 /** Art einer Veranstaltung mit Symbol, wie die Marken im Hub (events/detail.html.j2) */
@@ -7,6 +8,22 @@ export const EVENT_KIND: Record<string, { label: Text; icon: string }> = {
   assembly: { label: { de: "Assembly-Event", en: "Assembly event" }, icon: "person-arms-up" },
   sos: { label: { de: "Self-organized Session", en: "Self-organized session" }, icon: "person-video3" },
   lightning: { label: { de: "Lightning Talk", en: "Lightning talk" }, icon: "lightning-fill" },
+};
+
+/** Rollen der Beteiligten: Überschrift auf der Eventseite und Angabe im Profil */
+export const PERSON_ROLE: Record<ParticipantRole, { group: Text; one: Text }> = {
+  SPEAKER: { group: { de: "Vortragende", en: "Speakers" }, one: { de: "Vortrag", en: "Speaker" } },
+  HOST: { group: { de: "Hosts", en: "Hosts" }, one: { de: "Host", en: "Host" } },
+  MODERATOR: { group: { de: "Moderation", en: "Moderation" }, one: { de: "Moderation", en: "Moderator" } },
+  CONTRIBUTOR: { group: { de: "Mitwirkende", en: "Contributors" }, one: { de: "Mitwirkung", en: "Contributor" } },
+  GUEST: { group: { de: "Gäste", en: "Guests" }, one: { de: "Gast", en: "Guest" } },
+};
+
+/** Art der Live-Übersetzung (events/detail.html.j2) */
+export const INTERPRETATION: Record<InterpretationType, { label: Text; icon: string }> = {
+  audio: { label: { de: "Nur Audio", en: "Audio only" }, icon: "headphones" },
+  video: { label: { de: "Video", en: "Video" }, icon: "play-btn-fill" },
+  onsite: { label: { de: "Vor Ort", en: "On site" }, icon: "person-raised-hand" },
 };
 
 /** Kurzform für Filter-Chips */

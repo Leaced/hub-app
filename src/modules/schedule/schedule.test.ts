@@ -18,6 +18,14 @@ describe("matchesFilter", () => {
     expect(ok(s, { tracks: ["Science"], kinds: ["sos"] })).toBe(false);
     expect(ok(session("b", { language: "de, en" }), { languages: ["en"] })).toBe(true);
   });
+  it("Live-Übersetzung: Sprache und Art müssen zur selben Übersetzung gehören", () => {
+    const s = session("a", { interpretations: [{ language: "en", type: "audio" }, { language: "gsg", type: "onsite" }] });
+    expect(ok(s, { interpretations: ["en"] })).toBe(true);
+    expect(ok(s, { interpretations: ["fr", "gsg"] })).toBe(true);
+    expect(ok(s, { interpretationTypes: ["onsite"] })).toBe(true);
+    expect(ok(s, { interpretations: ["en"], interpretationTypes: ["onsite"] })).toBe(false);
+    expect(ok(session("b"), { interpretations: ["en"] })).toBe(false);
+  });
   it("Aufzeichnung: unbekannt zählt nur mit Raum als nicht aufgezeichnet", () => {
     expect(ok(session("a", { recorded: true }), { recorded: "yes" })).toBe(true);
     expect(ok(session("a", { recorded: true }), { recorded: "no" })).toBe(false);

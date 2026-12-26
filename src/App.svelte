@@ -5,10 +5,12 @@
   import { getEvent } from "$lib/config/events";
   import { href, navigate, route } from "$lib/core/router.svelte";
   import Icon from "$lib/ui/Icon.svelte";
+  import { access, checkAccess, dismissAccess } from "$lib/core/access.svelte";
   import { loggedIn, settings } from "$lib/core/settings.svelte";
   import { t } from "$lib/core/i18n";
   import Nav from "$lib/ui/Nav.svelte";
   import ChangesPopup from "$lib/ui/ChangesPopup.svelte";
+  import LeaveDialog from "$lib/ui/LeaveDialog.svelte";
   import Button from "$lib/ui/Button.svelte";
   import { loadHubMeta } from "$lib/hub/meta.svelte";
   import { features, loadFeatures, moduleAvailable } from "$lib/hub/features.svelte";
@@ -27,9 +29,12 @@
 
   const eventId = $derived(getEvent(settings.eventId).id);
   const authed = $derived(loggedIn());
-  /** Alle Seiten, die gerade erreichbar sind: ohne Token nur Anmeldung, Veranstaltungen, Fehlerberichte. */
+  /**
+   * Alle Seiten, die gerade erreichbar sind: ohne Token nur Anmeldung, Veranstaltungen, Fehlerberichte.
+   * Die Anmeldung bleibt mit Token erreichbar (Schlüssel erneuern), steht dann aber nicht im Menü.
+   */
   const modules = $derived<AppModule[]>(
-    sortModules(getModules(eventId), currentPlatform).filter((m) => (authed ? m.id !== "login" : PUBLIC_MODULES.includes(m.id))),
+    sortModules(getModules(eventId), currentPlatform).filter((m) => authed || PUBLIC_MODULES.includes(m.id)),
   );
   /**
    * Menü: wie das Seitenmenü des Hubs selbst (aus der Hub-Startseite gelesen, site.svelte.ts).
@@ -49,7 +54,7 @@
       extras: modules,
     });
   });
-  const menu = $derived(hubMenu?.items ?? modules.filter((m) => moduleAvailable(m.id, eventId)));
+  const menu = $derived(hubMenu?.items ?? modules.filter((m) => moduleAvailable(m.id, eventId) && !(authed && m.id === "login")));
   const startModule = $derived(authed ? "home" : "login");
   const active = $derived(modules.find((m) => m.id === (route.module || startModule)));
 
@@ -92,6 +97,13 @@
     untrack(() => void loadFeatures(getEvent(id), settings.lang));
   });
 
+  // Läuft der Token bald ab?
+  $effect(() => {
+    void eventId;
+    if (authed) untrack(() => void checkAccess());
+  });
+  const accessNote = $derived(authed && !access.dismissed && access.status !== "ok" && active?.id !== "login" && active?.id !== "settings");
+
   // Menü und Startseite des Hubs (für Menü und „Willkommen“)
   $effect(() => {
     const id = eventId;
@@ -108,6 +120,7 @@
       const ev = getEvent(settings.eventId);
       void loadHubSite(ev, settings.lang);
       void loadFeatures(ev, settings.lang);
+      void checkAccess();
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
@@ -139,10 +152,24 @@
 
 <main class="content" id="main" tabindex="-1">
   {#if unseenCrashes().length && active?.id !== "crash"}
-    <div class="crash-note" role="status">
+    <div class="note crash" role="status">
       <span class="grow">{t({ de: "Es ist ein Fehler aufgetreten.", en: "An error occurred." })}</span>
       <a href={href("crash")}>{t({ de: "Bericht ansehen", en: "View report" })}</a>
       <button class="close" aria-label={t({ de: "Hinweis schließen", en: "Dismiss" })} onclick={markSeen}><Icon name="x-lg" /></button>
+    </div>
+  {/if}
+  {#if accessNote}
+    <div class="note" role="status">
+      <span class="grow">
+        {access.status === "expired"
+          ? t({ de: "Dein Zugang zum Hub gilt nicht mehr.", en: "Your access to the Hub is no longer valid." })
+          : t({
+              de: `Dein Zugang zum Hub läuft am ${new Date(access.validUntil).toLocaleDateString("de", { day: "numeric", month: "long" })} ab.`,
+              en: `Your access to the Hub expires on ${new Date(access.validUntil).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}.`,
+            })}
+      </span>
+      <a href={href("login", "renew")}>{t({ de: "Neu verbinden", en: "Reconnect" })}</a>
+      <button class="close" aria-label={t({ de: "Hinweis schließen", en: "Dismiss" })} onclick={dismissAccess}><Icon name="x-lg" /></button>
     </div>
   {/if}
   {#if active && active.kind === "native"}
@@ -170,19 +197,23 @@
 </main>
 
 <ChangesPopup />
+<LeaveDialog />
 
 <style>
-  .crash-note {
+  .note {
     display: flex;
     align-items: center;
     gap: var(--space-2);
     margin-bottom: var(--space-3);
     padding: var(--space-2) var(--space-3);
     background: var(--c-surface);
-    border: 1px solid var(--c-danger);
+    border: 1px solid var(--c-warning);
     border-radius: var(--radius);
   }
-  .crash-note a {
+  .crash {
+    border-color: var(--c-danger);
+  }
+  .note a {
     min-height: 2.75rem;
     display: inline-flex;
     align-items: center;

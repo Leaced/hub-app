@@ -25,19 +25,6 @@ export function dayName(days: ScheduleDay[], ms: number, tz: string): string {
   return i < 0 ? dayLabel(ms, tz) : `${t({ de: "Tag", en: "Day" })} ${i + 1}`;
 }
 
-/** „de, en“ → „Deutsch, Englisch“ */
-export function languageNames(tags: string): string {
-  const names = new Intl.DisplayNames([settings.lang], { type: "language" });
-  const one = (tag: string) => {
-    try {
-      return names.of(tag) ?? tag;
-    } catch {
-      return tag; // kein gültiges Kürzel
-    }
-  };
-  return tags.split(/[,/]/).map((x) => x.trim()).filter(Boolean).map(one).join(", ");
-}
-
 /** Schwarz oder Weiß – was auf dieser Farbe (#rrggbb) besser zu lesen ist */
 export function textOn(color: string): string {
   const hex = color.match(/^#([0-9a-f]{6}|[0-9a-f]{3})$/i)?.[1];

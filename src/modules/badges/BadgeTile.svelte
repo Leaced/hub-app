@@ -1,61 +1,48 @@
+<!-- Kachel eines Badges, führt zu seiner Seite (BadgeDetail) -->
 <script lang="ts">
   import type { Badge } from "$lib/api/types";
-  import { pickTranslated } from "$lib/core/i18n";
+  import { t } from "$lib/core/i18n";
+  import { href } from "$lib/core/router.svelte";
   import Icon from "$lib/ui/Icon.svelte";
+  import BadgeArt from "./BadgeArt.svelte";
 
-  let { badge, owned = false }: { badge: Badge; owned?: boolean } = $props();
-  let open = $state(false);
+  let { badge, owned = false, mark = false }: { badge: Badge; owned?: boolean; /** Häkchen an eigenen Badges (Liste mit fremden) */ mark?: boolean } = $props();
 </script>
 
-<button class="tile" class:owned onclick={() => (open = !open)} aria-expanded={open}>
-  <div class="art">
-    {#if badge.image?.url}
-      <img src={badge.image.url} alt="" loading="lazy" />
-    {:else}
-      <Icon name={badge.symbol || "award"} />
-    {/if}
-  </div>
+<a class="tile" class:owned href={href("badges", "b", badge.id)}>
+  {#if owned && mark}<span class="mark"><Icon name="check-circle-fill" label={t({ de: "Hast du", en: "You have it" })} /></span>{/if}
+  <BadgeArt {badge} {owned} />
   <strong class="name">{badge.name}</strong>
-  {#if open}
-    {#if badge.description}<span class="small">{pickTranslated(badge.description)}</span>{/if}
-    {#if badge.location}<span class="small muted"><Icon name="geo-alt" /> {badge.location}</span>{/if}
-  {/if}
-</button>
+</a>
 
 <style>
   .tile {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: var(--space-1);
+    min-width: 0;
     padding: var(--space-3) var(--space-2);
     background: var(--c-surface);
     border: 1px solid var(--c-border);
     border-radius: var(--radius-lg);
     text-align: center;
-    cursor: pointer;
+    text-decoration: none;
     color: var(--c-text);
   }
   .owned {
     border-color: var(--c-primary);
   }
-  .art {
-    width: 4rem;
-    height: 4rem;
-    display: grid;
-    place-items: center;
-    font-size: 2.2rem;
-    color: var(--c-secondary);
-  }
-  .owned .art {
+  .mark {
+    position: absolute;
+    top: var(--space-1);
+    right: var(--space-2);
     color: var(--c-primary);
   }
-  img {
-    max-width: 4rem;
-    max-height: 4rem;
-    border-radius: var(--radius);
-  }
   .name {
+    max-width: 100%;
     font-size: var(--fs-small);
+    overflow-wrap: anywhere;
   }
 </style>

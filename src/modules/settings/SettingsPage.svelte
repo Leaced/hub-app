@@ -13,7 +13,9 @@
   import TokenForm from "$lib/ui/TokenForm.svelte";
   import FilePicker from "../import/FilePicker.svelte";
   import NotifySettings from "./NotifySettings.svelte";
+  import { forgetSite } from "$lib/hub/leaving.svelte";
   import Button from "$lib/ui/Button.svelte";
+  import Icon from "$lib/ui/Icon.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
   import { THEMES } from "$themes/index";
   import { systemFontScale } from "$lib/core/platform";
@@ -99,6 +101,25 @@
   </section>
 
   <section class="stack card">
+    <h2>{t({ de: "Externe Links", en: "External links" })}</h2>
+    <p class="small muted">
+      {settings.allowedSites.length
+        ? t({ de: "Diese Seiten öffnen ohne Rückfrage:", en: "These sites open without asking:" })
+        : t({ de: "Vor fremden Seiten fragt die App nach. Seiten, die du dort immer erlaubst, stehen dann hier.", en: "The app asks before opening external sites. Sites you always allow will be listed here." })}
+    </p>
+    {#if settings.allowedSites.length}
+      <ul class="sites">
+        {#each settings.allowedSites as site (site)}
+          <li>
+            <span>{site.replace(/^https:\/\//, "")}</span>
+            <button aria-label={t({ de: `${site} nicht mehr erlauben`, en: `No longer allow ${site}` })} onclick={() => forgetSite(site)}><Icon name="x-lg" /></button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </section>
+
+  <section class="stack card">
     <h2>{t({ de: "Menü", en: "Menu" })}</h2>
     <p class="small muted">
       {t({
@@ -172,6 +193,27 @@
   }
   h2 {
     margin: 0;
+  }
+  .sites {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .sites li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    overflow-wrap: anywhere;
+  }
+  .sites button {
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    background: none;
+    border: 0;
+    color: var(--c-text);
+    cursor: pointer;
   }
   .link-btn {
     display: inline-flex;

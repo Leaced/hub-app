@@ -103,6 +103,13 @@ export function linkTarget(raw: string, ev: Pick<EventConfig, "hubBase">): LinkT
     case "room":
       if (!b) return hub;
       return UUID.test(b) ? { kind: "app", route: ["rooms", b] } : { kind: "resolve", type: "rooms", slug: b };
+    case "badge":
+      return b && UUID.test(b) && parts.length === 2 ? { kind: "app", route: ["badges", "b", b] } : hub;
+    case "exchanges":
+      // Gefilterte Listen, Anlegen und Bearbeiten gibt es nur im Hub
+      return parts.length <= 2 ? { kind: "app", route: ["exchanges", ...parts.slice(1)] } : hub;
+    case "profile":
+      return b && parts.length === 2 ? { kind: "app", route: ["users", "profile", b] } : hub;
     case "badges":
       return { kind: "app", route: ["badges", "all"] };
     case "user":

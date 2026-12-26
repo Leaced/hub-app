@@ -15,7 +15,10 @@
         <package android:name="de.c3nav.droid" />
     </queries>
 
+    <!-- Kein Backup: siehe res/xml/data_extraction_rules.xml (Android 12+), sonst allowBackup -->
     <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:theme="@style/Theme.hub_companion"

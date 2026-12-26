@@ -6,6 +6,8 @@
      Formular aus. Nach „Erstellen“ kommt der Schlüssel über #/login/token/<token> zurück.
      Alternative: Schlüssel selbst einfügen (TokenForm).
   3. Bestätigen: Name aus dem Hub anzeigen, erst dann speichern.
+
+  #/login/renew: neu verbinden, wenn der Schlüssel abläuft (man ist noch angemeldet)
 -->
 <script lang="ts">
   import { tick, untrack } from "svelte";
@@ -15,7 +17,7 @@
   import { getEvent } from "$lib/config/events";
   import { t } from "$lib/core/i18n";
   import { navigate, replaceRoute } from "$lib/core/router.svelte";
-  import { settings } from "$lib/core/settings.svelte";
+  import { loggedIn, settings } from "$lib/core/settings.svelte";
   import { hubLinks } from "$lib/hub/links";
   import { hubMeta } from "$lib/hub/meta.svelte";
   import { openExternal, openSetup } from "$lib/hub/web";
@@ -31,7 +33,10 @@
   const event = $derived(getEvent(settings.eventId));
   const links = $derived(hubLinks(event, settings.lang));
 
-  let step = $state<Step>("welcome");
+  const renew = untrack(() => params[0] === "renew");
+  // Schon angemeldet und mit „Zurück“ hierher geraten
+  if (untrack(() => loggedIn() && !renew && params[0] !== "token")) replaceRoute("home");
+  let step = $state<Step>(renew ? "connect" : "welcome");
   let heading: HTMLHeadingElement | undefined = $state();
 
   // Schlüssel aus dem Hub (#/login/token/<token>): aus der Adresse entfernen, dann prüfen
@@ -137,13 +142,13 @@
     <div class="actions">
       <Button icon="link-45deg" onclick={() => openSetup(links.apiTokens + setupMark(settings.lang))}>{t({ de: "Mit Hub verbinden", en: "Connect to Hub" })}</Button>
       <Button variant="ghost" icon="key" onclick={() => go("manual")}>{t({ de: "Schlüssel selbst einfügen", en: "Paste key yourself" })}</Button>
-      <Button variant="ghost" icon="arrow-left" onclick={() => go("welcome")}>{t({ de: "Zurück", en: "Back" })}</Button>
+      {#if !renew}<Button variant="ghost" icon="arrow-left" onclick={() => go("welcome")}>{t({ de: "Zurück", en: "Back" })}</Button>{/if}
     </div>
   {:else if step === "manual"}
     <h1 tabindex="-1" bind:this={heading}>{t({ de: "Schlüssel einfügen", en: "Paste key" })}</h1>
     <p class="small muted">{t({ de: "Der Schlüssel heißt im Hub „API-Token“.", en: "In the Hub, the key is called “API token”." })}</p>
     {#key event.id}
-      <TokenForm compact onsaved={(ok) => ok && navigate("home")} />
+      <TokenForm compact replace onsaved={(ok) => ok && navigate("home")} />
     {/key}
     <div class="actions">
       <Button variant="ghost" icon="arrow-left" onclick={() => go("connect")}>{t({ de: "Zurück", en: "Back" })}</Button>
@@ -162,7 +167,7 @@
         <p>{t({ de: "Soll die App dieses Konto benutzen?", en: "Should the app use this account?" })}</p>
         <div class="actions">
           <Button icon="check-lg" onclick={confirm}>{t({ de: "Ja, verbinden", en: "Yes, connect" })}</Button>
-          <Button variant="ghost" onclick={() => ((incoming = ""), go("welcome"))}>{t({ de: "Abbrechen", en: "Cancel" })}</Button>
+          <Button variant="ghost" onclick={() => ((incoming = ""), loggedIn() ? navigate("home") : go("welcome"))}>{t({ de: "Abbrechen", en: "Cancel" })}</Button>
         </div>
       {:else}
         <p class="err">{error}</p>

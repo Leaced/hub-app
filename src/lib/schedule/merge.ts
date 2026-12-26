@@ -3,8 +3,9 @@
  * Self-organized Sessions, Assembly-Events und Events ohne Raum, die in schedule.json fehlen.
  * Einträge aus schedule.json haben Vorrang; gleiche IDs werden nur um Art/Ort/Raum ergänzt.
  */
-import type { HubEvent, Room, Track } from "$lib/api/types";
-import type { Person, Schedule, ScheduleDay, Session } from "./types";
+import type { HubEvent, InterpretationType, Participant, ParticipantRole, Room, Track } from "$lib/api/types";
+import { isUuid } from "./persons";
+import type { Interpretation, Person, Schedule, ScheduleDay, Session } from "./types";
 
 export interface MergeContext {
   rooms: Room[];
@@ -53,15 +54,49 @@ function recordedInRoom(room: Room | undefined): boolean | undefined {
 }
 
 function hubPersons(e: HubEvent): Person[] {
-  return (Array.isArray(e.speakers) ? e.speakers : [])
-    .map((p) => ({ name: text(p?.display_name) || text(p?.username), slug: "", username: text(p?.username), avatar: "", bio: "" }))
+  const list = [e.participants, e.speakers].find((l): l is Participant[] => Array.isArray(l) && l.length > 0) ?? [];
+  return list
+    .map((p) => ({
+      name: text(p?.display_name) || text(p?.username),
+      guid: isUuid(text(p?.guid)) ? text(p?.guid).toLowerCase() : "",
+      code: "",
+      slug: "",
+      username: text(p?.username),
+      avatar: "",
+      bio: "",
+      role: text(p?.primary_role) as ParticipantRole | "",
+      title: text(p?.title),
+    }))
     .filter((p) => p.name);
 }
 
-/** Der Fahrplan kennt Text und Bild, der Hub den Benutzernamen (für Profil und Nachrichten) */
+/** Der Fahrplan kennt Text und Bild, der Hub alle Beteiligten mit Rolle und Benutzernamen */
 function mergePersons(own: Person[], hub: Person[]): Person[] {
   if (!own.length) return hub;
-  return own.map((p) => ({ ...p, username: hub.find((h) => h.name === p.name)?.username ?? "" }));
+  const match = (a: Person, list: Person[]) => (a.guid && list.find((b) => b.guid === a.guid)) || list.find((b) => b.name === a.name);
+  // Ältere Hub-Versionen nennen nur Vortragende mit Konto → die Liste aus dem Fahrplan gilt
+  if (!hub.some((p) => p.guid)) return own.map((p) => ({ ...p, username: match(p, hub)?.username ?? "" }));
+  const used = new Set<Person>();
+  const out = hub.map((h) => {
+    const p = match(h, own);
+    if (!p) return h;
+    used.add(p);
+    return { ...h, code: p.code, slug: p.slug, avatar: p.avatar, bio: p.bio };
+  });
+  return [...out, ...own.filter((p) => !used.has(p) && !hub.some((h) => h.name === p.name))];
+}
+
+/** languages ersetzt das alte Feld language („de, en“), das nach dem 40C3 entfällt */
+function hubLanguages(e: HubEvent): string {
+  const tags = Array.isArray(e.languages) ? e.languages.map((l) => text(l?.tag)).filter(Boolean) : [];
+  return tags.length ? tags.join(", ") : text(e.language);
+}
+
+const INTERPRETATION_TYPES: InterpretationType[] = ["audio", "video", "onsite"];
+function hubInterpretations(e: HubEvent): Interpretation[] {
+  return (Array.isArray(e.interpretations) ? e.interpretations : [])
+    .map((i) => ({ language: text(i?.language).toLowerCase(), type: INTERPRETATION_TYPES.includes(i?.type) ? i.type : ("audio" as const) }))
+    .filter((i) => i.language);
 }
 
 /** Seite des Events im Hub, "" = Slug unbekannt */
@@ -90,7 +125,8 @@ export function hubEventToSession(e: HubEvent, days: ScheduleDay[], ctx: MergeCo
     room: room?.name ?? "",
     track: track?.name ?? "",
     type: "",
-    language: text(e.language),
+    language: hubLanguages(e),
+    interpretations: hubInterpretations(e),
     abstract: text(e.abstract, ctx.pick),
     description: text(e.description, ctx.pick),
     persons: hubPersons(e),
@@ -124,7 +160,7 @@ export function mergeSchedule(json: Schedule | null, events: HubEvent[], ctx: Me
     if (!e) return s;
     byId.delete(s.guid);
     const room = e.room_id ? ctx.rooms.find((r) => r.id === e.room_id) : undefined;
-    return { ...s, url: s.url || eventUrl(e, ctx), persons: mergePersons(s.persons, hubPersons(e)), kind: e.kind, recorded: s.recorded ?? recordedInRoom(room), location: s.location || text(e.location, ctx.pick), roomId: typeof e.room_id === "string" ? e.room_id : undefined, assemblyId: typeof e.assembly_id === "string" ? e.assembly_id : undefined };
+    return { ...s, url: s.url || eventUrl(e, ctx), persons: mergePersons(s.persons, hubPersons(e)), language: hubLanguages(e) || s.language, interpretations: hubInterpretations(e), kind: e.kind, recorded: s.recorded ?? recordedInRoom(room), location: s.location || text(e.location, ctx.pick), roomId: typeof e.room_id === "string" ? e.room_id : undefined, assemblyId: typeof e.assembly_id === "string" ? e.assembly_id : undefined };
   });
   for (const e of byId.values()) {
     const s = hubEventToSession(e, base.days, ctx);

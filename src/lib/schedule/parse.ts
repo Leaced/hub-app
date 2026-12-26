@@ -2,6 +2,7 @@
  * Liest schedule.json im c3voc/frab-Format (https://c3voc.de/schedule/schema.json),
  * so wie Hub und Fahrplan-App es nutzen. Tolerant gegenüber fehlenden Feldern.
  */
+import { isUuid } from "./persons";
 import type { Person, Schedule, ScheduleDay, Session } from "./types";
 
 type Json = Record<string, any>;
@@ -15,13 +16,18 @@ export function durationToMinutes(v: unknown): number {
 }
 
 function parsePerson(p: Json | null): Person {
+  // Profil im Hub: …/hub/profile/<code>/, früher …/hub/user/<slug>/; andere Fahrpläne verlinken irgendwohin
+  const page = str(p?.url).match(/\/hub\/(?:[a-z]{2}\/)?(user|profile)\/([^/?#]+)\/?$/);
   return {
     name: str(p?.public_name || p?.name || p?.full_public_name),
-    // Profil im Hub: …/hub/user/<slug>/, andere Fahrpläne verlinken irgendwohin
-    slug: str(p?.url).match(/\/hub\/(?:[a-z]{2}\/)?user\/([^/?#]+)\/?$/)?.[1] ?? "",
+    guid: isUuid(str(p?.guid)) ? str(p?.guid).toLowerCase() : "",
+    code: page?.[1] === "profile" ? page[2] : "",
+    slug: page?.[1] === "user" ? page[2] : "",
     username: "",
     avatar: /^https:\/\//.test(str(p?.avatar)) ? str(p?.avatar) : "",
     bio: str(p?.biography),
+    role: "",
+    title: "",
   };
 }
 

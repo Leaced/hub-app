@@ -48,6 +48,7 @@ class ScheduleWatchWorker(context: Context, params: WorkerParameters) : Worker(c
   companion object {
     const val PREFS = "hub_watch"
     const val KEY_STATE = "state"
+    /** enthält den API-Token – nur über Vault lesen und schreiben */
     const val KEY_MESSAGES = "messages"
     const val KEY_SNAPSHOT = "snapshot"
     const val KEY_INTERVAL = "interval_minutes"
@@ -176,11 +177,11 @@ class ScheduleWatchWorker(context: Context, params: WorkerParameters) : Worker(c
       prefs.edit().putString(KEY_STATE, state.toString()).apply()
     }
 
-    val rawMsg = prefs.getString(KEY_MESSAGES, null)
-    val msgState = try { if (rawMsg.isNullOrEmpty()) null else JSONObject(rawMsg) } catch (e: Exception) { null }
+    val rawMsg = Vault.getOrEmpty(prefs, KEY_MESSAGES)
+    val msgState = try { if (rawMsg.isEmpty()) null else JSONObject(rawMsg) } catch (e: Exception) { null }
     if (msgState != null && checkMessages(msgState)) {
       results.add("messages")
-      prefs.edit().putString(KEY_MESSAGES, msgState.toString()).apply()
+      try { Vault.put(prefs, KEY_MESSAGES, msgState.toString()) } catch (e: Exception) { /* nächstes Mal */ }
     }
 
     prefs.edit()

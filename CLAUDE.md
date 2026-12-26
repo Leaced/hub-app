@@ -44,3 +44,9 @@
 - Scroll-Position und Verlauf: `src/lib/core/scroll.ts`. Seiten mit eigenem Zustand (Filter, „Mehr anzeigen“) stellen ihn bei `cameBack()` wieder her; Listen mit `<Async keep="…">`. Eigene Scrollbereiche mit `data-own-scroll` kennzeichnen und selbst wiederherstellen.
 - c3nav (`src/lib/hub/c3nav.ts`, `DetailHeader.svelte`): Link nur, wenn c3nav den Ort kennt. Basisadresse je Veranstaltung: `c3navBase` in `events.ts` und `config/remote.json`.
 - Große geladene Daten (Fahrplan, Listen) als `$state.raw` halten und nur als Ganzes ersetzen, nie im Inneren ändern.
+- API-Tokens (und was sie enthält, `KEY_MESSAGES`) unter Android nur über `Vault.kt` speichern, in der Oberfläche nur über `setToken()`; nie in Einstellungsdatei, Protokolle oder `HubCompanionSystem`. `allowBackup` bleibt aus. Abmelden widerruft den Token im Hub (`signOut()`), `access.svelte.ts` warnt vor dem Ablauf.
+- Personen: Profile (`/profiles/`) hängen an der guid, nicht am Benutzernamen (der oft fehlt). Links über `personRoute()`, Rollen in `PERSON_ROLE`; `Session.persons` enthält alle Beteiligten, Listen zeigen `speakerNames()`.
+- Sprachen: `languages[]` der API, `language` nur als Rückfall (entfällt nach dem 40C3). Namen und Kürzel über `src/lib/hub/languages.ts` (Gebärdensprachen!), Live-Übersetzungen in `Session.interpretations`.
+- Links aus der API (`{ link, name }`) immer durch `webLinks()` und mit `LinkList.svelte` anzeigen.
+- Fremde Adressen: `openExternal()` fragt vorher nach (`leaving.svelte.ts`, wie die Zwischenseite des Hubs). `openNow()` nur in `LeaveDialog.svelte`.
+- Tauschbörsen (`src/lib/hub/exchanges.ts`): wie das Wiki aus dem HTML, nur lesend. Anlegen und Bearbeiten erst, wenn es eine API gibt; dasselbe gilt für das eigene Profil und das Annehmen von Badges.

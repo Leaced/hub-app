@@ -1,43 +1,84 @@
 <!--
   Eigenes Profil, nativ und nur lesend – wie „Mein Dashboard“ im Hub (plainui/profile.html.j2):
-  Profilangaben (/auth/me/, Scope "profile"), Badges, Favoriten (Events, Assemblies, Projekte).
-  Bearbeiten springt in den Hub (/me/).
+  Angaben aus /auth/me/ (Scope "profile"), Meine Favoriten, Badges. Favorisierte Veranstaltungen
+  sind ein Link auf „Mein Fahrplan“, Assemblies und Projekte klappen auf. Ändern lässt sich das
+  Profil nur im Hub (/me/): Die API hat dafür keinen Endpunkt.
 -->
+<script module lang="ts">
+  /** Aufgeklappte Listen bleiben offen, wenn man aus einem Eintrag zurückkommt */
+  const open = $state({ assemblies: false, projects: false });
+</script>
+
 <script lang="ts">
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   let { params: _params }: { params: string[] } = $props();
-  import { getMe, listFavoriteAssemblies, listFavoriteEvents, listFavoriteProjects, listMyBadges } from "$lib/api/hub";
+  import { getMe, listFavoriteAssemblies, listFavoriteProjects, listMyBadges, type FavoriteKind, type Me } from "$lib/api/hub";
   import { getEvent } from "$lib/config/events";
   import { pickTranslated, t } from "$lib/core/i18n";
-  import { href } from "$lib/core/router.svelte";
+  import { href, navigate } from "$lib/core/router.svelte";
+  import { cameBack } from "$lib/core/scroll";
   import { settings } from "$lib/core/settings.svelte";
   import { hubLinks } from "$lib/hub/links";
   import { openExternal } from "$lib/hub/web";
-  import { text } from "$lib/schedule/merge";
+  import { favorites } from "$lib/schedule/sync.svelte";
   import Async from "$lib/ui/Async.svelte";
   import Button from "$lib/ui/Button.svelte";
+  import HubFavoriteButton from "$lib/ui/HubFavoriteButton.svelte";
   import Icon from "$lib/ui/Icon.svelte";
+  import ListEntry from "$lib/ui/ListEntry.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
-  import BadgeTile from "../badges/BadgeTile.svelte";
-  import { dayLabel, time } from "../schedule/format";
 
   const event = $derived(getEvent(settings.eventId));
   const links = $derived(hubLinks(event, settings.lang));
-  const TZ = "Europe/Berlin";
   /** Favoriten sind Beiwerk: Fehler (z. B. fehlender Scope) blenden den Abschnitt nur aus */
   const quiet = <T,>(load: () => Promise<T[]>) => load().catch(() => [] as T[]);
+
+  if (!cameBack()) Object.assign(open, { assemblies: false, projects: false });
+
+  const loadAssemblies = () => quiet(listFavoriteAssemblies).then((l) => l.map((a) => ({ id: a.id, name: a.name, place: a.assembly_location })));
+  const loadProjects = () => quiet(listFavoriteProjects).then((l) => l.map((p) => ({ id: p.id, name: p.name, place: p.location })));
+
+  // Bearbeitet wird im Browser: beim Zurückkommen gleich den neuen Stand zeigen
+  let fresh = $state.raw<Me | null>(null);
+  $effect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") getMe().then((m) => (fresh = m), () => {});
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  });
+
+  const count = $derived(favorites.eventId === event.id ? favorites.ids.length : 0);
 </script>
 
-<PageHeader title={t({ de: "Profil", en: "Profile" })}>
-  {#snippet actions()}
-    <Button variant="ghost" icon="pencil" onclick={() => openExternal(links.profile)}>{t({ de: "Bearbeiten", en: "Edit" })}</Button>
-  {/snippet}
-</PageHeader>
+<PageHeader
+  title={t({ de: "Mein Dashboard", en: "My Dashboard" })}
+  menu={[{ id: "edit", icon: "pencil", label: t({ de: "Profil bearbeiten", en: "Edit profile" }), run: () => openExternal(links.profile) }]}
+/>
+
+{#snippet favoriteList(kind: Exclude<FavoriteKind, "events">, title: string, load: () => Promise<{ id: string; name: string; place?: string | null }[]>)}
+  <Async {load} keep="dashboard-{kind}">
+    {#snippet children(list)}
+      {#if list.length}
+        <details bind:open={open[kind]}>
+          <summary class="row-link"><span class="grow">{title}</span> <span class="muted">{list.length}</span> <span class="arrow"><Icon name="chevron-down" /></span></summary>
+          <ul class="list">
+            {#each list as x (x.id)}
+              <ListEntry href={href(kind, x.id)} title={x.name} lines={x.place ? [{ icon: "geo-alt", label: t({ de: "Ort", en: "Location" }), text: x.place }] : []}>
+                {#snippet actions()}<HubFavoriteButton {kind} id={x.id} title={x.name} favorited={true} />{/snippet}
+              </ListEntry>
+            {/each}
+          </ul>
+        </details>
+      {/if}
+    {/snippet}
+  </Async>
+{/snippet}
 
 <div class="stack">
   <Async load={() => getMe()} keep="me">
-    {#snippet children(me)}
-      {@const u = me.user}
+    {#snippet children(loaded)}
+      {@const u = (fresh ?? loaded).user}
       {#if !u.username && !u.display_name}
         <p class="warn">
           {t({
@@ -46,91 +87,50 @@
           })}
         </p>
       {:else}
-        <div class="row head">
+        <div class="head">
           {#if u.avatar?.url}
             <img class="avatar" src={u.avatar.url} alt="" />
           {:else}
             <span class="avatar placeholder" aria-hidden="true"><Icon name="person" /></span>
           {/if}
-          <div class="tight">
+          <div class="who">
             <strong class="name">{u.display_name || u.username}</strong>
-            {#if u.username}<span class="muted">@{u.username}</span>{/if}
-            {#if u.pronouns}<span class="small">{u.pronouns}</span>{/if}
-            {#if u.status}<span class="small muted">{u.status}</span>{/if}
+            <span class="muted">{[u.username ? `@${u.username}` : "", u.pronouns].filter(Boolean).join(" · ")}</span>
+            {#if u.status}<span class="muted">{u.status}</span>{/if}
+            {#if u.dect?.length}<span class="muted"><Icon name="telephone" label="DECT" /> {u.dect.join(", ")}</span>{/if}
+          </div>
+          <div class="buttons">
+            {#if u.username}
+              <Button variant="ghost" icon="person" onclick={() => navigate("users", u.username!)}>{t({ de: "Öffentliches Profil ansehen", en: "View public profile" })}</Button>
+            {/if}
+            <Button variant="ghost" icon="shield" onclick={() => navigate("badges", "manage")}>{t({ de: "Badges verwalten", en: "Manage badges" })}</Button>
           </div>
         </div>
         {#if u.description && pickTranslated(u.description)}<p class="text">{pickTranslated(u.description)}</p>{/if}
-        {#if u.dect?.length}
-          <p class="small"><Icon name="telephone" label="DECT" /> {u.dect.join(", ")}</p>
-        {/if}
-        {#if u.username}
-          <div><a class="link" href={href("users", u.username)}>{t({ de: "Öffentliche Profilseite ansehen", en: "View public profile" })}</a></div>
-        {/if}
       {/if}
     {/snippet}
   </Async>
 
-  <section class="stack" aria-labelledby="p-badges">
-    <h2 id="p-badges">Badges</h2>
-    <Async load={listMyBadges} keep="my-badges">
-      {#snippet children(badges)}
-        {#if badges.length}
-          <div class="badges">
-            {#each badges.slice(0, 12) as b (b.id)}<BadgeTile badge={b} owned />{/each}
-          </div>
-        {:else}
-          <p class="muted">{t({ de: "Noch keine Badges.", en: "No badges yet." })}</p>
-        {/if}
-        <div class="row">
-          <a class="link" href={href("badges")}>{t({ de: "Alle meine Badges", en: "All my badges" })}</a>
-          <a class="link" href={href("badges", "manage")}>{t({ de: "Badge-Verwaltung", en: "Manage Badges" })}</a>
-        </div>
-      {/snippet}
-    </Async>
+  <section class="stack" aria-labelledby="p-fav">
+    <div><h2 class="headline" id="p-fav">{t({ de: "Meine Favoriten", en: "My Favorites" })}</h2></div>
+    <a class="row-link" href={href("schedule", "my")}>
+      <span class="grow">{t({ de: "Veranstaltungen", en: "Events" })}</span>
+      {#if count}<span class="muted">{count}</span>{/if}
+      <Icon name="chevron-right" />
+    </a>
+    {@render favoriteList("assemblies", "Assemblies", loadAssemblies)}
+    {@render favoriteList("projects", t({ de: "Projekte", en: "Projects" }), loadProjects)}
   </section>
 
-  <section class="stack" aria-labelledby="p-fav">
-    <h2 id="p-fav">{t({ de: "Meine Favoriten", en: "My Favorites" })}</h2>
-
-    <Async load={() => quiet(listFavoriteEvents)} keep="fav-events">
-      {#snippet children(events)}
-        {@const list = events.filter((e) => typeof e.schedule_start === "string").sort((a, b) => (a.schedule_start ?? "").localeCompare(b.schedule_start ?? ""))}
-        {#if list.length}
-          <h3>{t({ de: "Fahrplan", en: "Schedule" })}</h3>
-          <ul class="list">
-            {#each list as e (e.id)}
-              {@const ms = Date.parse(e.schedule_start ?? "")}
-              <li>
-                <a href={href("schedule", "s", e.id)}>
-                  <span class="title">{text(e.name, pickTranslated) || "?"}</span>
-                  {#if Number.isFinite(ms)}<span class="small muted mono">{dayLabel(ms, TZ)} {time(ms, TZ)}</span>{/if}
-                </a>
-              </li>
-            {/each}
-          </ul>
-        {/if}
-      {/snippet}
-    </Async>
-
-    <Async load={() => quiet(listFavoriteAssemblies)} keep="fav-assemblies">
-      {#snippet children(list)}
-        {#if list.length}
-          <h3>Assemblies</h3>
-          <ul class="list">
-            {#each list as a (a.id)}<li><a href={href("assemblies", a.id)}><span class="title">{a.name}</span></a></li>{/each}
-          </ul>
-        {/if}
-      {/snippet}
-    </Async>
-
-    <Async load={() => quiet(listFavoriteProjects)} keep="fav-projects">
-      {#snippet children(list)}
-        {#if list.length}
-          <h3>{t({ de: "Projekte", en: "Projects" })}</h3>
-          <ul class="list">
-            {#each list as p (p.id)}<li><a href={href("projects", p.id)}><span class="title">{p.name}</span></a></li>{/each}
-          </ul>
-        {/if}
+  <section class="stack" aria-labelledby="p-badges">
+    <div><h2 class="headline" id="p-badges">Badges</h2></div>
+    <Async load={() => quiet(listMyBadges)} keep="my-badges">
+      {#snippet children(badges)}
+        <a class="row-link" href={href("badges")}>
+          <span class="grow">{t({ de: "Meine Badges", en: "My Badges" })}</span>
+          <span class="muted">{badges.length}</span>
+          <Icon name="chevron-right" />
+        </a>
       {/snippet}
     </Async>
   </section>
@@ -138,82 +138,80 @@
 
 <style>
   h2,
-  h3,
   p {
     margin: 0;
   }
-  h3 {
-    font-size: 1rem;
-    color: var(--c-category);
-    text-transform: uppercase;
+  section {
+    margin-top: var(--space-3);
   }
+  /* wie im Hub: Bild links, daneben Name und Knöpfe */
   .head {
-    flex-wrap: nowrap;
-    gap: var(--space-3);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
   }
   .avatar {
-    width: 4.5rem;
-    height: 4.5rem;
-    border-radius: 50%;
+    width: 5.5rem;
+    height: 5.5rem;
+    border-radius: var(--radius-lg);
     object-fit: cover;
-    flex: none;
   }
   .placeholder {
     display: grid;
     place-items: center;
     background: var(--c-surface);
     border: 1px solid var(--c-border);
-    font-size: 2rem;
+    font-size: 2.6rem;
     color: var(--c-text-muted);
   }
-  .tight {
+  .who {
     display: grid;
     gap: 0.125rem;
+    overflow-wrap: anywhere;
   }
   .name {
-    font-size: 1.25rem;
+    font-size: 1.35rem;
     color: var(--c-text-strong);
+  }
+  .buttons {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
   }
   .text {
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
   .warn {
     color: var(--c-warning);
   }
-  .link {
-    display: inline-flex;
+  .row-link {
+    display: flex;
     align-items: center;
-    min-height: 2.75rem;
-  }
-  .badges {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
     gap: var(--space-2);
-  }
-  .list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-2);
-  }
-  .list a {
-    display: grid;
-    gap: 0.125rem;
-    min-height: 2.75rem;
+    min-height: 3rem;
     padding: var(--space-2) var(--space-3);
     background: var(--c-surface);
     border: 1px solid var(--c-border);
     border-radius: var(--radius);
-    color: var(--c-text);
-    text-decoration: none;
-  }
-  .title {
-    font-weight: 700;
     color: var(--c-text-strong);
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    list-style: none;
   }
-  .mono {
-    font-family: var(--font-mono);
+  .row-link .muted {
+    font-weight: 400;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  details[open] > summary {
+    margin-bottom: var(--space-2);
+  }
+  details[open] .arrow {
+    transform: rotate(180deg);
   }
 </style>

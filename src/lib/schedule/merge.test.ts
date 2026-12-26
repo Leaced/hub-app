@@ -86,3 +86,21 @@ describe("mergeSchedule mit älteren API-Formaten", () => {
     expect(s.sessions[0]).toMatchObject({ title: "Sitzung", language: "de, en", abstract: "Kurz", persons: [expect.objectContaining({ name: "A" })] });
   });
 });
+
+describe("Sprachen und Übersetzungen", () => {
+  const lang = (tag: string) => ({ tag });
+  it("nimmt languages und nur ersatzweise das alte Feld language", () => {
+    const of = (over: Partial<HubEvent>) => mergeSchedule(null, [ev("a", over)], ctx)!.sessions[0].language;
+    expect(of({ languages: [lang("en"), lang("gsg")], language: "de" })).toBe("en, gsg");
+    expect(of({ languages: [], language: "de, en" })).toBe("de, en");
+    expect(of({ language: "de" })).toBe("de");
+  });
+  it("übernimmt Live-Übersetzungen, auch bei unerwarteten Angaben", () => {
+    const odd = [{ language: "EN", type: "audio" }, { language: "gsg", type: "neu" }, { language: null }, null] as unknown as HubEvent["interpretations"];
+    expect(mergeSchedule(null, [ev("a", { interpretations: odd })], ctx)!.sessions[0].interpretations).toEqual([
+      { language: "en", type: "audio" },
+      { language: "gsg", type: "audio" },
+    ]);
+    expect(mergeSchedule(null, [ev("a")], ctx)!.sessions[0].interpretations).toEqual([]);
+  });
+});

@@ -1,13 +1,29 @@
 /** Aufbereitetes Fahrplan-Modell der App (unabhängig vom Quellformat). */
+import type { InterpretationType, ParticipantRole } from "$lib/api/types";
 
 export interface Person {
   name: string;
-  /** Kennung in der Adresse der Profilseite im Hub, "" = unbekannt */
+  // Kennungen, "" = unbekannt. Die guid führt zum Profil (/profiles/) und steht in Fahrplan und API.
+  guid: string;
+  /** Kurzcode aus /profile/CODE/ */
+  code: string;
+  /** aus /user/<slug>/ (ältere Hub-Versionen) */
   slug: string;
-  /** Benutzername (nur aus der Hub-API), "" = unbekannt */
+  /** Hub-Konto, nur wenn die Person es öffentlich verknüpft hat */
   username: string;
   avatar: string;
   bio: string;
+  /** Rolle bei dieser Veranstaltung, "" = unbekannt (Vortragende) */
+  role: ParticipantRole | "";
+  /** Freitext zur Person bei dieser Veranstaltung */
+  title: string;
+}
+
+/** Live-Übersetzung eines Eintrags */
+export interface Interpretation {
+  /** BCP 47, z. B. „en“ oder „gsg“ (Deutsche Gebärdensprache) */
+  language: string;
+  type: InterpretationType;
 }
 
 export interface Session {
@@ -25,7 +41,9 @@ export interface Session {
   room: string;
   track: string;
   type: string;
+  /** Kürzel, die Hauptsprache zuerst: „de, en“ */
   language: string;
+  interpretations?: Interpretation[];
   abstract: string;
   description: string;
   persons: Person[];

@@ -38,7 +38,7 @@
   }
 </script>
 
-<Async {load}>
+<Async {load} keep="badges-visibility">
   {#snippet children(o)}
     <div class="stack">
       <div>

@@ -14,9 +14,10 @@ Nicht vom CCC. Läuft auf **Android** und **Linux** (Tauri 2, Svelte 5).
 - **Assemblies** und **Projekte** nativ, mit Favoriten (Hub-Konto)
 - **Räume** nativ (`/rooms/`): Typ, Plätze, Aufzeichnung, Beschreibung, nächste Einträge
 - **Nachrichten** nativ (`/messages/`): Posteingang/-ausgang, lesen, antworten, löschen, neue DN mit Empfänger-Vorschlägen, Zähler für ungelesene
-- **Profile** (`/users/`) und **eigenes Profil** nativ (`/auth/me/`: Angaben, Badges, Favoriten; Bearbeiten im Hub)
+- **Profile** nativ (`/profiles/`, `/users/`: Pronomen, Links, Rollen, Veranstaltungen) und **Mein Dashboard** (`/auth/me/`; Bearbeiten im Hub)
+- **Tauschbörsen** nativ lesbar mit Suche und Filtern; Anlegen im Hub
 - **Vortragende** anklickbar: Text, Bild und alle Veranstaltungen der Person, auch offline aus dem Fahrplan
-- **Badges**: eigene Sammlung, alle Badges, **QR-Scanner** zum Einlösen (ohne Google-Dienste, jsQR), Link einfügen (überall)
+- **Badges**: eigene Sammlung, alle Badges mit Kategorien und Detailseite, **QR-Scanner** zum Einlösen (ohne Google-Dienste, jsQR), Link einfügen (überall)
   Codes aus einer Kamera-App öffnen die App ebenfalls (ab Android 12 einmal unter „Standardmäßig öffnen“ einschalten)
 - **Fahrplan** nativ und offline: schedule.json + Events-API (Self-organized Sessions, Events ohne Raum), Filter nach Tag/Raum/Art, Suche, Favoriten, „Jetzt“
 - **Einrichtung in drei Schritten** (einfache Sprache): Konto vorhanden oder neu anlegen → „Mit Hub verbinden“
@@ -174,7 +175,8 @@ Contents, Pull requests, Issues, Workflows: Read and write).
 - Inhalte aus dem Hub-Wiki werden vor der Anzeige bereinigt (nur Text, Links und Bilder;
   keine Skripte, Stile, Formulare).
 - Nachgeladene Konfiguration wird streng geprüft: nur `https://*.ccc.de`, Menüpfade nur innerhalb des Hubs.
-- Der API-Token liegt unverschlüsselt im App-Datenordner.
+- Android: Der API-Token liegt verschlüsselt auf dem Gerät (AES-256-GCM, Schlüssel im Android Keystore, `Vault.kt`); App-Daten werden
+  weder gesichert noch auf andere Geräte übertragen. Linux: unverschlüsselt im App-Datenordner.
 
 ## Lizenz & Quellen
 

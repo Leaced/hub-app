@@ -2,18 +2,19 @@
   import { t } from "$lib/core/i18n";
   import { href } from "$lib/core/router.svelte";
   import { favoritesEnabled, scheduleState } from "$lib/schedule/sync.svelte";
-  import { openExternal } from "$lib/hub/web";
   import DetailHeader from "$lib/ui/DetailHeader.svelte";
   import type { C3navPlace } from "$lib/hub/c3nav";
   import { sessionPlaces } from "$lib/hub/places";
   import Icon from "$lib/ui/Icon.svelte";
+  import LinkList from "$lib/ui/LinkList.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
   import Spinner from "$lib/ui/Spinner.svelte";
   import FavoriteButton from "./FavoriteButton.svelte";
   import { hubMeta, roomByName } from "$lib/hub/meta.svelte";
-  import { EVENT_KIND } from "$lib/hub/labels";
-  import { personId } from "$lib/schedule/persons";
-  import { dayName, languageNames, longDate, textOn, time } from "./format";
+  import { EVENT_KIND, INTERPRETATION, PERSON_ROLE } from "$lib/hub/labels";
+  import { languageName, languageNames } from "$lib/hub/languages";
+  import { personRoute, personsByRole } from "$lib/schedule/persons";
+  import { dayName, longDate, textOn, time } from "./format";
   import { onDestroy } from "svelte";
   import { recordingLink } from "$lib/media/media";
 
@@ -81,16 +82,28 @@
     {#if s.language}
       <p><Icon name="translate" label={t({ de: "Sprache", en: "Language" })} /> {languageNames(s.language)}</p>
     {/if}
-    {#if s.persons.length}
-      <div class="persons">
-        <span class="muted" id="ev-persons">{t({ de: "Vortragende", en: "Speakers" })}</span>
-        <ul aria-labelledby="ev-persons">
-          {#each s.persons as p}
-            <li>{#if personId(p)}<a href={href("users", personId(p))}>{p.name}</a>{:else}{p.name}{/if}</li>
+    {#if s.interpretations?.length}
+      <div class="group">
+        <span class="muted" id="ev-interpretations">{t({ de: "Live-Übersetzung", en: "Live translation" })}</span>
+        <ul class="tags" aria-labelledby="ev-interpretations">
+          {#each s.interpretations as i}
+            {@const type = INTERPRETATION[i.type]}
+            <li class="tag"><Icon name={type.icon} label={t(type.label)} /> {languageName(i.language)}</li>
           {/each}
         </ul>
       </div>
     {/if}
+    {#each personsByRole(s) as g (g.role)}
+      <div class="group persons">
+        <span class="muted" id="ev-{g.role}">{t(PERSON_ROLE[g.role].group)}</span>
+        <ul aria-labelledby="ev-{g.role}">
+          {#each g.persons as p}
+            {@const to = personRoute(p)}
+            <li>{#if to}<a href={href(...to)}>{p.name}</a>{:else}{p.name}{/if}{#if p.title}<span class="small muted">{" "}({p.title})</span>{/if}</li>
+          {/each}
+        </ul>
+      </div>
+    {/each}
     <ul class="tags">
       {#if s.recorded !== undefined}
         <li class="tag" class:recorded={s.recorded} class:unrecorded={!s.recorded}>
@@ -119,11 +132,7 @@
 
     {#if s.links.length}
       <h2>{t({ de: "Links", en: "Links" })}</h2>
-      <ul class="links">
-        {#each s.links as l}
-          <li><button class="linkbtn" onclick={() => openExternal(l.url)}><Icon name="box-arrow-up-right" /> {l.title || l.url}</button></li>
-        {/each}
-      </ul>
+      <LinkList links={s.links} />
     {/if}
   </article>
 {/if}
@@ -153,7 +162,7 @@
     align-items: baseline;
     gap: var(--space-1);
   }
-  .persons {
+  .group {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     gap: 0 var(--space-3);
@@ -198,19 +207,5 @@
   .text {
     white-space: pre-wrap;
     margin: 0;
-  }
-  .links {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  .linkbtn {
-    min-height: 2.75rem;
-    background: none;
-    border: 0;
-    padding: var(--space-1) 0;
-    color: var(--c-secondary);
-    cursor: pointer;
-    text-align: left;
   }
 </style>

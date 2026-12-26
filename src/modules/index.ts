@@ -32,6 +32,7 @@ import events from "./events/module";
 import crash from "./crash/module";
 import profile from "./profile/module";
 import wiki from "./wiki/module";
+import exchanges from "./exchanges/module";
 import favoritesImport from "./import/module";
 
 /** Seiten, die auch ohne Token erreichbar sind (alles andere braucht eine Anmeldung). */
@@ -47,7 +48,7 @@ export const modules: AppModule[] = [
   linkModule({ id: "recordings", title: { de: "Aufzeichnungen", en: "Recordings" }, icon: "collection-play", section: "conference", order: 51, href: "https://media.ccc.de/c/{slug}" }),
   wiki, // 110 – nativ lesbar, Bearbeiten im Hub
   webModule({ id: "wiki-history", title: { de: "Letzte Änderungen (Wiki)", en: "Recent changes (Wiki)" }, icon: "book", section: "conference", order: 111, path: "wiki_/history/" }),
-  webModule({ id: "exchanges", title: { de: "Tauschbörsen", en: "Exchanges" }, icon: "shop", section: "conference", order: 113, path: "exchanges/" }),
+  exchanges, // 113 – nur lesbar
   assemblies, // 120
   projects, // 300
   routeModule({ id: "badges-all", title: { de: "Badges", en: "Badges" }, icon: "award", section: "conference", order: 400, target: "badges", params: ["all"] }),

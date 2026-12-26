@@ -2,11 +2,13 @@
  * An- und Abmelden: Token der gewählten Veranstaltung setzen oder entfernen und alles
  * nachziehen, was vom Konto abhängt (Zwischenspeicher, Favoriten, Benachrichtigungen).
  */
-import { clearCache } from "$lib/api/hub";
+import { clearCache, revokeToken } from "$lib/api/hub";
+import { ApiError } from "$lib/api/client";
 import { getEvent } from "$lib/config/events";
 import { applyNotificationSettings } from "$lib/notify/manager";
 import { resetFavorites } from "$lib/schedule/sync.svelte";
-import { setToken, settings } from "./settings.svelte";
+import { checkAccess } from "./access.svelte";
+import { currentToken, setToken, settings } from "./settings.svelte";
 
 /** Berechtigungen, die die App braucht (Hub: core/scopes.py) */
 export const NEEDED_SCOPES = ["profile", "read_private", "interact", "read_favorites", "write_favorites", "messages"];
@@ -20,4 +22,21 @@ export async function storeToken(token: string): Promise<void> {
   clearCache();
   void resetFavorites(id);
   void applyNotificationSettings();
+  void checkAccess(true);
+}
+
+/**
+ * Abmelden: Token im Hub ungültig machen, dann aus der App entfernen. false = der Hub hat ihn
+ * nicht widerrufen (nicht erreichbar oder ältere Version); dann bleibt man angemeldet und
+ * entscheidet selbst.
+ */
+export async function signOut(): Promise<boolean> {
+  try {
+    await revokeToken(currentToken());
+  } catch (e) {
+    // 401: Der Token gilt ohnehin nicht mehr
+    if (!(e instanceof ApiError && e.status === 401)) return false;
+  }
+  await storeToken("");
+  return true;
 }

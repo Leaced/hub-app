@@ -22,6 +22,8 @@ import org.json.JSONObject
  *
  * Protokoll (JSON-Strings): {id, cmd, key?, value?, minutes?} → Antwort {id, ok, value?, error?}
  *   get/set key ∈ {watch, messages, snapshot}: gespeicherter Zustand (siehe ScheduleWatchWorker)
+ *     („messages“ enthält den Token und liegt verschlüsselt, siehe Vault)
+ *   vaultGet/vaultSet value: API-Tokens je Veranstaltung (JSON), verschlüsselt
  *   interval minutes: Hintergrundprüfung alle N Minuten (0 = aus)
  *   runNow: Hintergrundprüfung sofort einmal ausführen
  *   exactAlarmSettings: Systemeinstellung "Wecker & Erinnerungen" öffnen (Android 12+)
@@ -97,13 +99,20 @@ object NativeBridge {
     when (req.getString("cmd")) {
       "get" -> {
         val key = KEYS[req.getString("key")] ?: throw IllegalArgumentException("unbekannter Schlüssel")
-        res.put("value", prefs.getString(key, "") ?: "")
+        res.put("value", if (key == ScheduleWatchWorker.KEY_MESSAGES) Vault.get(prefs, key) else prefs.getString(key, "") ?: "")
       }
       "set" -> {
         val key = KEYS[req.getString("key")] ?: throw IllegalArgumentException("unbekannter Schlüssel")
         val value = req.optString("value", "")
         if (value.length > 1_000_000) throw IllegalArgumentException("zu groß")
-        prefs.edit().putString(key, value).apply()
+        if (key == ScheduleWatchWorker.KEY_MESSAGES) Vault.put(prefs, key, value) else prefs.edit().putString(key, value).apply()
+      }
+      "vaultGet" -> res.put("value", Vault.get(prefs, Vault.KEY_TOKENS))
+      "vaultSet" -> {
+        val value = req.optString("value", "")
+        if (value.length > 100_000) throw IllegalArgumentException("zu groß")
+        Vault.put(prefs, Vault.KEY_TOKENS, value)
+        if (Vault.get(prefs, Vault.KEY_TOKENS) != value) throw IllegalStateException("nicht lesbar gespeichert")
       }
       "interval" -> {
         val minutes = req.optInt("minutes", 30)

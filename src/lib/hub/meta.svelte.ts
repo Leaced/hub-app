@@ -1,9 +1,9 @@
 /**
  * Stammdaten der Veranstaltung aus dem Hub, offline zwischengespeichert:
- * /conference/ (Name, Daten, Logo), /metanav/ (Dienste mit Grafiken), /rooms/, Tracks.
+ * /conference/ (Name, Daten, Logo), /metanav/ (Dienste mit Grafiken), /rooms/, Tracks, /languages/.
  */
-import { getConference, listMetaNav, listRooms, listTracks } from "$lib/api/hub";
-import type { Conference, MetaNavItem, Room, Track } from "$lib/api/types";
+import { getConference, listLanguages, listMetaNav, listRooms, listTracks } from "$lib/api/hub";
+import type { Conference, Language, MetaNavItem, Room, Track } from "$lib/api/types";
 import { getEvent } from "$lib/config/events";
 import { httpRead } from "$lib/core/net";
 import { cachedResource } from "$lib/storage/idb";
@@ -20,6 +20,7 @@ class HubMeta {
   metanav = $state.raw<MetaNavItem[]>([]);
   rooms = $state.raw<Room[]>([]);
   tracks = $state.raw<Track[]>([]);
+  languages = $state.raw<Language[]>([]);
   /** Erster Ladevorgang für eventId abgeschlossen (auch wenn Listen leer sind) */
   ready = $state(false);
 }
@@ -109,7 +110,7 @@ async function doLoad(eventId: string): Promise<void> {
   const ev = getEvent(eventId);
   const id = ev.id;
   if (hubMeta.eventId !== id) {
-    Object.assign(hubMeta, { eventId: id, conference: null, logoSvg: null, metanav: [], rooms: [], tracks: [], ready: false });
+    Object.assign(hubMeta, { eventId: id, conference: null, logoSvg: null, metanav: [], rooms: [], tracks: [], languages: [], ready: false });
   }
   const set = <K extends keyof typeof hubMeta>(k: K) => (v: (typeof hubMeta)[K]) => {
     if (hubMeta.eventId === id) hubMeta[k] = v;
@@ -130,6 +131,7 @@ async function doLoad(eventId: string): Promise<void> {
     cachedResource(`${id}:metanav`, DAY, listMetaNav, set("metanav")).then(set("metanav")),
     cachedResource(`${id}:rooms`, 6 * HOUR, listRooms, set("rooms")).then(set("rooms")),
     cachedResource(`${id}:tracks`, DAY, listTracks, set("tracks")).then(set("tracks")),
+    cachedResource(`${id}:languages`, DAY, listLanguages, set("languages")).then(set("languages")),
   ];
   await Promise.allSettled(tasks);
   if (hubMeta.eventId === id) hubMeta.ready = true;

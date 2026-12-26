@@ -10,10 +10,12 @@
   import { href, replaceRoute } from "$lib/core/router.svelte";
   import { holdAt } from "$lib/core/scroll";
   import { settings, updateSettings } from "$lib/core/settings.svelte";
-  import { EVENT_KIND_SHORT } from "$lib/hub/labels";
+  import { EVENT_KIND_SHORT, INTERPRETATION } from "$lib/hub/labels";
   import { hubMeta } from "$lib/hub/meta.svelte";
   import { openChanges } from "$lib/schedule/changes.svelte";
   import { favorites, favoritesEnabled, loadFavorites, loadSchedule, scheduleState } from "$lib/schedule/sync.svelte";
+  import type { InterpretationType } from "$lib/api/types";
+  import { languageName } from "$lib/hub/languages";
   import { personNames } from "$lib/schedule/persons";
   import type { Session } from "$lib/schedule/types";
   import Button from "$lib/ui/Button.svelte";
@@ -119,7 +121,11 @@
     const known = (sched?.tracks ?? []).map((x) => x.name).filter((n) => used.delete(n));
     return [...known, ...[...used].sort((a, b) => a.localeCompare(b))].map((name) => ({ name, color: trackColor(name) }));
   });
-  const languages = $derived([...new Set(sched?.sessions.flatMap(languagesOf))].sort());
+  const byName = (a: string, b: string) => languageName(a).localeCompare(languageName(b));
+  const languages = $derived([...new Set(sched?.sessions.flatMap(languagesOf))].sort(byName));
+  const offered = $derived((sched?.sessions ?? []).flatMap((s) => s.interpretations ?? []));
+  const interpretations = $derived([...new Set(offered.map((i) => i.language))].sort(byName));
+  const interpretationTypes = $derived((Object.keys(INTERPRETATION) as InterpretationType[]).filter((k) => offered.some((i) => i.type === k)));
 
   // Suchwörter nur einmal aufbereiten, Suchtext je Eintrag merken – sonst wird bei jedem
   // Tastendruck für jeden Eintrag alles neu zusammengebaut.
@@ -157,7 +163,12 @@
         label: f.recorded === "yes" ? t({ de: "Aufgezeichnet", en: "Recorded" }) : t({ de: "Nicht aufgezeichnet", en: "Not recorded" }),
         remove: () => (f.recorded = ""),
       });
-    for (const k of f.languages) out.push({ key: `lang:${k}`, label: k.toUpperCase(), remove: () => (f.languages = f.languages.filter((x) => x !== k)) });
+    for (const k of f.languages) out.push({ key: `lang:${k}`, label: languageName(k), remove: () => (f.languages = f.languages.filter((x) => x !== k)) });
+    const live = t({ de: "Übersetzung:", en: "Translation:" });
+    for (const k of f.interpretations)
+      out.push({ key: `int:${k}`, label: `${live} ${languageName(k)}`, remove: () => (f.interpretations = f.interpretations.filter((x) => x !== k)) });
+    for (const k of f.interpretationTypes)
+      out.push({ key: `inttype:${k}`, label: `${live} ${t(INTERPRETATION[k].label)}`, remove: () => (f.interpretationTypes = f.interpretationTypes.filter((x) => x !== k)) });
     if (f.room) out.push({ key: "room", label: f.room === NO_ROOM ? t({ de: "Ohne Raum", en: "No room" }) : f.room, remove: () => (f.room = "") });
     return out;
   });
@@ -393,7 +404,7 @@
         </div>
       {/if}
 
-      <FilterSheet bind:filter={view.filter} bind:open={filterOpen} {count} {tracks} rooms={sched.rooms} {languages} onreset={reset} />
+      <FilterSheet bind:filter={view.filter} bind:open={filterOpen} {count} {tracks} rooms={sched.rooms} {languages} {interpretations} {interpretationTypes} onreset={reset} />
     {/if}
   </div>
 {/if}

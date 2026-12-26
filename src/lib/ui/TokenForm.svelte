@@ -7,15 +7,15 @@
   import { untrack } from "svelte";
   import { ApiError } from "$lib/api/client";
   import { getMe, type Me } from "$lib/api/hub";
-  import { NEEDED_SCOPES, storeToken } from "$lib/core/account";
+  import { NEEDED_SCOPES, signOut, storeToken } from "$lib/core/account";
   import { getEvent } from "$lib/config/events";
   import { t } from "$lib/core/i18n";
-  import { currentToken, settings } from "$lib/core/settings.svelte";
+  import { currentToken, settings, vault } from "$lib/core/settings.svelte";
   import { hubLinks } from "$lib/hub/links";
   import { openExternal } from "$lib/hub/web";
   import Button from "./Button.svelte";
 
-  let { onsaved, compact = false }: { onsaved?: (ok: boolean) => void; compact?: boolean } = $props();
+  let { onsaved, compact = false, replace = false }: { onsaved?: (ok: boolean) => void; compact?: boolean; /** gleich nach einem neuen Token fragen */ replace?: boolean } = $props();
 
 
   const event = $derived(getEvent(settings.eventId));
@@ -26,7 +26,13 @@
   /** Prüfung ging nicht (kein Netz) → ungeprüft speichern anbieten */
   let offline = $state(false);
   let checking = $state(false);
-  let replacing = $state(false);
+  let replacing = $state(untrack(() => replace));
+  let leaving = $state<"" | "ask" | "busy" | "failed">("");
+  let leaveBox: HTMLElement | undefined = $state();
+  // Rückfrage und Fehlschlag gleich vorlesen lassen
+  $effect(() => {
+    if (leaving === "ask" || leaving === "failed") leaveBox?.focus();
+  });
 
   // Angemeldet: Konto anzeigen
   $effect(() => {
@@ -82,11 +88,22 @@
     onsaved?.(true);
   }
 
-  async function logout() {
+  async function logout(revoke: boolean) {
+    leaving = "busy";
+    if (revoke && !(await signOut())) {
+      leaving = "failed";
+      return;
+    }
+    if (!revoke) await store("");
     me = null;
-    await store("");
+    leaving = "";
     onsaved?.(false);
   }
+
+  const validUntil = $derived.by(() => {
+    const ms = Date.parse(me?.token?.valid_until ?? "");
+    return Number.isFinite(ms) ? new Date(ms).toLocaleDateString(settings.lang, { dateStyle: "medium" }) : "";
+  });
 
   const missingScopes = $derived.by(() => {
     const scopes = me?.token?.scopes;
@@ -103,13 +120,39 @@
         ✓ {t({ de: "Token hinterlegt", en: "Token stored" })}
       {/if}
     </p>
+    {#if validUntil}<p class="small muted">{t({ de: "Gültig bis", en: "Valid until" })} {validUntil}</p>{/if}
     {#if missingScopes.length}
       <p class="warn">{t({ de: "Fehlende Berechtigungen:", en: "Missing scopes:" })} {missingScopes.join(", ")}</p>
     {/if}
-    <div class="row">
-      <Button variant="ghost" icon="key" onclick={() => (replacing = true)}>{t({ de: "Token ersetzen", en: "Replace token" })}</Button>
-      <Button variant="ghost" icon="box-arrow-right" onclick={logout}>{t({ de: "Abmelden", en: "Log out" })}</Button>
-    </div>
+    {#if leaving === "ask" || leaving === "failed"}
+      <div class="stack leave" bind:this={leaveBox} tabindex="-1" role="group" aria-labelledby="leave-text">
+        <p id="leave-text">
+          {leaving === "ask"
+            ? t({
+                de: "Wirklich abmelden? Der Token wird im Hub widerrufen. Zum Anmelden verbindest du die App neu.",
+                en: "Really log out? The token will be revoked in the Hub. To log in again, you connect the app anew.",
+              })
+            : t({
+                de: "Der Hub hat den Token nicht widerrufen. Du kannst dich trotzdem abmelden – der Token bleibt dann gültig, bis du ihn im Hub unter „API-Tokens“ löschst.",
+                en: "The Hub did not revoke the token. You can log out anyway – the token then stays valid until you delete it in the Hub under “API tokens”.",
+              })}
+        </p>
+        <div class="row">
+          {#if leaving === "ask"}
+            <Button icon="box-arrow-right" onclick={() => logout(true)}>{t({ de: "Abmelden", en: "Log out" })}</Button>
+          {:else}
+            <Button icon="arrow-clockwise" onclick={() => logout(true)}>{t({ de: "Nochmal", en: "Retry" })}</Button>
+            <Button variant="ghost" icon="box-arrow-right" onclick={() => logout(false)}>{t({ de: "Trotzdem abmelden", en: "Log out anyway" })}</Button>
+          {/if}
+          <Button variant="ghost" onclick={() => (leaving = "")}>{t({ de: "Abbrechen", en: "Cancel" })}</Button>
+        </div>
+      </div>
+    {:else}
+      <div class="row">
+        <Button variant="ghost" icon="key" disabled={leaving === "busy"} onclick={() => (replacing = true)}>{t({ de: "Token ersetzen", en: "Replace token" })}</Button>
+        <Button variant="ghost" icon="box-arrow-right" disabled={leaving === "busy"} onclick={() => (leaving = "ask")}>{t({ de: "Abmelden", en: "Log out" })}</Button>
+      </div>
+    {/if}
   {:else}
     {#if !compact}
       <p>
@@ -148,18 +191,23 @@
         <div><Button variant="ghost" onclick={saveUnchecked}>{t({ de: "Ungeprüft speichern", en: "Save without check" })}</Button></div>
       {/if}
     </div>
-    {#if replacing}
+    {#if replacing && !replace}
       <div><Button variant="ghost" onclick={() => ((replacing = false), (error = ""))}>{t({ de: "Abbrechen", en: "Cancel" })}</Button></div>
     {/if}
   {/if}
   <p class="small muted">
-    {t({ de: "Der Token wird unverschlüsselt im App-Datenordner gespeichert.", en: "The token is stored unencrypted in the app data folder." })}
+    {vault.used
+      ? t({ de: "Der Token liegt verschlüsselt auf diesem Gerät.", en: "The token is stored encrypted on this device." })
+      : t({ de: "Der Token wird unverschlüsselt im App-Datenordner gespeichert.", en: "The token is stored unencrypted in the app data folder." })}
   </p>
 </div>
 
 <style>
   p {
     margin: 0;
+  }
+  .leave:focus {
+    outline: none;
   }
   .steps {
     margin: 0;

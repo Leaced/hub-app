@@ -5,7 +5,7 @@
 import { getEvent } from "$lib/config/events";
 import { currentToken, settings } from "$lib/core/settings.svelte";
 import { apiV2 } from "./client";
-import type { Assembly, Badge, Conference, DataWrapper, HubEvent, HubUser, Image, Message, MetaNavItem, Paginated, Project, Room, Track, Translated } from "./types";
+import type { Assembly, Badge, Conference, DataWrapper, HubEvent, HubUser, Image, Language, Message, MetaNavItem, Paginated, Profile, Project, Room, Track, Translated } from "./types";
 
 export interface ListQuery {
   page?: number;
@@ -98,6 +98,8 @@ export const listFavoriteEvents = () => fetchAll<HubEvent>("/events/", { favorit
 
 // --- Badges -------------------------------------------------------------------
 
+export const getBadge = async (id: string) => (await apiV2<DataWrapper<Badge>>(`/badges/${encodeURIComponent(id)}/`)).data;
+
 export const listBadges = (assemblyId?: string) =>
   fetchAll<Badge>("/badges/", { sortBy: "name", sortOrder: "asc", assemblyID: assemblyId });
 
@@ -159,6 +161,9 @@ export async function listTracks(): Promise<Track[]> {
   return Array.isArray(res) ? res : res.data;
 }
 
+/** Sprachen mit Namen, auch Gebärdensprachen. Ältere Hub-Versionen kennen den Endpunkt nicht. */
+export const listLanguages = () => fetchAll<Language>("/languages/", {}, 5);
+
 /** Alle Events des Hubs (auch Self-organized Sessions und Events ohne Raum). */
 export const listHubEvents = () => fetchAll<HubEvent>("/events/", { sortBy: "id", sortOrder: "asc" }, 100, false);
 
@@ -197,6 +202,15 @@ export async function sendMessage(recipient: string, subject: string, body: stri
 
 export const getUser = async (username: string) => (await apiV2<DataWrapper<HubUser>>(`/users/${encodeURIComponent(username)}`)).data;
 
+/** Profil einer beteiligten Person; guid: jede, unter der sie im Fahrplan steht */
+export const getProfile = async (guid: string) => (await apiV2<DataWrapper<Profile>>(`/profiles/${encodeURIComponent(guid)}/`)).data;
+
+/** Profil zum Kurzcode aus der Adresse (/profile/CODE/), null = nicht gefunden */
+export async function getProfileByCode(code: string): Promise<Profile | null> {
+  const r = await apiV2<Paginated<Profile>>("/profiles/", { query: { code, pageSize: 1, page: 1 } });
+  return r.data.find((p) => p.code?.toUpperCase() === code.toUpperCase()) ?? null;
+}
+
 // --- Auth ---------------------------------------------------------------------
 
 /** /auth/me/ (apiv2/schemas/auth.py: IntrospectionOut). Profilfelder nur mit Scope "profile". */
@@ -215,3 +229,6 @@ export interface Me {
 }
 
 export const getMe = async (token?: string) => (await apiV2<DataWrapper<Me>>("/auth/me/", { token })).data;
+
+/** Macht den Token im Hub ungültig (endgültig). */
+export const revokeToken = (token: string) => apiV2("/auth/revoke/", { method: "POST", token });

@@ -46,6 +46,21 @@ const sample = {
   },
 };
 
+describe("parseSchedule: Räume", () => {
+  it("nennt jeden Raumnamen nur einmal, auch wenn conference.rooms ihn doppelt enthält", () => {
+    const ev = (guid: string) => ({ guid, title: guid, date: "2026-12-27T11:00:00+01:00", duration: "00:40" });
+    const s = parseSchedule({
+      schedule: {
+        conference: {
+          rooms: [{ name: "fork" }, { name: "Workshop" }, { name: "access" }, { name: "Workshop" }],
+          days: [{ index: 1, date: "2026-12-27", rooms: { access: [ev("a")], Workshop: [ev("b")], fork: [ev("c")], Extra: [ev("d")] } }],
+        },
+      },
+    });
+    expect(s.rooms).toEqual(["fork", "Workshop", "access", "Extra"]);
+  });
+});
+
 describe("parseSchedule", () => {
   it("liest Tage, Räume und sortiert nach Zeit und Raum", () => {
     const s = parseSchedule(sample);

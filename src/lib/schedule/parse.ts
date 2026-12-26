@@ -83,8 +83,9 @@ export function parseSchedule(raw: unknown): Schedule {
     }
   }
 
-  // Raum-Reihenfolge wie in conference.rooms, unbekannte hinten anhängen
-  const order: string[] = Array.isArray(conf.rooms) ? conf.rooms.map((r: Json) => str(r?.name)).filter(Boolean) : [];
+  // Raum-Reihenfolge wie in conference.rooms, unbekannte hinten anhängen. Namen können dort
+  // mehrfach vorkommen (verschiedene Räume, gleicher Name) – der Fahrplan kennt nur Namen.
+  const order: string[] = [...new Set<string>(Array.isArray(conf.rooms) ? conf.rooms.map((r: Json) => str(r?.name)).filter(Boolean) : [])];
   const roomList = [...order.filter((r) => rooms.has(r)), ...[...rooms].filter((r) => !order.includes(r)).sort()];
 
   sessions.sort((a, b) => a.startMs - b.startMs || roomList.indexOf(a.room) - roomList.indexOf(b.room));

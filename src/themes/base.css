@@ -97,7 +97,9 @@ body {
   font-size: var(--fs-base);
   line-height: 1.5;
   -webkit-tap-highlight-color: transparent;
-  overflow-wrap: break-word; /* wie im Hub: lange Wörter umbrechen */
+  /* Lange Wörter und Adressen umbrechen. „anywhere“ statt „break-word“, weil es auch in Raster- und
+     Flex-Zeilen gilt: Ist dort etwas breiter als der Bildschirm, verkleinert Android die ganze Seite. */
+  overflow-wrap: anywhere;
 }
 
 body::before {
@@ -147,6 +149,24 @@ textarea {
   font: inherit;
   color: inherit;
 }
+/* Felder bringen eine eigene Mindestbreite mit, die bei großer Schrift breiter ist als ein Handy */
+fieldset,
+input,
+select,
+textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+button {
+  max-width: 100%;
+}
+/* Beschriftungen brechen nur um, wenn es gar nicht anders geht – sie sollen keine Spalte schmal machen */
+button,
+summary,
+label,
+th {
+  overflow-wrap: break-word;
+}
 
 /* Haupt-Überschrift einer Seite bzw. eines Textes */
 .headline {
@@ -194,6 +214,7 @@ ul.list {
 .stack {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   gap: var(--space-3);
 }
 .row {

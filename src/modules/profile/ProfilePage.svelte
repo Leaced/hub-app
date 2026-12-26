@@ -202,6 +202,10 @@
     cursor: pointer;
     list-style: none;
   }
+  .row-link .grow {
+    min-width: 0;
+    hyphens: auto;
+  }
   .row-link .muted {
     font-weight: 400;
   }

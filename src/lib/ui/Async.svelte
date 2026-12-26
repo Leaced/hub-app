@@ -13,6 +13,7 @@
 <script lang="ts" generics="T">
   import type { Snippet } from "svelte";
   import { getEvent } from "$lib/config/events";
+  import { errorText } from "$lib/core/errors";
   import { t } from "$lib/core/i18n";
   import { cameBack } from "$lib/core/scroll";
   import { currentToken, settings } from "$lib/core/settings.svelte";
@@ -47,7 +48,7 @@
       result = { status: "ok", data };
     } catch (e) {
       if (id !== latest || old !== undefined) return; // letzter Stand bleibt stehen
-      result = { status: "error", error: e instanceof Error ? e.message : String(e) };
+      result = { status: "error", error: errorText(e) };
     }
   }
 

@@ -1,6 +1,7 @@
 <!-- Vollbild-Kameraansicht. Ruft onresult mit dem QR-Inhalt auf oder onclose beim Abbrechen. -->
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
+  import { errorText } from "$lib/core/errors";
   import { t } from "$lib/core/i18n";
   import Button from "$lib/ui/Button.svelte";
   import Spinner from "$lib/ui/Spinner.svelte";
@@ -56,9 +57,7 @@
           ? t({ de: "Keine Kamera-Berechtigung.", en: "No camera permission." })
           : name === "NotFoundError"
             ? t({ de: "Keine Kamera gefunden.", en: "No camera found." })
-            : e instanceof Error
-              ? e.message
-              : String(e);
+            : errorText(e);
     }
   }
 

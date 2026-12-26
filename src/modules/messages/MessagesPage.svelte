@@ -12,7 +12,6 @@
   import { currentToken, settings } from "$lib/core/settings.svelte";
   import { refreshInbox } from "$lib/messages/store.svelte";
   import Async from "$lib/ui/Async.svelte";
-  import Button from "$lib/ui/Button.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
   import { navigate } from "$lib/core/router.svelte";
@@ -47,11 +46,10 @@
 {:else if params[0] === "new"}
   <Compose to={params[1] ?? ""} replyTo={params[2] ?? ""} />
 {:else}
-  <PageHeader title={t({ de: "Nachrichten", en: "Messages" })}>
-    {#snippet actions()}
-      <Button icon="pencil-square" onclick={() => navigate("messages", "new")}>{t({ de: "Neue DN", en: "New DM" })}</Button>
-    {/snippet}
-  </PageHeader>
+  <PageHeader
+    title={t({ de: "Nachrichten", en: "Messages" })}
+    menu={[{ id: "new", icon: "pencil-square", label: t({ de: "Neue DN", en: "New DM" }), run: () => navigate("messages", "new") }]}
+  />
 
   <nav class="tabs" aria-label={t({ de: "Postfach", en: "Mailbox" })}>
     <a href={href("messages")} aria-current={box === "received" ? "page" : undefined}>{t({ de: "Posteingang", en: "Inbox" })}</a>
@@ -90,6 +88,8 @@
 <style>
   .tabs {
     display: flex;
+    flex-wrap: wrap;
+    overflow-wrap: break-word;
     gap: var(--space-2);
     margin-bottom: var(--space-3);
   }

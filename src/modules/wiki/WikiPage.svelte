@@ -8,6 +8,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { getEvent } from "$lib/config/events";
+  import { errorText } from "$lib/core/errors";
   import { t } from "$lib/core/i18n";
   import { href, navigate } from "$lib/core/router.svelte";
   import { settings } from "$lib/core/settings.svelte";
@@ -48,7 +49,7 @@
     loadWikiPage(ev, lang, p, apply)
       .then(apply)
       .catch((e) => {
-        if (id === loadId) error = e instanceof Error ? e.message : String(e);
+        if (id === loadId) error = errorText(e);
       });
   }
 
@@ -66,7 +67,7 @@
     loadWikiIndex(event, settings.lang, apply)
       .then(apply)
       .catch((e) => {
-        if (id === loadId) error = e instanceof Error ? e.message : String(e);
+        if (id === loadId) error = errorText(e);
       });
   }
 

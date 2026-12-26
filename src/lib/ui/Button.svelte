@@ -37,6 +37,9 @@
     cursor: pointer;
     font-weight: 600;
   }
+  .btn span {
+    min-width: 0;
+  }
   .btn:disabled {
     opacity: 0.5;
     cursor: not-allowed;

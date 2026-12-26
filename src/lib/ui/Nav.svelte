@@ -188,7 +188,7 @@
     z-index: 30;
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: clamp(0rem, 100vw - 21rem, var(--space-2)); /* bei großer Schrift zählt jeder Platz */
     height: calc(var(--nav-height) + env(safe-area-inset-top));
     padding: env(safe-area-inset-top) var(--space-2) 0;
     background: var(--c-bg);
@@ -211,6 +211,7 @@
     line-height: 1.2rem;
   }
   .menu-btn {
+    flex: none;
     position: relative;
     width: 2.75rem;
     height: 2.75rem;

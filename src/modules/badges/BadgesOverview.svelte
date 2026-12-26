@@ -8,6 +8,7 @@
   import { ApiError } from "$lib/api/client";
   import type { Assembly, Badge, BadgeCategory } from "$lib/api/types";
   import { allowedHubHosts, getEvent, getEvents } from "$lib/config/events";
+  import { errorText } from "$lib/core/errors";
   import { pickTranslated, t } from "$lib/core/i18n";
   import { href, replaceRoute } from "$lib/core/router.svelte";
   import { cameBack } from "$lib/core/scroll";
@@ -106,9 +107,7 @@
             ? t({ de: "Code nicht (mehr) gültig.", en: "Code not valid (anymore)." })
             : status === 401 || status === 403
               ? t({ de: "Token ungültig oder ohne Scope „interact“.", en: "Token invalid or missing scope “interact”." })
-              : e instanceof Error
-                ? e.message
-                : String(e);
+              : errorText(e);
       message = { kind: "error", text };
     } finally {
       busy = false;
@@ -175,14 +174,14 @@
       <Button icon="qr-code-scan" onclick={() => ((message = null), (scanning = true))} disabled={busy}>{t({ de: "QR-Code scannen", en: "Scan QR code" })}</Button>
     {/if}
     <form
-      class="row redeem-form"
+      class="row"
       onsubmit={(e) => {
         e.preventDefault();
         handleInput(pasted);
       }}
     >
       <input
-        class="grow input"
+        class="input"
         bind:value={pasted}
         placeholder={t({ de: "Badge-Link oder Code einfügen", en: "Paste badge link or code" })}
         autocomplete="off"
@@ -252,10 +251,8 @@
   .redeem:focus {
     outline: none;
   }
-  .redeem-form {
-    flex-wrap: nowrap;
-  }
   .input {
+    flex: 1 1 10rem;
     min-width: 0;
     min-height: 2.75rem;
     padding: 0 var(--space-3);
@@ -299,7 +296,7 @@
   }
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(8.75rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.75rem), 1fr));
     gap: var(--space-2);
   }
 </style>

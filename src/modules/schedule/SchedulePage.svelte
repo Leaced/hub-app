@@ -321,8 +321,8 @@
         <Button variant="ghost" icon="arrow-clockwise" onclick={() => loadSchedule(eventId, true)}>{t({ de: "Erneut versuchen", en: "Try again" })}</Button>
       </div>
     {/if}
-    {#if favorites.syncError}
-      <p class="status small" role="alert">{t({ de: "Favoriten-Abgleich:", en: "Favourite sync:" })} {favorites.syncError}</p>
+    {#if favorites.syncNotice}
+      <p class="status small" role="status">{t({ de: "Favoriten:", en: "Favourites:" })} {favorites.syncNotice}</p>
     {/if}
 
     {#if !sched}
@@ -462,15 +462,17 @@
   }
   .tools {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
     margin-bottom: var(--space-3);
   }
   .bar {
     display: flex;
+    flex-wrap: wrap; /* bei großer Schrift passt der Knopf nicht mehr daneben */
     gap: var(--space-2);
   }
   .search {
-    flex: 1;
+    flex: 1 1 8rem;
     min-width: 0;
   }
   .search :global(input) {
@@ -484,6 +486,7 @@
     padding-bottom: 2px;
   }
   .days .chip {
+    flex: none;
     flex-direction: column;
     justify-content: center;
     gap: 0;

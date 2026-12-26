@@ -119,7 +119,7 @@
   }
   .actions {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
     gap: var(--space-2);
     max-width: 30rem;
     margin-bottom: var(--space-3);

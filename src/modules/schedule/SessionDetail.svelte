@@ -163,9 +163,14 @@
     gap: var(--space-1);
   }
   .group {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
     gap: 0 var(--space-3);
+  }
+  .group ul {
+    flex: 1 1 12rem; /* bei großer Schrift unter die Bezeichnung */
+    min-width: 0;
   }
   .persons li {
     display: inline;
@@ -184,6 +189,7 @@
     gap: var(--space-2);
   }
   .tag {
+    min-width: 0;
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);

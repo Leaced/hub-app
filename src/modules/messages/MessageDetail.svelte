@@ -1,6 +1,7 @@
 <script lang="ts">
   import { deleteMessage, getMessage, markRead } from "$lib/api/hub";
   import type { Message } from "$lib/api/types";
+  import { errorText } from "$lib/core/errors";
   import { t } from "$lib/core/i18n";
   import { href, navigate } from "$lib/core/router.svelte";
   import { settings } from "$lib/core/settings.svelte";
@@ -28,7 +29,7 @@
       void refreshInbox();
       navigate("messages");
     } catch (e) {
-      error = e instanceof Error ? e.message : String(e);
+      error = errorText(e);
     }
   }
 

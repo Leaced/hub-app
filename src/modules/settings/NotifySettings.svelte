@@ -165,6 +165,8 @@
   }
   .hint {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
     gap: var(--space-2);
     padding: var(--space-3);
     border: 1px solid var(--c-warning);
@@ -172,6 +174,7 @@
   }
   .field {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-1);
   }
   select {
@@ -186,6 +189,7 @@
     margin: 0;
     padding: 0;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-1);
   }
   legend {
@@ -197,6 +201,10 @@
     align-items: flex-start;
     gap: var(--space-2);
     min-height: 2.75rem;
+  }
+  .check span {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .check input {
     width: 1.4rem;

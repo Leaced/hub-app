@@ -11,6 +11,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { getEvent } from "$lib/config/events";
+  import { errorText } from "$lib/core/errors";
   import { t } from "$lib/core/i18n";
   import { href } from "$lib/core/router.svelte";
   import { cameBack } from "$lib/core/scroll";
@@ -49,7 +50,7 @@
     const fail = (e: unknown) => {
       if (id !== loadId) return;
       hidden = e instanceof PrivateError;
-      error = e instanceof Error ? e.message : String(e);
+      error = errorText(e);
     };
     if (slug) {
       const apply = (v: ExchangePage) => void (id === loadId && (page = v));

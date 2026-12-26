@@ -105,8 +105,8 @@
       {#if result.error}
         <p class="error">
           {t({
-            de: `Noch nicht alles ist im Hub angekommen (${result.error}). Die App versucht es beim nächsten Abgleich weiter.`,
-            en: `Not everything has reached the Hub yet (${result.error}). The app keeps trying on the next sync.`,
+            de: `Noch nicht alles ist im Hub angekommen (${result.error.replace(/\.$/, "")}). Die App versucht es beim nächsten Abgleich weiter.`,
+            en: `Not everything has reached the Hub yet (${result.error.replace(/\.$/, "")}). The app keeps trying on the next sync.`,
           })}
         </p>
       {/if}

@@ -233,6 +233,7 @@
     overflow-wrap: anywhere;
   }
   .content {
+    overflow-x: clip; /* nichts darf die Seite breiter machen als den Bildschirm */
     max-width: 960px;
     margin: 0 auto;
     padding: calc(var(--nav-height) + var(--space-4) + env(safe-area-inset-top)) var(--space-3)

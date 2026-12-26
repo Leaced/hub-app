@@ -20,6 +20,7 @@ import {
   onHubEventsUpdated,
   onScheduleUpdated,
   scheduleUrls,
+  syncFavorites,
 } from "$lib/schedule/sync.svelte";
 import { countKinds, diffSessions, type Change } from "$lib/schedule/changes";
 import { describeCounts, loadChanges, recordChanges } from "$lib/schedule/changes.svelte";
@@ -261,9 +262,16 @@ export function initNotifications(): void {
     }
   });
 
+  /** Favoriten, die den Hub noch nicht erreicht haben, nachreichen */
+  const retryFavorites = () => {
+    if (favorites.eventId === getEvent(settings.eventId).id && favorites.syncError) void syncFavorites();
+  };
+  window.addEventListener("online", retryFavorites);
+
   /** Alles auffrischen; fertig, wenn auch die Änderungen verglichen und gemerkt sind */
   const refresh = async () => {
     const id = getEvent(settings.eventId).id;
+    retryFavorites();
     const messages = syncMessagesWatch().then(() => refreshInbox());
     await Promise.allSettled([loadChanges(id), favorites.eventId !== id ? loadFavorites(id) : null]);
     await Promise.allSettled([backgroundAhead(id).then((ahead) => loadSchedule(id, ahead)), messages]);

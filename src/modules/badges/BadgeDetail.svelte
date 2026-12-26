@@ -68,12 +68,15 @@
 <style>
   .top {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-3);
     align-items: center;
   }
   .facts {
+    flex: 1 1 12rem;
     min-width: 0;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
     margin: 0;
     padding: 0;
@@ -108,7 +111,7 @@
   }
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(8.75rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.75rem), 1fr));
     gap: var(--space-2);
   }
 </style>

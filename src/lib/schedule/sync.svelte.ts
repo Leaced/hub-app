@@ -9,6 +9,8 @@
 import { untrack } from "svelte";
 import { ApiError } from "$lib/api/client";
 import { listFavoriteEventIds, listHubEvents, setHubFavorite } from "$lib/api/hub";
+import { errorText, isNetworkError } from "$lib/core/errors";
+import { t } from "$lib/core/i18n";
 import { httpRead, readText } from "$lib/core/net";
 import type { HubEvent } from "$lib/api/types";
 import { pickTranslated } from "$lib/core/i18n";
@@ -255,7 +257,7 @@ async function loadJson(ev: EventConfig, stored: Stored | undefined): Promise<vo
         await Promise.allSettled([...scheduleListeners].map((fn) => fn(ev.id, shown, { etag: next.etag, url }, diff)));
         return;
       } catch (e) {
-        lastError = e instanceof Error ? e.message : String(e);
+        lastError = errorText(e);
       }
     }
     if (scheduleState.eventId === ev.id) scheduleState.error = lastError || "Unbekannter Fehler";
@@ -280,9 +282,12 @@ export const favorites = $state<{
   syncing: boolean;
   /** Änderungen, die gerade noch zum Hub unterwegs sind */
   queued: number;
+  /** Letzter Abgleich fehlgeschlagen ("" = nein) */
   syncError: string;
+  /** Dasselbe für die Anzeige – leer, solange einfach nur das Netz fehlt und nichts auf den Hub wartet */
+  syncNotice: string;
   syncedAt: number | null;
-}>({ eventId: "", ids: [], syncing: false, queued: 0, syncError: "", syncedAt: null });
+}>({ eventId: "", ids: [], syncing: false, queued: 0, syncError: "", syncNotice: "", syncedAt: null });
 
 type FavListener = (eventId: string, ids: string[]) => void;
 const favListeners = new Set<FavListener>();
@@ -339,7 +344,7 @@ export function favoritesEnabled(): boolean {
 export async function loadFavorites(eventId: string): Promise<void> {
   const id = getEvent(eventId).id;
   favorites.eventId = id;
-  favorites.syncError = "";
+  favorites.syncError = favorites.syncNotice = "";
   const ids = favoritesEnabled() ? (await readFav(id)).ids : [];
   if (favorites.eventId !== id) return;
   favorites.ids = ids;
@@ -445,6 +450,7 @@ async function doSync(): Promise<void> {
       v.ids = applyOps(remote, v.pending);
     });
     if (favorites.eventId === eventId) {
+      favorites.syncNotice = "";
       favorites.ids = stored.ids;
       favorites.syncedAt = Date.now();
       emitFavorites();
@@ -453,10 +459,15 @@ async function doSync(): Promise<void> {
     const status = e instanceof ApiError ? e.status : 0;
     favorites.syncError =
       status === 401 || status === 403
-        ? "Token ohne Scope read_favorites/write_favorites"
-        : e instanceof Error
-          ? e.message
-          : String(e);
+        ? t({ de: "Dein Token gilt nicht mehr oder darf keine Favoriten ändern.", en: "Your token is no longer valid or may not change favourites." })
+        : errorText(e);
+    if (!isNetworkError(e)) favorites.syncNotice = favorites.syncError;
+    else {
+      const waiting = (await readFav(eventId)).pending.length;
+      favorites.syncNotice = waiting
+        ? t({ de: "Der Hub ist gerade nicht erreichbar. Deine Änderungen folgen, sobald es wieder klappt.", en: "The Hub cannot be reached right now. Your changes will follow once it works again." })
+        : "";
+    }
   } finally {
     favorites.syncing = false;
     favorites.queued = 0;

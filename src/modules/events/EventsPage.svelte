@@ -8,6 +8,7 @@
   import { addCustomEvent, custom, isCustomEvent, removeCustomEvent } from "$lib/config/custom.svelte";
   import { deriveFromUrl, probe, scanForEvents } from "$lib/config/discover";
   import { AUTO_EVENT, getEvents, type EventConfig } from "$lib/config/events";
+  import { errorText } from "$lib/core/errors";
   import { t } from "$lib/core/i18n";
   import { settings, updateSettings } from "$lib/core/settings.svelte";
   import Button from "$lib/ui/Button.svelte";
@@ -59,8 +60,8 @@
       message = {
         ok: false,
         text: t({
-          de: `Unter ${c.apiBase} antwortet keine Hub-API (${err instanceof Error ? err.message : String(err)}).`,
-          en: `No Hub API answers at ${c.apiBase} (${err instanceof Error ? err.message : String(err)}).`,
+          de: `Unter ${c.apiBase} antwortet keine Hub-API (${errorText(err)}).`,
+          en: `No Hub API answers at ${c.apiBase} (${errorText(err)}).`,
         }),
       };
     } finally {
@@ -203,6 +204,7 @@
   }
   .field {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-1);
   }
   .input {

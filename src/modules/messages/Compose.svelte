@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getMessage, sendMessage } from "$lib/api/hub";
   import { ApiError } from "$lib/api/client";
+  import { errorText } from "$lib/core/errors";
   import { t } from "$lib/core/i18n";
   import { navigate } from "$lib/core/router.svelte";
   import Button from "$lib/ui/Button.svelte";
@@ -41,9 +42,7 @@
             ? t({ de: "Zu viele Nachrichten – bitte später erneut.", en: "Too many messages – please try again later." })
             : status === 503 || status === 403
               ? t({ de: "Nachrichten versenden ist momentan deaktiviert.", en: "Sending messages is currently disabled." })
-              : err instanceof Error
-                ? err.message
-                : String(err);
+              : errorText(err);
     } finally {
       busy = false;
     }
@@ -68,6 +67,7 @@
 <style>
   .field {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-1);
   }
   input,

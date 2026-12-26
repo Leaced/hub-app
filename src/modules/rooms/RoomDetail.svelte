@@ -8,13 +8,13 @@
   import { href } from "$lib/core/router.svelte";
   import { hubMeta, loadHubMeta } from "$lib/hub/meta.svelte";
   import { ROOM_RECORDING, ROOM_RECORDING_ICON, ROOM_TYPE } from "$lib/hub/labels";
-  import { openExternal } from "$lib/hub/web";
   import { scheduleState } from "$lib/schedule/sync.svelte";
   import DetailHeader from "$lib/ui/DetailHeader.svelte";
-  import { hubLinks } from "$lib/hub/links";
+  import { hubLinks, webLinks } from "$lib/hub/links";
   import type { C3navPlace } from "$lib/hub/c3nav";
   import { roomPlace } from "$lib/hub/places";
   import Icon from "$lib/ui/Icon.svelte";
+  import LinkList from "$lib/ui/LinkList.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
   import SessionItem from "../schedule/SessionItem.svelte";
 
@@ -81,13 +81,7 @@
     </dl>
     {#if room.description}<p class="text">{pickTranslated(room.description)}</p>{/if}
     {#if room.tags?.length}<p class="small muted">#{room.tags.join(" #")}</p>{/if}
-    {#if room.links?.length}
-      <ul class="links">
-        {#each room.links as l}
-          <li><button class="linkbtn" onclick={() => openExternal(l.url)}><Icon name="box-arrow-up-right" /> {l.title || l.url}</button></li>
-        {/each}
-      </ul>
-    {/if}
+    <LinkList links={webLinks(room.links)} />
 
     <h2>{t({ de: "Nächste Veranstaltungen", en: "Upcoming events" })}</h2>
     {#if upcoming.length}
@@ -120,7 +114,6 @@
     white-space: pre-wrap;
     margin: 0;
   }
-  .links,
   .sessions {
     list-style: none;
     margin: 0;
@@ -128,13 +121,5 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
-  }
-  .linkbtn {
-    min-height: 2.75rem;
-    background: none;
-    border: 0;
-    color: var(--c-secondary);
-    cursor: pointer;
-    text-align: left;
   }
 </style>

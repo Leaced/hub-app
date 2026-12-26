@@ -6,7 +6,6 @@
  * Offizielle Säle pflegt c3nav von Hand, dort passt der Name („access“). Damit kein Link ins
  * Leere führt, fragt die App vorher bei c3nav nach (offene API, ohne Anmeldung).
  */
-import type { Link } from "$lib/api/types";
 import type { EventConfig } from "$lib/config/events";
 import { httpRead } from "$lib/core/net";
 import { cachedResource } from "$lib/storage/idb";
@@ -25,7 +24,7 @@ export interface PlaceHint {
   name?: string;
   /** offizieller Raum bzw. nur der Name bekannt: auch über den Namen suchen */
   byName?: boolean;
-  links?: Pick<Link, "url">[] | null;
+  links?: { url: string }[] | null;
   /** Texte, in denen ein c3nav-Link stehen kann */
   texts?: string[];
 }

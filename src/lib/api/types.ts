@@ -24,10 +24,11 @@ export interface DataWrapper<T> {
   data: T;
 }
 
+/** Links an Assemblies, Projekten, Räumen und Profilen (für die Anzeige: webLinks() in links.ts) */
 export interface Link {
-  url: string;
-  title?: string;
-  type?: string;
+  link_type?: string | null;
+  link: string;
+  name?: string | null;
 }
 
 export interface Assembly {
@@ -51,6 +52,7 @@ export interface BadgeCategory {
   name: string;
   slug: string;
   symbol?: string | null;
+  description?: Translated | null;
 }
 
 export interface Badge {
@@ -155,9 +157,52 @@ export interface HubEvent {
   room_id?: string | null;
   description?: Translated | null;
   tags?: string[];
-  speakers?: { username?: string | null; display_name?: string | null }[];
+  /** ältere Hub-Versionen: nur Vortragende, ohne guid */
+  speakers?: Participant[];
+  /** alle öffentlich Beteiligten, nach Rolle geordnet */
+  participants?: Participant[];
   favorited?: boolean | null;
+  /** die Hauptsprache zuerst */
+  languages?: Language[];
+  /** „de, en“ – entfällt nach dem 40C3, nur noch Rückfall für ältere Hub-Versionen */
   language?: string | null;
+  interpretations?: { language: string; type: InterpretationType }[];
+}
+
+export type ParticipantRole = "SPEAKER" | "HOST" | "MODERATOR" | "CONTRIBUTOR" | "GUEST";
+
+export interface Participant {
+  /** wie in schedule.json; führt zum Profil */
+  guid?: string | null;
+  /** nur, wenn die Person ihr Konto öffentlich mit dem Profil verknüpft hat */
+  username?: string | null;
+  display_name?: string | null;
+  primary_role?: ParticipantRole | null;
+  /** Freitext zur Person bei dieser Veranstaltung */
+  title?: string | null;
+}
+
+export type InterpretationType = "audio" | "video" | "onsite";
+
+export interface Language {
+  /** BCP 47, z. B. „de“, „pt-BR“ oder „gsg“ */
+  tag: string;
+  is_sign_language?: boolean;
+  name?: Translated | null;
+}
+
+/** Öffentliches Profil einer beteiligten Person (/profiles/), unabhängig vom Hub-Konto */
+export interface Profile {
+  /** Kurzcode in der Adresse der Profilseite: /profile/CODE/ */
+  code: string;
+  guid: string;
+  display_name: string;
+  pronouns?: string | null;
+  biography?: string | null;
+  avatar?: Image | null;
+  links?: Link[];
+  username?: string | null;
+  participations?: { event_id: string; primary_role?: ParticipantRole | null; title?: string | null }[];
 }
 
 export interface HubUser {

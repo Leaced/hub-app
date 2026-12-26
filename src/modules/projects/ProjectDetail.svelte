@@ -4,12 +4,12 @@
   import { pickTranslated, t } from "$lib/core/i18n";
   import { href } from "$lib/core/router.svelte";
   import { settings } from "$lib/core/settings.svelte";
-  import { hubLinks } from "$lib/hub/links";
-  import { openExternal } from "$lib/hub/web";
+  import { hubLinks, webLinks } from "$lib/hub/links";
   import Async from "$lib/ui/Async.svelte";
   import DetailHeader from "$lib/ui/DetailHeader.svelte";
   import HubFavoriteButton from "$lib/ui/HubFavoriteButton.svelte";
   import Icon from "$lib/ui/Icon.svelte";
+  import LinkList from "$lib/ui/LinkList.svelte";
 
   let { id }: { id: string } = $props();
 </script>
@@ -20,7 +20,7 @@
       title={p.name}
       url={hubLinks(getEvent(settings.eventId), settings.lang).project(p.slug)}
       about={p.location ?? ""}
-      places={[{ id: p.id, slug: p.slug, links: p.links }, ...(p.assembly_id ? [{ id: p.assembly_id }] : [])]}
+      places={[{ id: p.id, slug: p.slug, links: webLinks(p.links) }, ...(p.assembly_id ? [{ id: p.assembly_id }] : [])]}
     >
       {#snippet actions()}<HubFavoriteButton kind="projects" id={p.id} title={p.name} favorited={p.favorited} />{/snippet}
     </DetailHeader>
@@ -30,13 +30,7 @@
       {#if p.assembly_id}<p><Icon name="person-arms-up" /> <a href={href("assemblies", p.assembly_id)}>{t({ de: "Zur Assembly", en: "Go to assembly" })}</a></p>{/if}
       {#if p.description}<p class="text">{pickTranslated(p.description)}</p>{/if}
       {#if p.tags?.length}<p class="small muted">#{p.tags.join(" #")}</p>{/if}
-      {#if p.links?.length}
-        <ul class="links">
-          {#each p.links as l}
-            <li><button class="linkbtn" onclick={() => openExternal(l.url)}><Icon name="box-arrow-up-right" /> {l.title || l.url}</button></li>
-          {/each}
-        </ul>
-      {/if}
+      <LinkList links={webLinks(p.links)} />
     </div>
   {/snippet}
 </Async>
@@ -50,18 +44,5 @@
   }
   .text {
     white-space: pre-wrap;
-  }
-  .links {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  .linkbtn {
-    min-height: 2.75rem;
-    background: none;
-    border: 0;
-    color: var(--c-secondary);
-    cursor: pointer;
-    text-align: left;
   }
 </style>

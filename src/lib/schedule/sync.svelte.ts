@@ -13,7 +13,6 @@ import type { HubEvent } from "$lib/api/types";
 import { pickTranslated } from "$lib/core/i18n";
 import { settings } from "$lib/core/settings.svelte";
 import { hubMeta } from "$lib/hub/meta.svelte";
-import { cachedResource } from "$lib/storage/idb";
 import { hubEventToSession, mergeSchedule, type MergeContext } from "./merge";
 import { getEvent, type EventConfig } from "$lib/config/events";
 import { currentToken } from "$lib/core/settings.svelte";
@@ -78,8 +77,8 @@ function hubOnly(events: HubEvent[]): Session[] {
   return events.filter((e) => e && !inJson.has(e.id)).flatMap((e) => hubEventToSession(e, [], ctx) ?? []);
 }
 
-/** diff: Einträge nur aus dem Hub vor und nach dem Laden (fehlt beim ersten Laden) */
-type HubEventsListener = (eventId: string, schedule: Schedule, diff: { before: Session[]; after: Session[] } | null) => void;
+/** Gibt der Zuhörer ein Versprechen zurück, wartet das Laden darauf. diff: Einträge nur aus dem Hub vor und nach dem Laden (fehlt beim ersten Laden) */
+type HubEventsListener = (eventId: string, schedule: Schedule, diff: { before: Session[]; after: Session[] } | null) => unknown;
 const hubListeners = new Set<HubEventsListener>();
 /** Wird aufgerufen, wenn Hub-Events (neu) eingemischt wurden – für Änderungsmeldungen. */
 export function onHubEventsUpdated(fn: HubEventsListener): () => void {
@@ -87,29 +86,42 @@ export function onHubEventsUpdated(fn: HubEventsListener): () => void {
   return () => hubListeners.delete(fn);
 }
 
-/** Hub-Events laden (Cache, alle 30 Min. neu) und einmischen. */
-async function loadHubEvents(eventId: string, force: boolean): Promise<void> {
-  const apply = (events: HubEvent[]) => {
+/** Laufende Hub-Abfrage: mehrere Aufrufer (Start, Fahrplanseite) teilen sich eine */
+let eventsLoad: { eventId: string; force: boolean; done: Promise<void> } | null = null;
+
+/**
+ * Hub-Events laden und einmischen: gespeicherter Stand sofort, Netz wenn er älter als 30 Min.
+ * ist oder force. Fertig erst, wenn auch die neuen Daten da und verglichen sind.
+ */
+function loadHubEvents(eventId: string, force: boolean): Promise<void> {
+  if (eventsLoad?.eventId === eventId && (eventsLoad.force || !force)) return eventsLoad.done;
+  const entry = { eventId, force, done: fetchHubEvents(eventId, force) };
+  eventsLoad = entry;
+  void entry.done.finally(() => {
+    if (eventsLoad === entry) eventsLoad = null;
+  });
+  return entry.done;
+}
+
+async function fetchHubEvents(eventId: string, force: boolean): Promise<void> {
+  const key = `${eventId}:events`;
+  const apply = async (events: HubEvent[]) => {
     if (scheduleState.eventId !== eventId) return;
     const before = scheduleState.hubEvents;
     scheduleState.hubEvents = events;
     rebuild();
     const diff = before.length && events.length ? { before: hubOnly(before), after: hubOnly(events) } : null;
-    if (scheduleState.schedule) for (const fn of hubListeners) fn(eventId, scheduleState.schedule, diff);
+    const schedule = scheduleState.schedule;
+    if (schedule) await Promise.allSettled([...hubListeners].map((fn) => fn(eventId, schedule, diff)));
   };
+  const cached = await idbGet<{ at: number; value: HubEvent[] }>("cache", key).catch(() => undefined);
+  // Zuerst der letzte Stand – ohne ihn gäbe es nichts zu vergleichen
+  if (cached?.value && !scheduleState.hubEvents.length) await apply(cached.value);
+  if (!force && cached && Date.now() - cached.at < EVENTS_MAX_AGE_MS) return;
   try {
-    if (force) {
-      // Direkt nach dem Start (z. B. über eine Benachrichtigung) ist der letzte Stand noch nicht
-      // geladen – ohne ihn gäbe es nichts zu vergleichen.
-      if (!scheduleState.hubEvents.length) {
-        const cached = await idbGet<{ value: HubEvent[] }>("cache", `${eventId}:events`).catch(() => undefined);
-        if (cached?.value?.length && !scheduleState.hubEvents.length) apply(cached.value);
-      }
-      const events = await listHubEvents();
-      await idbSet("cache", `${eventId}:events`, { at: Date.now(), value: events }).catch(() => {});
-      return apply(events);
-    }
-    apply(await cachedResource(`${eventId}:events`, EVENTS_MAX_AGE_MS, listHubEvents, apply));
+    const events = await listHubEvents();
+    await idbSet("cache", key, { at: Date.now(), value: events }).catch(() => {});
+    await apply(events);
   } catch {
     /* offline: vorhandener Stand bleibt, sonst nur schedule.json */
   }
@@ -126,7 +138,7 @@ type ScheduleListener = (
   schedule: Schedule,
   meta: { etag: string | null; url: string },
   diff: { before: Session[]; after: Session[] } | null,
-) => void;
+) => unknown;
 const scheduleListeners = new Set<ScheduleListener>();
 /** Wird aufgerufen, wenn ein neuer Fahrplanstand aus dem Netz geladen wurde. */
 export function onScheduleUpdated(fn: ScheduleListener): () => void {
@@ -150,7 +162,14 @@ export function scheduleUrls(ev: EventConfig): string[] {
   return [...new Set(urls)];
 }
 
-/** Lädt den Fahrplan der Veranstaltung: Speicher sofort, Netz bei Bedarf. */
+let jsonLoad: { id: string; done: Promise<void> } | null = null;
+/** Quelle von scheduleState.json (nur Stände derselben Quelle sind vergleichbar) */
+let jsonUrl = "";
+
+/**
+ * Lädt den Fahrplan der Veranstaltung: Speicher sofort, Netz bei Bedarf. Fertig, wenn
+ * schedule.json und Hub-Events aktuell und die Zuhörer (Änderungen merken) durch sind.
+ */
 export async function loadSchedule(eventId: string, force = false): Promise<void> {
   const ev = getEvent(eventId);
   if (scheduleState.eventId !== ev.id) {
@@ -175,14 +194,25 @@ export async function loadSchedule(eventId: string, force = false): Promise<void
   }
   if (stored && scheduleState.eventId === ev.id && !scheduleState.json) {
     scheduleState.json = stored.schedule;
+    jsonUrl = stored.url;
     scheduleState.fetchedAt = stored.fetchedAt;
     rebuild();
   }
 
   const fresh = stored && Date.now() - stored.fetchedAt < MAX_AGE_MS;
-  if (fresh && !force) return;
-  if (scheduleState.loading) return events;
+  if (fresh && !force) return events;
+  // Lädt schon (zweiter Aufrufer): auf dasselbe Ergebnis warten
+  if (jsonLoad?.id !== ev.id) {
+    const entry = { id: ev.id, done: loadJson(ev, stored) };
+    jsonLoad = entry;
+    void entry.done.finally(() => {
+      if (jsonLoad === entry) jsonLoad = null;
+    });
+  }
+  await Promise.all([jsonLoad.done, events]);
+}
 
+async function loadJson(ev: EventConfig, stored: Stored | undefined): Promise<void> {
   scheduleState.loading = true;
   scheduleState.error = "";
   try {
@@ -210,13 +240,19 @@ export async function loadSchedule(eventId: string, force = false): Promise<void
         const { schedule } = result;
         const next: Stored = { format: FORMAT, schedule, etag: result.etag, fetchedAt: Date.now(), url };
         await idbSet("schedules", ev.id, next).catch(() => {});
+        // Mit dem vergleichen, was die App gerade zeigt: `stored` kann älter sein, wenn zwei
+        // Aufrufer kurz nacheinander laden – dieselbe Änderung würde sonst doppelt gemeldet.
+        let before = stored && stored.url === url ? stored.schedule : null;
         if (scheduleState.eventId === ev.id) {
+          if (scheduleState.json) before = jsonUrl === url ? scheduleState.json : null;
           scheduleState.json = schedule;
+          jsonUrl = url;
           scheduleState.fetchedAt = next.fetchedAt;
           rebuild();
         }
-        const diff = stored && stored.url === url ? { before: stored.schedule.sessions, after: schedule.sessions } : null;
-        for (const fn of scheduleListeners) fn(ev.id, scheduleState.schedule ?? schedule, { etag: next.etag, url }, diff);
+        const diff = before && { before: before.sessions, after: schedule.sessions };
+        const shown = scheduleState.schedule ?? schedule;
+        await Promise.allSettled([...scheduleListeners].map((fn) => fn(ev.id, shown, { etag: next.etag, url }, diff)));
         return;
       } catch (e) {
         lastError = e instanceof Error ? e.message : String(e);
@@ -225,7 +261,6 @@ export async function loadSchedule(eventId: string, force = false): Promise<void
     if (scheduleState.eventId === ev.id) scheduleState.error = lastError || "Unbekannter Fehler";
   } finally {
     scheduleState.loading = false;
-    if (force) await events; // „Aktualisieren“ ist erst fertig, wenn beides da ist
   }
 }
 

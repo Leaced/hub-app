@@ -56,6 +56,10 @@ describe("mergeChanges", () => {
     const m = mergeChanges(log(change("changed", { old: A, now: B, favorite: true })), [change("changed", { old: B, now: C, at: NOW + 5 })], NOW, NOW);
     expect(m.a).toMatchObject({ old: B, now: C, favorite: true });
   });
+  it("dieselbe Änderung noch einmal erkannt gilt nicht als neu", () => {
+    const m = mergeChanges(log(change("changed", { old: A, now: B })), [change("changed", { old: A, now: B, at: NOW + 9 })], 0, NOW);
+    expect(m.a.at).toBe(NOW);
+  });
   it("vergisst Vergangenes", () => {
     expect(mergeChanges(log(change("changed", { old: A, now: B })), [], 0, at("15:00"))).toEqual({});
   });

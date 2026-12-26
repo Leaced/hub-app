@@ -83,6 +83,9 @@ export function diffSessions(before: Session[], after: Session[], favorites: Rea
   return out;
 }
 
+const sameSnapshot = (a: Snapshot | undefined, b: Snapshot | undefined) => (a && b ? !changedFields(a, b).length : a === b);
+const sameChange = (a: Change, b: Change) => a.kind === b.kind && sameSnapshot(a.old, b.old) && sameSnapshot(a.now, b.now);
+
 /** Neue Unterschiede einarbeiten und Vergangenes vergessen. seenAt: bis dahin ist alles angesehen. */
 export function mergeChanges(log: Changes, diff: Change[], seenAt: number, now: number): Changes {
   const out: Changes = {};
@@ -93,7 +96,10 @@ export function mergeChanges(log: Changes, diff: Change[], seenAt: number, now: 
     // Noch nicht angesehen → weiter mit dem Stand vergleichen, den man kannte
     const unseen = prev && prev.at > seenAt;
     const merged = classify(c.guid, unseen ? prev.old : c.old, c.now, c.at, c.favorite || (prev?.favorite ?? false));
-    if (merged) out[c.guid] = merged;
+    if (!merged) continue;
+    // Schon bekannt und unverändert → Zeitpunkt behalten, sonst gälte sie wieder als neu
+    if (prev && sameChange(prev, merged)) merged.at = prev.at;
+    out[c.guid] = merged;
   }
   return out;
 }

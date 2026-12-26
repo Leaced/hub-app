@@ -5,7 +5,7 @@
 <script lang="ts">
   import { t } from "$lib/core/i18n";
   import { navigate, route } from "$lib/core/router.svelte";
-  import { acknowledgeNews, pendingNews } from "$lib/notify/popup.svelte";
+  import { closePopup, popup } from "$lib/notify/popup.svelte";
   import { countKinds, type Kind } from "$lib/schedule/changes";
   import Button from "./Button.svelte";
   import Icon from "./Icon.svelte";
@@ -13,15 +13,7 @@
   let dialog: HTMLDialogElement | undefined = $state();
   // Auf diesen Seiten sieht man die Neuigkeiten schon bzw. ist man noch nicht angemeldet
   const quiet = $derived((route.module === "schedule" && route.params[0] === "changes") || route.module === "login");
-  const news = $derived(quiet ? null : pendingNews());
-  const onlyMessages = $derived(!!news && !news.changes.length);
-
-  /** Einmal geöffnet bleibt es stehen, bis man es schließt – auch wenn das Zeitfenster abläuft */
-  let shown = $state.raw<NonNullable<ReturnType<typeof pendingNews>> | null>(null);
-  $effect(() => {
-    if (news) shown = news;
-    else if (quiet) shown = null;
-  });
+  const shown = $derived(quiet ? null : popup.news);
   $effect(() => {
     if (shown && !dialog?.open) dialog?.showModal();
     else if (!shown && dialog?.open) dialog.close();
@@ -36,9 +28,7 @@
   ];
 
   function close() {
-    if (!shown) return;
-    acknowledgeNews();
-    shown = null;
+    if (shown) closePopup();
   }
   function view() {
     const favoritesOnly = shown?.favoritesOnly;
@@ -76,7 +66,7 @@
     {/if}
     <div class="buttons">
       <Button variant="ghost" onclick={close}>OK</Button>
-      <Button onclick={view}>{onlyMessages || !total ? t({ de: "Nachrichten ansehen", en: "View messages" }) : t({ de: "Änderungen ansehen", en: "View changes" })}</Button>
+      <Button onclick={view}>{!total ? t({ de: "Nachrichten ansehen", en: "View messages" }) : t({ de: "Änderungen ansehen", en: "View changes" })}</Button>
     </div>
   {/if}
 </dialog>

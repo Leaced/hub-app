@@ -12,21 +12,40 @@ import type { Change } from "$lib/schedule/changes";
 import { favorites } from "$lib/schedule/sync.svelte";
 
 /**
- * Der neue Fahrplan kommt erst einige Sekunden nach dem Öffnen aus dem Netz. So lange nach dem
- * Öffnen darf das Popup noch erscheinen; später würde es mitten in der Benutzung stören – dann
- * kommt stattdessen eine Benachrichtigung.
+ * Ablauf beim Öffnen: erst alles aktualisieren (Fahrplan, Hub-Events, Nachrichten), dann genau
+ * einmal entscheiden, ob es etwas zu melden gibt. Sonst käme für jede Quelle ein eigenes Popup.
+ * Bei schlechtem Netz zählt nach dieser Zeit, was bis dahin bekannt ist.
  */
-const OPENING_MS = 60_000;
-let openedAt = $state(Date.now());
+const MAX_WAIT_MS = 25_000;
+let waiting = false;
+let opening = 0;
 
-/** App gestartet oder aus dem Hintergrund zurück */
-export function appOpened(): void {
-  openedAt = Date.now();
+/** App gestartet oder aus dem Hintergrund zurück; update = laufende Aktualisierung */
+export function appOpened(update: Promise<unknown>): void {
+  const id = ++opening;
+  waiting = true;
+  const decide = () => {
+    if (id !== opening || !waiting) return;
+    waiting = false;
+    popup.news = document.visibilityState === "visible" ? pendingNews() : null;
+  };
+  update.then(decide, decide);
+  setTimeout(decide, MAX_WAIT_MS);
 }
-const opening = () => document.visibilityState === "visible" && Date.now() - openedAt < OPENING_MS;
 
-/** Zeigt gleich das Popup, was sonst eine Benachrichtigung sagen würde? */
-export const popupExpected = (): boolean => settings.notifyPopup && opening();
+/** Sagt gleich das Popup, was sonst eine Benachrichtigung sagen würde? */
+export const popupExpected = (): boolean => settings.notifyPopup && waiting && document.visibilityState === "visible";
+
+export interface News {
+  changes: Change[];
+  favoritesOnly: boolean;
+  messages: number;
+}
+/** Was das Popup gerade zeigt, null = geschlossen */
+class Popup {
+  news = $state.raw<News | null>(null);
+}
+export const popup = new Popup();
 
 const LS_MESSAGES = "hub-companion-popup-messages";
 function readAcked(): string[] {
@@ -37,15 +56,13 @@ function readAcked(): string[] {
     return [];
   }
 }
-let ackedMessages = $state.raw<string[]>(readAcked());
+let ackedMessages = readAcked();
 
 export const isFavorite = (c: Change) => c.favorite || favorites.ids.includes(c.guid);
 
 /** Offene Meldungen nach den Einstellungen; null = nichts zu melden */
-export function pendingNews(): { changes: Change[]; favoritesOnly: boolean; messages: number } | null {
+function pendingNews(): News | null {
   if (!settings.notifyPopup || !loggedIn()) return null;
-  void openedAt; // beim nächsten Öffnen neu prüfen
-  if (!opening()) return null;
   const all = settings.notifyScheduleChanges;
   const changes =
     changeLog.eventId === getEvent(settings.eventId).id && (all || settings.notifyFavoriteChanges)
@@ -56,7 +73,8 @@ export function pendingNews(): { changes: Change[]; favoritesOnly: boolean; mess
 }
 
 /** Popup geschlossen oder benutzt: dieselben Meldungen nicht noch einmal zeigen */
-export function acknowledgeNews(): void {
+export function closePopup(): void {
+  popup.news = null;
   void acknowledge();
   ackedMessages = [...new Set([...inbox.unreadIds, ...ackedMessages])].slice(0, 500);
   try {

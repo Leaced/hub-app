@@ -21,7 +21,7 @@ import {
   onScheduleUpdated,
   scheduleUrls,
 } from "$lib/schedule/sync.svelte";
-import { countKinds, diffSessions } from "$lib/schedule/changes";
+import { countKinds, diffSessions, type Change } from "$lib/schedule/changes";
 import { describeCounts, loadChanges, recordChanges } from "$lib/schedule/changes.svelte";
 import type { Schedule, Session } from "$lib/schedule/types";
 import {
@@ -146,6 +146,18 @@ async function handleScheduleUpdate(eventId: string, schedule: Schedule, meta: {
   // Gerade erst geöffnet → das Popup sagt dasselbe, keine Benachrichtigung zusätzlich
   const push = settings.notifyPush && !popupExpected();
   const changes = await remember(eventId, diff, favIds);
+  // Darauf wartet das Popup. Melden, Vergleichsbasis und Erinnerungen laufen danach weiter.
+  void afterScheduleUpdate(eventId, schedule, meta, favIds, changes, push);
+}
+
+async function afterScheduleUpdate(
+  eventId: string,
+  schedule: Schedule,
+  meta: { etag: string | null; url: string },
+  favIds: string[],
+  changes: Change[],
+  push: boolean,
+) {
   const base = await readWatch();
   if (base && base.eventId === eventId) {
     if (push && settings.notifyFavoriteChanges) await notifyChanges(diffFavorites(base.fps ?? {}, schedule), favIds, schedule.timeZone);
@@ -167,6 +179,10 @@ async function handleHubUpdate(eventId: string, schedule: Schedule, diff: Diff) 
   const favIds = favorites.eventId === eventId ? favorites.ids : [];
   const push = settings.notifyPush && !popupExpected();
   await remember(eventId, diff, favIds);
+  void afterHubUpdate(eventId, schedule, favIds, push);
+}
+
+async function afterHubUpdate(eventId: string, schedule: Schedule, favIds: string[], push: boolean) {
   const base = await readWatch();
   if (push && base && base.eventId === eventId && settings.notifyFavoriteChanges) {
     await notifyChanges(diffHubFavorites(base.hubFps ?? {}, schedule), favIds, schedule.timeZone);
@@ -230,8 +246,8 @@ let started = false;
 export function initNotifications(): void {
   if (started) return;
   started = true;
-  onScheduleUpdated((id, s, meta, diff) => void handleScheduleUpdate(id, s, meta, diff));
-  onHubEventsUpdated((id, s, diff) => void handleHubUpdate(id, s, diff));
+  onScheduleUpdated((id, s, meta, diff) => handleScheduleUpdate(id, s, meta, diff));
+  onHubEventsUpdated((id, s, diff) => handleHubUpdate(id, s, diff));
   onFavoritesChanged((id, ids) => void handleFavoritesChanged(id, ids));
   onNewMessages((msgs) => {
     if (!settings.notifyPush || !settings.notifyMessages || popupExpected()) return;
@@ -240,18 +256,17 @@ export function initNotifications(): void {
     }
   });
 
-  const refresh = () => {
+  /** Alles auffrischen; fertig, wenn auch die Änderungen verglichen und gemerkt sind */
+  const refresh = async () => {
     const id = getEvent(settings.eventId).id;
-    void loadChanges(id);
-    if (favorites.eventId !== id) void loadFavorites(id);
-    void backgroundAhead(id).then((ahead) => loadSchedule(id, ahead));
-    void syncMessagesWatch().then(() => refreshInbox());
+    const messages = syncMessagesWatch().then(() => refreshInbox());
+    await Promise.allSettled([loadChanges(id), favorites.eventId !== id ? loadFavorites(id) : null]);
+    await Promise.allSettled([backgroundAhead(id).then((ahead) => loadSchedule(id, ahead)), messages]);
   };
-  refresh();
-  setInterval(refresh, REFRESH_MS);
+  appOpened(refresh());
+  setInterval(() => void refresh(), REFRESH_MS);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
-    appOpened();
-    refresh();
+    appOpened(refresh());
   });
 }

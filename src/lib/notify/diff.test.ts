@@ -44,6 +44,11 @@ describe("diffFavorites", () => {
     expect(ch).toHaveLength(3);
   });
 
+  it("entfallen, auch wenn die Hub-Events den Eintrag noch kennen", () => {
+    const ch = diffFavorites(before, sched([s("a"), s("b"), s("c", { source: "hub", room: "" })]));
+    expect(ch).toMatchObject([{ guid: "c", kinds: ["removed"] }]);
+  });
+
   it("meldet nichts ohne Änderung", () => {
     expect(diffFavorites(before, sched([s("a"), s("b"), s("c")]))).toEqual([]);
   });

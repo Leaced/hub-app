@@ -61,7 +61,9 @@ export function favoriteFingerprints(schedule: Schedule, favIds: string[]): Reco
 }
 
 export function diffFavorites(before: Record<string, string>, schedule: Schedule): FavoriteChange[] {
-  const byGuid = new Map(schedule.sessions.map((s) => [s.guid, s]));
+  // Nur schedule.json: Entfällt ein Vortrag, steht er in den zwischengespeicherten Hub-Events
+  // evtl. noch eine Weile – das wäre sonst eine falsche „Änderung“ statt „entfällt“.
+  const byGuid = new Map(schedule.sessions.filter((s) => s.source !== "hub").map((s) => [s.guid, s]));
   const changes: FavoriteChange[] = [];
   for (const [guid, oldFp] of Object.entries(before)) {
     const s = byGuid.get(guid);

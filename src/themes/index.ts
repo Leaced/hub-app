@@ -5,6 +5,7 @@
  *   1. CSS-Datei in src/themes/ anlegen: [data-theme="meine-id"] { --c-bg: …; }
  *   2. Hier importieren und in THEMES eintragen.
  */
+import { nativeAvailable, nativeCall } from "$lib/native/bridge";
 import "./base.css";
 import "./hub.css";
 import "./39c3.css";
@@ -39,5 +40,8 @@ export function resolveTheme(setting: string, eventId: string): string {
 export function applyTheme(id: string): void {
   document.documentElement.dataset.theme = id;
   const info = THEMES.find((t) => t.id === id);
-  document.documentElement.style.colorScheme = info?.scheme ?? "dark";
+  const scheme = info?.scheme ?? "dark";
+  document.documentElement.style.colorScheme = scheme;
+  // Uhrzeit und Akku oben lesbar halten, auch wenn das System hell und die App dunkel ist
+  if (nativeAvailable()) nativeCall("bars", { light: scheme === "light" }).catch(() => {});
 }

@@ -1,5 +1,6 @@
 package de.leaced.hubcompanion
 
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
@@ -8,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.webkit.WebView
+import androidx.core.view.WindowCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import org.json.JSONObject
@@ -34,6 +36,7 @@ import org.json.JSONObject
  *   takeBadge: Adresse eines außerhalb gescannten Badge-Codes abholen (einmalig, siehe BadgeLink)
  *   openByDefaultSettings: Systemseite „Standardmäßig öffnen“ der App (Android 12+)
  *   openC3nav url: Ort in der c3nav-App öffnen → true, false = App fehlt oder kennt die Adresse nicht
+ *   bars light: helles Design → dunkle Symbole in Status- und Navigationsleiste
  *   share title, text: Teilen-Menü von Android öffnen
  *   takeCrash: gespeicherten Absturzbericht abholen und löschen (siehe CrashReporter)
  */
@@ -45,7 +48,7 @@ object NativeBridge {
   )
   private val ORIGINS = setOf("http://tauri.localhost", "https://tauri.localhost")
 
-  fun install(context: Context, webView: WebView) {
+  fun install(activity: Activity, webView: WebView) {
     if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
     WebViewCompat.addWebMessageListener(webView, "hubCompanionNative", ORIGINS) { _, message, _, isMainFrame, reply ->
       if (!isMainFrame) return@addWebMessageListener
@@ -54,13 +57,21 @@ object NativeBridge {
       try {
         val req = JSONObject(raw)
         res.put("id", req.optInt("id"))
-        handle(context.applicationContext, req, res)
+        if (req.getString("cmd") == "bars") bars(activity, req.optBoolean("light")) else handle(activity.applicationContext, req, res)
         res.put("ok", true)
       } catch (e: Exception) {
         res.put("ok", false)
         res.put("error", e.message ?: e.javaClass.simpleName)
       }
       reply.postMessage(res.toString())
+    }
+  }
+
+  /** Symbole der Systemleisten passend zum Design der App, nicht zu dem des Systems */
+  private fun bars(activity: Activity, light: Boolean) {
+    WindowCompat.getInsetsController(activity.window, activity.window.decorView).apply {
+      isAppearanceLightStatusBars = light
+      isAppearanceLightNavigationBars = light
     }
   }
 

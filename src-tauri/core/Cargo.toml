@@ -2,7 +2,7 @@
 name = "hub-companion-core"
 version = "0.2.2"
 description = "Logik der App ohne Tauri-Abhängigkeit – damit die Tests überall laufen (auch in der CI)"
-license = "MIT"
+license = "EUPL-1.2"
 edition = "2021"
 publish = false
 

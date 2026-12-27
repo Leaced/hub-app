@@ -3,7 +3,7 @@
 Der [Hub](https://events.ccc.de/congress/2026/hub) des Chaos Communication Congress als Android-App:
 aufgebaut wie im Hub, angepasst für das Handy, auch ohne Netz brauchbar.
 
-**Inoffiziell, nicht vom CCC.** Freie Software (MIT), ohne Werbung, Tracking und Google-Dienste.
+**Inoffiziell, nicht vom CCC.** Freie Software (EUPL 1.2), ohne Werbung, Tracking und Google-Dienste.
 [English summary below.](#english)
 
 <p>
@@ -90,9 +90,14 @@ Install it through F-Droid: open [this page](https://leaced.github.io/hub-app/) 
 APK from the [releases](https://github.com/Leaced/hub-app/releases). You need Android 7 or later, a 64-bit ARM device and a Hub account.
 If you used a test build before, uninstall it once, as it was signed with a different key.
 
+Free software, licensed under the [EUPL 1.2](LICENSE).
+
 ## Lizenz und Quellen
 
-[MIT](LICENSE), ausgenommen [`src/themes/hub/`](src/themes/hub/README.md): Diese Dateien stammen aus dem
-[Hub-Quellcode](https://git.cccv.de/hub/hub) und stehen wie er unter der [EUPL 1.2](src/themes/hub/LICENCE.txt).
+Copyright © 2026 Leaced und Mitwirkende. Lizenziert unter der [EUPL 1.2](LICENSE) (bis Version 0.2.2: MIT). Es gibt
+sie [in 23 Amtssprachen der EU](https://interoperable-europe.ec.europa.eu/collection/eupl/eupl-text-eupl-12), alle gleich gültig.
+
+Die Dateien in [`src/themes/hub/`](src/themes/hub/README.md) stammen aus dem
+[Hub-Quellcode](https://git.cccv.de/hub/hub), ebenfalls EUPL 1.2. Für Inhalte Dritter gelten deren Lizenzen:
 40C3-Design: mcgraw (CC0). 39C3-Design: Nina Bender und Bernd Volmer. Schriften: Jersey 10 und Oxanium (OFL), Hack (MIT/Bitstream Vera).
 QR-Erkennung: jsQR (Apache-2.0). Icons: [Bootstrap Icons](https://icons.getbootstrap.com) (MIT).

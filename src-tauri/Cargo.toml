@@ -3,7 +3,7 @@ name = "hub-companion"
 version = "0.2.2"
 description = "Inoffizielle App für den Hub des Chaos Communication Congress"
 authors = ["Leaced"]
-license = "MIT"
+license = "EUPL-1.2"
 edition = "2021"
 
 # Logik ohne Tauri liegt im Paket core/ (Tests laufen damit auch in der CI).

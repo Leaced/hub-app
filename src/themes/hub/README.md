@@ -3,8 +3,7 @@
 Dieser Ordner entspricht `src/plainui/styles/` im [Hub-Quellcode](https://git.cccv.de/hub/hub), Stand
 `prod-2026-12-26_12-40`. Dateien des Hubs passen unverändert hinein.
 
-**Lizenz:** Anders als der Rest der App (MIT) steht dieser Ordner wie der Hub unter der
-[EUPL 1.2](LICENCE.txt). Für die Schriften in `static/` gelten die Lizenzen, die daneben liegen.
+**Lizenz:** [EUPL 1.2](../../../LICENSE), wie der Hub und der Rest der App. Für die Schriften in `static/` gelten die Lizenzen, die daneben liegen.
 
 ## Design hinzufügen
 

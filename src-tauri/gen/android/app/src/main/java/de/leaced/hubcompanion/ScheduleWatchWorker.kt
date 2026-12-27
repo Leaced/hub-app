@@ -278,7 +278,7 @@ class ScheduleWatchWorker(context: Context, params: WorkerParameters) : Worker(c
     if (notifyVersion) {
       val title = if (de) "Fahrplan aktualisiert" else "Schedule updated"
       val key = "version:" + str(state, "eventId")
-      val diff = compare(events, str(state, "eventId"), usedUrl)
+      val diff = compare(events, str(state, "eventId"), usedUrl, state.optJSONObject("hubFps"))
       if (diff == null) {
         // Kein Vergleichsstand der App: wenigstens die neue Version melden
         if (oldVersion.isNotEmpty() && version.isNotEmpty() && version != oldVersion) {
@@ -311,12 +311,16 @@ class ScheduleWatchWorker(context: Context, params: WorkerParameters) : Worker(c
   }
 
   /** null = kein passender Vergleichsstand (andere Veranstaltung oder Quelle) */
-  private fun compare(events: Map<String, Ev>, eventId: String, url: String): Diff? {
+  private fun compare(events: Map<String, Ev>, eventId: String, url: String, hubFavorites: JSONObject?): Diff? {
     val raw = prefs(applicationContext).getString(KEY_SNAPSHOT, null)
     val snapshot = try { if (raw.isNullOrEmpty()) null else JSONObject(raw) } catch (e: Exception) { null } ?: return null
     if (str(snapshot, "eventId") != eventId || str(snapshot, "url") != url) return null
     val all = snapshot.optJSONObject("all") ?: return null
     if (all.length() == 0) return null
+    // Schon bekannt, obwohl nicht im letzten schedule.json: aus der API oder als Favorit
+    val known = HashSet<String>()
+    snapshot.optJSONArray("known")?.let { for (i in 0 until it.length()) known.add(it.optString(i)) }
+    hubFavorites?.keys()?.forEach { known.add(it) }
 
     val now = System.currentTimeMillis()
     val signature = ArrayList<String>()
@@ -325,7 +329,7 @@ class ScheduleWatchWorker(context: Context, params: WorkerParameters) : Worker(c
     var removed = 0
     for ((guid, ev) in events) {
       val old = if (all.has(guid)) all.optString(guid) else null
-      if (old == ev.fp) continue
+      if (old == ev.fp || (old == null && known.contains(guid))) continue
       val p = old?.split("|")
       val oldEnd = if (p != null && p.size >= 4) endMs(p[0], p[1].toIntOrNull() ?: 0) else 0L
       if (maxOf(oldEnd, endMs(ev.date, ev.minutes)) <= now) continue

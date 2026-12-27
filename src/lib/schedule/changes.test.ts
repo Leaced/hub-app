@@ -26,6 +26,23 @@ describe("diffSessions", () => {
     expect(diff([s("a", past)], [s("a", { ...past, room: "x" }), s("b", past)])).toEqual([]);
     expect(diff([s("a", past)], [s("a")])[0].kind).toBe("changed");
   });
+  it("aus der API bekannt und später auch in schedule.json: weder neu noch verlegt", () => {
+    const hub = s("a", { source: "hub", room: "", roomId: "r1", title: "Titel" });
+    expect(diff([s("x"), hub], [s("x"), s("a", { source: "schedule", room: "SoS Prag", roomId: "r1", title: "Titel (gekürzt)" })])).toEqual([]);
+    expect(diff([s("x"), hub], [s("x"), s("a", { room: "SoS Prag" })])).toEqual([]);
+    const moved = diff([s("x"), { ...hub, room: "SoS Prag" }], [s("x"), s("a", { room: "SoS Shanghai", startMs: at("15:00"), endMs: at("16:00") })]);
+    expect(moved[0]).toMatchObject({ kind: "changed" });
+    expect(changedFields(moved[0].old!, moved[0].now!)).toEqual(["time", "place"]);
+  });
+  it("im Hub verlegt zählt weiter, auch ohne Raumnamen", () => {
+    const hub = (roomId: string) => s("a", { source: "hub", room: "", roomId });
+    expect(diff([hub("r1")], [hub("r2")])[0].kind).toBe("changed");
+    expect(diff([hub("r1")], [{ ...hub("r1"), room: "SoS Prag" }])).toEqual([]);
+  });
+  it("ein Favorit ist nie neu – außer er bekommt erst jetzt eine Zeit", () => {
+    expect(diff([s("x")], [s("x"), s("a")], ["a"])).toEqual([]);
+    expect(diffSessions([s("x")], [s("x"), s("a")], new Set(["a"]), NOW, new Set(["a"]))[0]).toMatchObject({ kind: "new", favorite: true });
+  });
   it("ein leerer Stand gilt nicht als „alles entfällt“", () => {
     expect(diff([s("a")], [])).toEqual([]);
     expect(diff([], [s("a")])).toEqual([]);

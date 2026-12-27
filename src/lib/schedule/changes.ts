@@ -17,6 +17,8 @@ export interface Snapshot {
   roomId?: string;
   location?: string;
   track: string;
+  /** "hub" = stand (noch) nicht in schedule.json */
+  source?: "schedule" | "hub";
 }
 export type Field = "time" | "place" | "title";
 export type Kind = "new" | "changed" | "removed";
@@ -39,15 +41,31 @@ export const snapshot = (s: Session): Snapshot => ({
   roomId: s.roomId,
   location: s.location,
   track: s.track,
+  source: s.source,
 });
 
 const place = (s: Snapshot) => s.room || s.roomId || s.location || "";
+const fromHub = (s: Snapshot) => s.source === "hub";
+
+/**
+ * Im Hub angelegte Einträge stehen erst nur in der API und später auch in schedule.json. Beide
+ * beschreiben den Ort etwas anders (Raum-ID, Raumname, Freitext) – das ist noch keine Verlegung.
+ */
+function samePlace(a: Snapshot, b: Snapshot): boolean {
+  if (place(a) === place(b)) return true;
+  if (!fromHub(a) && !fromHub(b)) return false;
+  if (a.roomId && b.roomId) return a.roomId === b.roomId;
+  if (fromHub(a) && fromHub(b)) return false;
+  // Quelle gewechselt: nur vergleichen, was beide nennen
+  return !(a.room && b.room);
+}
 
 export function changedFields(old: Snapshot, now: Snapshot): Field[] {
   const out: Field[] = [];
   if (old.startMs !== now.startMs || old.endMs !== now.endMs) out.push("time");
-  if (place(old) !== place(now)) out.push("place");
-  if (old.title !== now.title) out.push("title");
+  if (!samePlace(old, now)) out.push("place");
+  // schedule.json kürzt oder übersetzt Titel evtl. anders als die API
+  if (old.title !== now.title && fromHub(old) === fromHub(now)) out.push("title");
   return out;
 }
 
@@ -64,13 +82,18 @@ function classify(guid: string, old: Snapshot | undefined, now: Snapshot | undef
 /**
  * Unterschiede zwischen zwei Ständen. Schon Vergangenes zählt nicht. Ein leerer Stand ist fast
  * immer ein Fehler beim Abruf und gilt nicht als „alles entfällt“ bzw. „alles neu“.
+ *
+ * Verglichen wird immer der ganze Fahrplan (schedule.json und Hub-Events zusammen): Taucht ein
+ * Eintrag aus der API später auch in schedule.json auf, ist er nicht neu. Ein Favorit ist es
+ * ebenso wenig, man kennt ihn ja schon – außer er hatte bisher keine Zeit (unscheduled).
  */
-export function diffSessions(before: Session[], after: Session[], favorites: ReadonlySet<string>, time: number): Change[] {
+export function diffSessions(before: Session[], after: Session[], favorites: ReadonlySet<string>, time: number, unscheduled: ReadonlySet<string> = new Set()): Change[] {
   if (!before.length || !after.length) return [];
   const old = new Map(before.map((s) => [s.guid, s]));
   const out: Change[] = [];
   const add = (guid: string, o?: Session, n?: Session) => {
     const c = classify(guid, o && snapshot(o), n && snapshot(n), favorites.has(guid));
+    if (c?.kind === "new" && c.favorite && !unscheduled.has(guid)) return;
     if (c && endOf(c) > time) out.push(c);
   };
   for (const s of after) {

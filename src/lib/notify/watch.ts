@@ -27,9 +27,10 @@ export interface WatchState {
 
 /**
  * Fingerabdrücke aller Einträge aus schedule.json, wie die App sie zuletzt geladen hat. Damit
- * zählt die Hintergrundprüfung, was sich seitdem geändert hat. Nur Android.
+ * zählt die Hintergrundprüfung, was sich seitdem geändert hat. known: Einträge, die die App bisher
+ * nur aus der API kennt. Nur Android.
  */
-export async function writeSnapshot(state: { eventId: string; url: string; all: Record<string, string> }): Promise<void> {
+export async function writeSnapshot(state: { eventId: string; url: string; known: string[]; all: Record<string, string> }): Promise<void> {
   if (nativeAvailable()) await nativeSet("snapshot", state).catch(() => {});
 }
 

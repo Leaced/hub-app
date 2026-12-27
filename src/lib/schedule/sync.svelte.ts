@@ -16,7 +16,7 @@ import type { HubEvent } from "$lib/api/types";
 import { pickTranslated } from "$lib/core/i18n";
 import { settings } from "$lib/core/settings.svelte";
 import { hubMeta } from "$lib/hub/meta.svelte";
-import { hubEventToSession, mergeSchedule, type MergeContext } from "./merge";
+import { mergeSchedule, type MergeContext } from "./merge";
 import { getEvent, type EventConfig } from "$lib/config/events";
 import { currentToken } from "$lib/core/settings.svelte";
 import { idbDelete, idbGet, idbSet } from "$lib/storage/idb";
@@ -72,15 +72,29 @@ function rebuild(): void {
   scheduleState.schedule = mergeSchedule(scheduleState.json, scheduleState.hubEvents, mergeContext());
 }
 
-/** Einträge, die nur im Hub stehen (nicht in schedule.json) – für den Vergleich zweier Stände */
-function hubOnly(events: HubEvent[]): Session[] {
-  const inJson = new Set(scheduleState.json?.sessions.map((s) => s.guid));
-  const ctx = mergeContext();
-  return events.filter((e) => e && !inJson.has(e.id)).flatMap((e) => hubEventToSession(e, [], ctx) ?? []);
+/** Zwei Stände des ganzen Fahrplans, dazu Einträge, die es vorher ohne Zeit gab */
+export interface ScheduleDiff {
+  before: Session[];
+  after: Session[];
+  unscheduled: ReadonlySet<string>;
 }
 
-/** Gibt der Zuhörer ein Versprechen zurück, wartet das Laden darauf. diff: Einträge nur aus dem Hub vor und nach dem Laden (fehlt beim ersten Laden) */
-type HubEventsListener = (eventId: string, schedule: Schedule, diff: { before: Session[]; after: Session[] } | null) => unknown;
+/**
+ * Für den Vergleich immer beide Quellen zusammenführen, auch wenn nur eine neu geladen ist: Die
+ * API kennt neue Einträge früher als schedule.json. Einzeln verglichen wären sie zweimal „neu“.
+ */
+function compare(before: { json: Schedule | null; events: HubEvent[] }, after: { json: Schedule | null; events: HubEvent[] }): ScheduleDiff {
+  const ctx = mergeContext();
+  const sessions = (v: typeof before) => mergeSchedule(v.json, v.events, ctx)?.sessions ?? [];
+  return {
+    before: sessions(before),
+    after: sessions(after),
+    unscheduled: new Set(before.events.filter((e) => e && typeof e.schedule_start !== "string").map((e) => e.id)),
+  };
+}
+
+/** Gibt der Zuhörer ein Versprechen zurück, wartet das Laden darauf. diff fehlt beim ersten Laden. */
+type HubEventsListener = (eventId: string, schedule: Schedule, diff: ScheduleDiff | null) => unknown;
 const hubListeners = new Set<HubEventsListener>();
 /** Wird aufgerufen, wenn Hub-Events (neu) eingemischt wurden – für Änderungsmeldungen. */
 export function onHubEventsUpdated(fn: HubEventsListener): () => void {
@@ -105,25 +119,34 @@ function loadHubEvents(eventId: string, force: boolean): Promise<void> {
   return entry.done;
 }
 
+const eventsKey = (eventId: string) => `${eventId}:events`;
+const readHubEvents = (eventId: string) => idbGet<{ at: number; value: HubEvent[] }>("cache", eventsKey(eventId)).catch(() => undefined);
+
+async function applyHubEvents(eventId: string, events: HubEvent[]): Promise<void> {
+  if (scheduleState.eventId !== eventId) return;
+  const before = scheduleState.hubEvents;
+  const json = scheduleState.json;
+  scheduleState.hubEvents = events;
+  rebuild();
+  const diff = before.length && events.length ? compare({ json, events: before }, { json, events }) : null;
+  const schedule = scheduleState.schedule;
+  if (schedule) await Promise.allSettled([...hubListeners].map((fn) => fn(eventId, schedule, diff)));
+}
+
+/** Zuletzt geladene Hub-Events anzeigen – ohne sie gäbe es nichts zu vergleichen */
+async function showStoredEvents(eventId: string): Promise<void> {
+  if (scheduleState.hubEvents.length) return;
+  const cached = await readHubEvents(eventId);
+  if (cached?.value && scheduleState.eventId === eventId && !scheduleState.hubEvents.length) await applyHubEvents(eventId, cached.value);
+}
+
 async function fetchHubEvents(eventId: string, force: boolean): Promise<void> {
-  const key = `${eventId}:events`;
-  const apply = async (events: HubEvent[]) => {
-    if (scheduleState.eventId !== eventId) return;
-    const before = scheduleState.hubEvents;
-    scheduleState.hubEvents = events;
-    rebuild();
-    const diff = before.length && events.length ? { before: hubOnly(before), after: hubOnly(events) } : null;
-    const schedule = scheduleState.schedule;
-    if (schedule) await Promise.allSettled([...hubListeners].map((fn) => fn(eventId, schedule, diff)));
-  };
-  const cached = await idbGet<{ at: number; value: HubEvent[] }>("cache", key).catch(() => undefined);
-  // Zuerst der letzte Stand – ohne ihn gäbe es nichts zu vergleichen
-  if (cached?.value && !scheduleState.hubEvents.length) await apply(cached.value);
+  const cached = await readHubEvents(eventId);
   if (!force && cached && Date.now() - cached.at < MAX_AGE_MS) return;
   try {
     const events = await listHubEvents();
-    await idbSet("cache", key, { at: Date.now(), value: events }).catch(() => {});
-    await apply(events);
+    await idbSet("cache", eventsKey(eventId), { at: Date.now(), value: events }).catch(() => {});
+    await applyHubEvents(eventId, events);
   } catch {
     /* offline: vorhandener Stand bleibt, sonst nur schedule.json */
   }
@@ -139,7 +162,7 @@ type ScheduleListener = (
   eventId: string,
   schedule: Schedule,
   meta: { etag: string | null; url: string },
-  diff: { before: Session[]; after: Session[] } | null,
+  diff: ScheduleDiff | null,
 ) => unknown;
 const scheduleListeners = new Set<ScheduleListener>();
 /** Wird aufgerufen, wenn ein neuer Fahrplanstand aus dem Netz geladen wurde. */
@@ -182,8 +205,6 @@ export async function loadSchedule(eventId: string, force = false): Promise<void
     scheduleState.fetchedAt = null;
     scheduleState.error = "";
   }
-  const events = loadHubEvents(ev.id, force);
-
   let stored: Stored | undefined;
   try {
     stored = await idbGet<Stored>("schedules", ev.id);
@@ -200,6 +221,9 @@ export async function loadSchedule(eventId: string, force = false): Promise<void
     scheduleState.fetchedAt = stored.fetchedAt;
     rebuild();
   }
+  // Erst beide gespeicherten Stände, dann das Netz: Neues misst sich am ganzen bekannten Fahrplan
+  await showStoredEvents(ev.id);
+  const events = loadHubEvents(ev.id, force);
 
   const fresh = stored && Date.now() - stored.fetchedAt < MAX_AGE_MS;
   if (fresh && !force) return events;
@@ -245,14 +269,16 @@ async function loadJson(ev: EventConfig, stored: Stored | undefined): Promise<vo
         // Mit dem vergleichen, was die App gerade zeigt: `stored` kann älter sein, wenn zwei
         // Aufrufer kurz nacheinander laden – dieselbe Änderung würde sonst doppelt gemeldet.
         let before = stored && stored.url === url ? stored.schedule : null;
+        let diff: ScheduleDiff | null = null;
         if (scheduleState.eventId === ev.id) {
           if (scheduleState.json) before = jsonUrl === url ? scheduleState.json : null;
+          const events = scheduleState.hubEvents;
+          if (before) diff = compare({ json: before, events }, { json: schedule, events });
           scheduleState.json = schedule;
           jsonUrl = url;
           scheduleState.fetchedAt = next.fetchedAt;
           rebuild();
         }
-        const diff = before && { before: before.sessions, after: schedule.sessions };
         const shown = scheduleState.schedule ?? schedule;
         await Promise.allSettled([...scheduleListeners].map((fn) => fn(ev.id, shown, { etag: next.etag, url }, diff)));
         return;

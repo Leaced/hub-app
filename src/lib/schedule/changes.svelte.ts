@@ -35,7 +35,9 @@ export function loadChanges(eventId: string): Promise<void> {
     const stored = await idbGet<Changes>("schedules", keyOf(eventId)).catch(() => undefined);
     if (loading?.id !== eventId) return; // inzwischen andere Veranstaltung
     changeLog.eventId = eventId;
-    changeLog.changes = mergeChanges(stored ?? {}, [], Date.now());
+    // „Neu“ und schon Favorit: Fehlmeldung einer älteren Version (siehe diffSessions)
+    const valid = Object.fromEntries(Object.entries(stored ?? {}).filter(([, c]) => !(c.kind === "new" && c.favorite)));
+    changeLog.changes = mergeChanges(valid, [], Date.now());
   })();
   loading = { id: eventId, done };
   return done;

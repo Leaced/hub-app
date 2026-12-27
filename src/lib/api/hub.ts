@@ -38,6 +38,11 @@ function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
  * (höchstens 4 gleichzeitig).
  */
 export function fetchAll<T>(path: string, query: Query = {}, maxPages = 40, useCache = true): Promise<T[]> {
+  return fetchPages<T>(path, query, maxPages, useCache).then((r) => r.items);
+}
+
+/** total: Anzahl laut Hub. Fällt beim Blättern ein Eintrag weg, rutscht ein anderer durch – dann fehlt er in items. */
+function fetchPages<T>(path: string, query: Query, maxPages: number, useCache: boolean): Promise<{ items: T[]; total: number }> {
   const key = `${getEvent(settings.eventId).id}|${currentToken() ? "auth" : "anon"}|${path}|${JSON.stringify(query)}`;
   const load = async () => {
     const pageSize = 100;
@@ -55,13 +60,14 @@ export function fetchAll<T>(path: string, query: Query = {}, maxPages = 40, useC
     // Doppelte Einträge entfernen: Ändern sich Daten während des Blätterns, können Einträge
     // auf zwei Seiten landen – Listen mit Schlüsseln ({#each … (id)}) würden sonst abstürzen.
     const seen = new Set<unknown>();
-    return [...first.data, ...rest.flat()].filter((item) => {
+    const items = [...first.data, ...rest.flat()].filter((item) => {
       const id = (item as { id?: unknown } | null)?.id;
       if (id === undefined) return item != null;
       if (seen.has(id)) return false;
       seen.add(id);
       return true;
     });
+    return { items, total: first.pagination.total };
   };
   return useCache ? cached(key, load) : load();
 }
@@ -182,7 +188,14 @@ export async function listTracks(): Promise<Track[]> {
 export const listLanguages = () => fetchAll<Language>("/languages/", {}, 5);
 
 /** Alle Events des Hubs (auch Self-organized Sessions und Events ohne Raum). */
-export const listHubEvents = () => fetchAll<HubEvent>("/events/", { sortBy: "id", sortOrder: "asc" }, 100, false);
+export async function listHubEvents(): Promise<HubEvent[]> {
+  const load = () => fetchPages<HubEvent>("/events/", { sortBy: "id", sortOrder: "asc" }, 100, false);
+  const first = await load();
+  if (first.items.length >= first.total) return first.items;
+  // Unvollständig: Was fehlt, würde als „entfällt“ und beim nächsten Mal als „neu“ gemeldet
+  const second = await load();
+  return second.items.length >= first.items.length ? second.items : first.items;
+}
 
 // --- Projekte (Detail) ---------------------------------------------------------------
 

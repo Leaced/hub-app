@@ -21,10 +21,11 @@ import {
   onScheduleUpdated,
   scheduleUrls,
   syncFavorites,
+  type ScheduleDiff,
 } from "$lib/schedule/sync.svelte";
 import { countKinds, diffSessions, type Change } from "$lib/schedule/changes";
 import { describeCounts, loadChanges, recordChanges } from "$lib/schedule/changes.svelte";
-import type { Schedule, Session } from "$lib/schedule/types";
+import type { Schedule } from "$lib/schedule/types";
 import {
   diffFavorites,
   diffHubFavorites,
@@ -77,10 +78,12 @@ let snapshotKey = "";
 
 async function saveSnapshot(eventId: string, schedule: Schedule, url: string | undefined) {
   const sessions = schedule.sessions.filter((s) => s.source !== "hub");
-  const key = `${eventId}|${url}|${schedule.version}|${sessions.length}`;
+  // Was die App schon aus der API kennt, ist nicht neu, wenn es später in schedule.json steht
+  const known = schedule.sessions.filter((s) => s.source === "hub").map((s) => s.guid);
+  const key = `${eventId}|${url}|${schedule.version}|${sessions.length}|${known.length}|${notificationId(known.join())}`;
   if (!url || !sessions.length || key === snapshotKey) return;
   snapshotKey = key;
-  await writeSnapshot({ eventId, url, all: Object.fromEntries(sessions.map((s) => [s.guid, fingerprint(s)])) });
+  await writeSnapshot({ eventId, url, known, all: Object.fromEntries(sessions.map((s) => [s.guid, fingerprint(s)])) });
 }
 
 /** Fingerabdrücke übernehmen, die (evtl. von der Hintergrundprüfung) schon gemeldet sind; nur neue Favoriten ergänzen */
@@ -132,11 +135,9 @@ export async function rescheduleReminders(schedule: Schedule | null, favIds: str
   );
 }
 
-type Diff = { before: Session[]; after: Session[] } | null;
-
 /** Unterschiede für die Seite „Änderungen“ und das Popup merken. Gibt sie zurück. */
-async function remember(eventId: string, diff: Diff, favIds: string[]) {
-  const changes = diff ? diffSessions(diff.before, diff.after, new Set(favIds), Date.now()) : [];
+async function remember(eventId: string, diff: ScheduleDiff | null, favIds: string[]) {
+  const changes = diff ? diffSessions(diff.before, diff.after, new Set(favIds), Date.now(), diff.unscheduled) : [];
   await recordChanges(eventId, changes);
   // Nicht darauf warten: loadSchedule wartet selbst auf diesen Zuhörer. Bis dahin ist alles da,
   // was gerade noch lädt (schedule.json und Hub-Events kommen nacheinander) → ein Popup statt zwei.
@@ -145,7 +146,7 @@ async function remember(eventId: string, diff: Diff, favIds: string[]) {
 }
 
 /** schedule.json neu geladen: Änderungen merken und melden */
-async function handleScheduleUpdate(eventId: string, schedule: Schedule, meta: { etag: string | null; url: string }, diff: Diff) {
+async function handleScheduleUpdate(eventId: string, schedule: Schedule, meta: { etag: string | null; url: string }, diff: ScheduleDiff | null) {
   if (getEvent(settings.eventId).id !== eventId) return;
   const favIds = favorites.eventId === eventId ? favorites.ids : [];
   // App ist zu sehen → das Popup sagt dasselbe, keine Benachrichtigung zusätzlich
@@ -179,7 +180,7 @@ async function afterScheduleUpdate(
 }
 
 /** Hub-Events neu eingemischt: Änderungen an favorisierten Self-organized Sessions u. a. melden */
-async function handleHubUpdate(eventId: string, schedule: Schedule, diff: Diff) {
+async function handleHubUpdate(eventId: string, schedule: Schedule, diff: ScheduleDiff | null) {
   if (getEvent(settings.eventId).id !== eventId) return;
   const favIds = favorites.eventId === eventId ? favorites.ids : [];
   const push = settings.notifyPush && !popupActive();

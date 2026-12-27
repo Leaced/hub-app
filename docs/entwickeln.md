@@ -39,7 +39,7 @@ src/
   themes/                  Designs: base.css (Variablen und Grundstile) und eine Datei je Design
 src-tauri/
   src/                     Fenster, Plugins
-  core/                    Logik ohne Tauri mit Tests: erlaubte Adressen, Skript für die Einrichtung, Absturzbericht
+  core/                    Logik ohne Tauri mit Tests: erlaubte Adressen, Absturzbericht
   capabilities/            Rechte der App-Oberfläche
   gen/android/             Android-Projekt, von Hand gepflegt: Hintergrundprüfung, Token-Tresor, Teilen, Badge-Links
 config/                    Veranstaltungen und Menüeinträge, die die App nachlädt

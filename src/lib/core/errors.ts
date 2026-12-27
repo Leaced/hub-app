@@ -14,8 +14,12 @@ export function isNetworkError(e: unknown): boolean {
   return /error sending request|error decoding response|failed to fetch|load failed|networkerror|network request failed|connection|dns|timed? ?out/i.test(e instanceof Error ? e.message : String(e));
 }
 
+/** Hat der Server vor dem Hub abgewunken (zu viele Verbindungen, Hub nicht bereit)? */
+export const isBusy = (e: unknown): boolean => e instanceof ApiError && [429, 502, 503, 504].includes(e.status) && !e.errors.length;
+
 export function errorText(e: unknown): string {
   if (isNetworkError(e)) return t({ de: "Keine Verbindung.", en: "No connection." });
+  if (isBusy(e)) return t({ de: "Der Hub ist gerade überlastet. Versuch es gleich noch einmal.", en: "The Hub is overloaded right now. Try again in a moment." });
   const raw = e instanceof Error ? e.message : String(e);
   const text = raw
     .replace(/\s*(for url)?\s*\(?https?:\/\/[^\s)]+\)?/gi, "")

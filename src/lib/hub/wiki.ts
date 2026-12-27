@@ -2,8 +2,7 @@
  * HTML aus dem Hub in der App anzeigen (Hub-Startseite: site.svelte.ts, Wiki: pages.ts).
  * Für diese Seiten gibt es keine API; die App lädt sie als HTML, entfernt alles Aktive
  * (Skripte, Formulare, Stile, Ereignisse) und schreibt Links um:
- * Hub-Seiten, die es nativ gibt, öffnen sich in der App, andere Hub-Seiten in der
- * Webansicht, alles andere im Browser.
+ * Hub-Seiten, die es nativ gibt, öffnen sich in der App, alles andere im Browser.
  */
 import type { EventConfig } from "$lib/config/events";
 

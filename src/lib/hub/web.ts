@@ -2,28 +2,12 @@
  * Links öffnen.
  *
  * Alles geht in den Browser-Tab des Systems (Android: Custom Tab des Standardbrowsers), auch
- * Seiten des Hubs. Einzige Ausnahme ist die Einrichtung: Nur in der eigenen Webansicht kann die
- * App den neuen Token übernehmen (hub_page.js). Vor fremden Seiten fragt die App nach (leaving.svelte.ts).
+ * Seiten des Hubs. Vor fremden Seiten fragt die App nach (leaving.svelte.ts).
  */
 import { isTauri } from "$lib/core/platform";
 import { nativeAvailable, nativeCall } from "$lib/native/bridge";
 import { isC3navUrl } from "./c3nav";
 import { leaving, needsWarning } from "./leaving.svelte";
-
-/**
- * Token-Seite des Hubs für die Einrichtung. Technisch navigiert die App-Webansicht selbst dorthin;
- * die Rust-Seite (src-tauri/src/lib.rs) blendet dort einen Knopf „App“ zurück ein.
- */
-export function openSetup(url: string): void {
-  if (!isTauri()) return void window.open(url, "_blank", "noopener");
-  // Aktuelle App-Route merken, damit der Knopf „App“ dort wieder landet
-  try {
-    sessionStorage.setItem("hub-companion-return", location.hash);
-  } catch {
-    /* egal */
-  }
-  window.location.href = url;
-}
 
 export async function openExternal(url: string): Promise<void> {
   if (!url) return;

@@ -64,8 +64,8 @@
     </select>
     <span class="small muted">
       {t({
-        de: `Die Schriftgröße aus den Systemeinstellungen (${Math.round(systemFontScale() * 100)} %) wird übernommen; Hub-Webseiten folgen nur dieser.`,
-        en: `The system text size (${Math.round(systemFontScale() * 100)} %) is applied; Hub web pages follow only that.`,
+        de: `Die Schriftgröße aus den Systemeinstellungen (${Math.round(systemFontScale() * 100)} %) wird übernommen.`,
+        en: `The system text size (${Math.round(systemFontScale() * 100)} %) is applied.`,
       })}
     </span>
   </label>

@@ -1,6 +1,6 @@
 mod crash;
 
-use hub_companion_core::navigation::{decide, init_script, Decision};
+use hub_companion_core::navigation::{decide, Decision};
 use tauri::{Url, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_opener::OpenerExt;
 
@@ -33,11 +33,9 @@ pub fn run() {
             crash::install(app.handle());
             let origin = app_origin(app);
             let handle = app.handle().clone();
-            let nav_origin = origin.clone();
 
             let win = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
-                .initialization_script(&init_script(origin.as_str()))
-                .on_navigation(move |url| match decide(url, &nav_origin) {
+                .on_navigation(move |url| match decide(url, &origin) {
                     Decision::Allow => true,
                     Decision::External => {
                         // Nicht im Navigations-Callback selbst öffnen: Unter Android läuft er auf

@@ -6,8 +6,7 @@
  * 1. Native Module – eigene Svelte-Komponente, Daten z. B. aus der Hub-API.
  * 2. Routen-Einträge – Menüeintrag, der eine native Seite mit Parametern öffnet
  *    (z. B. "Mein Fahrplan" = Fahrplan mit Favoriten-Filter): routeModule().
- * 3. Web-Module – öffnen eine Seite des Hubs in der eingebauten Webansicht bzw. einen
- *    externen Link im Browser: webModule() / linkModule().
+ * 3. Web-Module – öffnen eine Seite des Hubs bzw. einen externen Link im Browser: webModule() / linkModule().
  *
  * Neue Seite = neues Modul anlegen und in src/modules/index.ts eintragen.
  * Das Seitenmenü baut sich automatisch aus `section` und `order` auf.

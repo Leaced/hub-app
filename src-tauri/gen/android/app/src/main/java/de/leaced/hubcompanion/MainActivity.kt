@@ -2,7 +2,6 @@ package de.leaced.hubcompanion
 
 import android.app.Activity
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
@@ -38,41 +37,28 @@ class MainActivity : TauriActivity() {
   /** Geteilter Inhalt liegt bereit: Ist die Import-Seite schon offen, holt sie ihn jetzt ab. */
   private fun importReady() {
     val view = webView ?: return
-    if (view.url?.let { Uri.parse(it).host } == APP_HOST) {
-      view.evaluateJavascript("window.dispatchEvent(new Event('${SharedImport.EVENT}'))", null)
-    }
+    view.evaluateJavascript("window.dispatchEvent(new Event('${SharedImport.EVENT}'))", null)
   }
 
   private fun open(route: String) {
     val view = webView
-    when {
-      view?.url == null -> NotificationRoute.remember(route)
-      // route stammt aus einer festen Liste, muss also nicht maskiert werden
-      Uri.parse(view.url).host == APP_HOST -> view.evaluateJavascript("location.hash='#/$route'", null)
-      // gerade eine Hub-Seite in der Webansicht → zurück zur App
-      else -> view.loadUrl("http://$APP_HOST/#/$route")
-    }
-  }
-
-  /** Anmeldung am Hub sofort sichern – Android beendet Apps im Hintergrund oft ohne Vorwarnung. */
-  override fun onPause() {
-    super.onPause()
-    CookieManager.getInstance().flush()
+    if (view?.url == null) NotificationRoute.remember(route)
+    // route stammt aus einer festen Liste, muss also nicht maskiert werden
+    else view.evaluateJavascript("location.hash='#/$route'", null)
   }
 
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
     this.webView = webView
-    // window.HubCompanionSystem: nur fontScale() (System-Schriftgröße). Diese Schnittstelle
-    // sehen auch Hub-Seiten – sie gibt deshalb nichts außer einer Zahl preis.
+    // Die App arbeitet nur mit dem API-Token. Bis 0.2.0 blieb hier die Anmeldung am Hub liegen: weg damit.
+    CookieManager.getInstance().apply {
+      setAcceptCookie(false)
+      removeAllCookies(null)
+    }
+    // window.HubCompanionSystem: nur fontScale() (System-Schriftgröße), ohne Umweg abrufbar
     webView.addJavascriptInterface(SystemSettingsBridge(this), "HubCompanionSystem")
     // window.hubCompanionNative: Zustand, Token, Hintergrundprüfung – nur für App-Seiten.
     NativeBridge.install(this, webView)
-  }
-
-  private companion object {
-    /** Adresse der App-Oberfläche in der Webansicht (Tauri, siehe app_origin in lib.rs) */
-    const val APP_HOST = "tauri.localhost"
   }
 }
 

@@ -5,7 +5,7 @@
 - Farben/Abstände/Schriften nur über CSS-Variablen aus `src/themes/base.css`. Keine festen Farbwerte in Komponenten.
 - Hub-API-Aufrufe nur über `src/lib/api/` (Endpunkte in `hub.ts`). Typen aus dem Hub-Code `src/apiv2/schemas` ableiten.
 - Alle Netzwerkzugriffe über `src/lib/core/net.ts` (`httpRead`/`httpFetch`: HTTP-Plugin, Zeitüberschreitung). Kein eigenes `fetch` und keine Anfrage ohne Zeitgrenze. Große Antworten mit `readText(res, alive)` lesen: Abgebrochen wird, was hängt, nicht, was langsam ist.
-- Neue Domains für API oder Webansicht: `src-tauri/capabilities/default.json` bzw. `src-tauri/core/src/navigation.rs` (und `isCccHost` in `net.ts`) anpassen und begründen.
+- Neue Domains für die API: `src-tauri/capabilities/default.json` (und `isCccHost` in `net.ts`) anpassen und begründen.
 - Vor dem Commit: `npm run check && npm test && npm run build`. Rust-Logik ohne Tauri liegt im Paket `src-tauri/core` (Navigationsregeln, Absturzbericht) und hat Unit-Tests: `cargo test -p hub-companion-core --manifest-path src-tauri/Cargo.toml` (läuft auch in der CI).
 - Gebaut wird in GitHub Actions: `build.yml` (Prüfung, Test-APK), `android.yml` (bauen und signieren, von beiden benutzt), `release.yml` (Veröffentlichung). Lokal fehlen meist Android-SDK und webkit2gtk.
 - Neue Version (`docs/veroeffentlichen.md`): `node scripts/version.mjs x.y.z`, Neuerungen in `fdroid/metadata/…/changelogs/<code>.txt` (de-DE und en-US, für Nutzer geschrieben, höchstens 500 Zeichen), Commit `chore(release): x.y.z` auf `main`. Der Rest geht von selbst. Nur auf Wunsch veröffentlichen.
@@ -13,7 +13,7 @@
 - `src-tauri/gen/android` liegt im Repo und wird von Hand gepflegt (Manifest-Rechte, MainActivity.kt, ProGuard-Regeln). Nicht mit `tauri android init` überschreiben.
 - Offline-Daten (Fahrplan, Favoriten) über `src/lib/storage/idb.ts`.
 - Der Fingerabdruck für Fahrplanänderungen (schedule.json und Hub-Events) existiert doppelt: `src/lib/notify/diff.ts` und `ScheduleWatchWorker.kt` – immer beide gleich ändern.
-- Android-Schnittstellen: `window.HubCompanionSystem` (JavascriptInterface, auch für Hub-Seiten sichtbar → nur Harmloses wie fontScale) und `window.hubCompanionNative` (NativeBridge.kt, nur für App-Seiten → Zustand, Token). Nichts Sensibles über die erste.
+- Android-Schnittstellen: `window.HubCompanionSystem` (JavascriptInterface, synchron, nur fontScale) und `window.hubCompanionNative` (NativeBridge.kt → Zustand, Token). Nichts Sensibles über die erste.
 - Hub-Adressen nur über `src/lib/hub/links.ts`, Hub-Bezeichnungen (Event-Arten, Raumtypen …) über `src/lib/hub/labels.ts`.
 - Leitlinie: Die App soll sich wie der Hub anfühlen. Bei jeder Design-/Strukturentscheidung zuerst im Hub-Code nachsehen (plainui/jinja2, styles, create_conference.py) und für Mobilgeräte anpassen.
 - Priorität: Android-APK. Linux-Build ist vorerst auskommentiert (Ziel: Flatpak), Flatpak ist im Workflow skizziert.
@@ -38,9 +38,9 @@
 - Kein Ziel der App: Maschinenraum (Backoffice) und eine Raumliste; Räume gibt es nur als Ziel von Links.
 - In `$effect` keine Ladefunktionen direkt aufrufen, die selbst Zustand lesen und schreiben – mit `untrack` kapseln (sonst `effect_update_depth_exceeded`). API-Felder in der Oberfläche nie ungeprüft als String behandeln (ältere Hub-Versionen liefern andere Formate).
 - Absturzberichte: `src/lib/crash/reports.svelte.ts` (Oberfläche), `src-tauri/src/crash.rs` (Rust), `CrashReporter.kt` (Android). Nichts automatisch versenden, Tokens entfernen.
-- Links immer über `openExternal()` (`src/lib/hub/web.ts`), auch zu Hub-Seiten: Sie öffnen im Browser-Tab des Systems (Custom Tab, `inAppBrowser`). Die eigene Webansicht ist nur für die Einrichtung da (`openSetup()`), weil die App nur dort den Token übernehmen kann.
+- Links immer über `openExternal()` (`src/lib/hub/web.ts`), auch zu Hub-Seiten: Sie öffnen im Browser-Tab des Systems (Custom Tab, `inAppBrowser`). Die Webansicht lädt nie fremde Seiten (`src-tauri/core/src/navigation.rs`) und nimmt keine Cookies an.
+- Anmelden nur mit eingefügtem API-Token (`TokenForm.svelte`, `src/lib/core/token.ts`). Die Anleitung nennt die Häkchen, die im Hub nicht vorausgewählt sind (`EXTRA_SCOPES`, Hub: `core/scopes.py`), mit den Worten der Hub-Seite. Keine automatische Übernahme aus einer Hub-Seite.
 - Streams und Aufzeichnungen: nur Links zu streaming.media.ccc.de bzw. media.ccc.de, kein eigener Player. Am Vortrag/Raum nur bei eindeutiger Zuordnung über die Raum-ID (`streamLink` in `src/lib/media/media.ts`).
-- Skript für Hub-Seiten in der Webansicht (Zurück-Knopf, Schriftgröße, Token-Übernahme bei der Einrichtung): `src-tauri/core/src/hub_page.js`, eingebunden über `navigation.rs`. Läuft beim Seitenstart – DOM erst in `start()` anfassen. Alles Sichtbare über die Bootstrap-Variablen des Hubs (`--bs-*`) gestalten.
 - HTML aus dem Hub nur über `sanitize()` in `src/lib/hub/wiki.ts` anzeigen (Tests in `pages.test.ts`); Links über `linkTarget()` in App-Routen umschreiben. Hub-Seiten laden: `fetchHubDoc()` (`fetch.ts`); Wiki: `pages.ts`.
 - Schlüssel in `{#each … (key)}` müssen eindeutig sein, sonst stürzt die Seite ab (`each_key_duplicate`). Namen und Slugs aus Hub, Fahrplan oder c3voc sind es nicht unbedingt: vorher Doppelte entfernen oder den Index anhängen.
 - Scroll-Position und Verlauf: `src/lib/core/scroll.ts`. Seiten mit eigenem Zustand (Filter, „Mehr anzeigen“) stellen ihn bei `cameBack()` wieder her; Listen mit `<Async keep="…">`. Eigene Scrollbereiche mit `data-own-scroll` kennzeichnen und selbst wiederherstellen.

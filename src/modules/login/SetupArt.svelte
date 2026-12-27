@@ -3,7 +3,7 @@
   Rein schmückend: aria-hidden, die Schritte sind im Text erklärt.
 -->
 <script lang="ts">
-  let { kind }: { kind: "welcome" | "account" | "connect" | "done" } = $props();
+  let { kind }: { kind: "welcome" | "account" | "connect" } = $props();
 </script>
 
 <svg class="art" viewBox="0 0 240 96" aria-hidden="true" focusable="false">
@@ -23,17 +23,13 @@
     <path d="M176 32h42M176 46h42M176 60h26" class="line thin" />
   {/if}
 
-  {#if kind === "connect" || kind === "done"}
+  {#if kind === "connect"}
     <!-- Schlüssel wandert zur App -->
     <path d="M62 49h92" class="line dash" />
     <circle cx="112" cy="49" r="9" class="line accent" />
     <path d="M121 49h16v8M131 49v6" class="line accent" />
   {:else}
     <path d="M62 49h92" class="line dash" />
-  {/if}
-
-  {#if kind === "done"}
-    <path d="M22 44l6 7 12-14" class="line check" />
   {/if}
 </svg>
 
@@ -59,9 +55,6 @@
   }
   .accent {
     stroke: var(--c-secondary);
-  }
-  .check {
-    stroke: var(--c-on-primary);
   }
   .fill-2 {
     fill: var(--c-primary);

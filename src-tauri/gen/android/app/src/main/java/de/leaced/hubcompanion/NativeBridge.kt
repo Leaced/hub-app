@@ -18,8 +18,7 @@ import org.json.JSONObject
  * Nachrichtenkanal zwischen App-Oberfläche und Android (window.hubCompanionNative).
  *
  * Anders als eine JavascriptInterface wird er NUR in Seiten der App selbst eingefügt
- * (Ursprung http(s)://tauri.localhost) – Hub-Webseiten in derselben Webansicht sehen ihn
- * nicht. Deshalb dürfen hierüber auch der API-Token für die Hintergrundprüfung und die
+ * (Ursprung http(s)://tauri.localhost), nie in fremde. Deshalb dürfen hierüber auch der API-Token für die Hintergrundprüfung und die
  * Vergleichsbasis laufen.
  *
  * Protokoll (JSON-Strings): {id, cmd, key?, value?, minutes?} → Antwort {id, ok, value?, error?}

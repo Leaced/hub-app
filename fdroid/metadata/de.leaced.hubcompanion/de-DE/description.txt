@@ -9,6 +9,6 @@ Der Hub des Chaos Communication Congress als App: Fahrplan, Assemblies, Projekte
 * Import der Favoriten aus EventFahrplan
 * Links zu Livestreams, Aufzeichnungen und c3nav
 
-Du brauchst ein Konto im Hub. Die App verbindet sich in drei Schritten damit. Der Zugang liegt verschlüsselt auf dem Gerät.
+Du brauchst ein Konto im Hub. Zum Verbinden legst du dort einen API-Token an und fügst ihn in der App ein. Der Zugang liegt verschlüsselt auf dem Gerät.
 
 Keine Werbung, kein Tracking, keine Google-Dienste. Fehlerberichte verschickt die App nie von selbst.

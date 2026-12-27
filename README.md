@@ -51,10 +51,10 @@ im Wiki oder in den Tauschbörsen schreiben. Die App öffnet dafür die passende
 
 ## Anmelden
 
-Die App braucht ein Konto im Hub. Unter „Mit Hub verbinden“ öffnet sie die richtige Seite im Hub, füllt sie aus und
-übernimmt den Schlüssel (API-Token). Du bestätigst nur, zu welchem Konto er gehört. Er lässt sich auch von Hand
-einfügen, nötig sind die Berechtigungen `profile`, `read_private`, `interact`, `read_favorites`,
-`write_favorites` und `messages`. Beim Abmelden widerruft die App den Schlüssel.
+Die App braucht ein Konto im Hub. Beim ersten Start führt sie dich zur Seite „API Tokens“ im Hub.
+Dort legst du einen Token an, kopierst ihn und fügst ihn in der App ein. Nötig sind die Berechtigungen `profile`,
+`read_private`, `read_favorites` (vorausgewählt) sowie `interact`, `messages` und `write_favorites`.
+Fehlt eine, sagt die App es dir. Beim Abmelden widerruft sie den Token.
 
 ## Datenschutz und Sicherheit
 

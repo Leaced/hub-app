@@ -9,6 +9,6 @@ The Hub of the Chaos Communication Congress as an app: schedule, assemblies, pro
 * Import favourites from EventFahrplan
 * Links to live streams, recordings and c3nav
 
-You need a Hub account. The app connects to it in three steps. Your access token is stored encrypted on the device.
+You need a Hub account. To connect, you create an API token there and paste it into the app. Your access token is stored encrypted on the device.
 
 No ads, no tracking, no Google services. The app never sends crash reports on its own.

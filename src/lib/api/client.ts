@@ -68,6 +68,8 @@ export async function apiV2<T>(path: string, opts: RequestOptions = {}): Promise
   } catch {
     /* kein JSON */
   }
+  // Überlastet antwortet der Server vor dem Hub mit reinem Text („max connections reached: 40“)
+  if (json === null && /max connections|too many/i.test(text.slice(0, 200))) throw new ApiError(503, `HTTP ${res.status}`);
   if (!res.ok) {
     const errors = (json as { errors?: ApiErrorItem[] } | null)?.errors ?? [];
     const msg = errors[0]?.detail || errors[0]?.title || `HTTP ${res.status}`;

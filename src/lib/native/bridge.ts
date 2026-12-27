@@ -1,6 +1,6 @@
 /**
  * Kanal zur Android-Seite (window.hubCompanionNative, siehe NativeBridge.kt).
- * Nur in App-Seiten vorhanden – Hub-Webseiten bekommen ihn nicht.
+ * Nur in Seiten der App vorhanden.
  */
 interface NativePort {
   postMessage(msg: string): void;

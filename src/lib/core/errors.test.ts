@@ -11,6 +11,10 @@ describe("errorText", () => {
       expect(errorText(e)).toMatch(/^(Keine Verbindung|No connection)\.$/);
     }
   });
+  it("erklärt einen überlasteten Hub", () => {
+    expect(errorText(new ApiError(503, "HTTP 503"))).toMatch(/überlastet|overloaded/);
+    expect(errorText(new ApiError(503, "Wartung", [{ detail: "Wartung" }]))).toBe("Wartung");
+  });
   it("lässt Meldungen des Hubs stehen, Adressen fallen weg", () => {
     expect(errorText(new ApiError(500, "Connection to database lost"))).toBe("Connection to database lost");
     expect(errorText(new Error("HTTP 502"))).toBe("HTTP 502");

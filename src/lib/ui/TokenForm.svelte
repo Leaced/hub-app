@@ -1,5 +1,6 @@
 <!--
   Anmeldung mit API-Token für die aktuelle Veranstaltung: Anleitung, Eingabe, Prüfung.
+  Angelegt wird der Token im Hub (Browser-Tab), eingefügt von Hand.
   Der Token wird erst gespeichert, wenn der Hub ihn akzeptiert (/auth/me/). Ohne Netz lässt
   er sich auch ungeprüft speichern. Genutzt auf der Anmeldeseite und in den Einstellungen.
 -->
@@ -7,16 +8,17 @@
   import { untrack } from "svelte";
   import { ApiError } from "$lib/api/client";
   import { getMe, type Me } from "$lib/api/hub";
-  import { NEEDED_SCOPES, signOut, storeToken } from "$lib/core/account";
+  import { signOut, storeToken } from "$lib/core/account";
+  import { errorText } from "$lib/core/errors";
   import { getEvent } from "$lib/config/events";
   import { t } from "$lib/core/i18n";
   import { currentToken, settings, vault } from "$lib/core/settings.svelte";
+  import { EXTRA_SCOPES, extractToken, missingScopes } from "$lib/core/token";
   import { hubLinks } from "$lib/hub/links";
   import { openExternal } from "$lib/hub/web";
   import Button from "./Button.svelte";
 
   let { onsaved, compact = false, replace = false }: { onsaved?: (ok: boolean) => void; compact?: boolean; /** gleich nach einem neuen Token fragen */ replace?: boolean } = $props();
-
 
   const event = $derived(getEvent(settings.eventId));
   const hasToken = $derived(!!currentToken());
@@ -25,6 +27,8 @@
   let error = $state("");
   /** Prüfung ging nicht (kein Netz) → ungeprüft speichern anbieten */
   let offline = $state(false);
+  /** Der Token gilt, aber diese Berechtigungen fehlen ihm → nachfragen */
+  let lacking = $state<string[]>([]);
   let checking = $state(false);
   let replacing = $state(untrack(() => replace));
   let leaving = $state<"" | "ask" | "busy" | "failed">("");
@@ -46,43 +50,38 @@
     });
   });
 
-  const store = storeToken;
-
   async function login(e?: SubmitEvent) {
     e?.preventDefault();
-    const token = tokenInput.trim();
+    const token = extractToken(tokenInput);
     error = "";
     offline = false;
+    lacking = [];
     if (!token) {
       error = t({ de: "Bitte einen Token einfügen.", en: "Please paste a token." });
       return;
     }
     checking = true;
     try {
-      me = await getMe(token);
-      await store(token);
-      tokenInput = "";
-      replacing = false;
-      onsaved?.(true);
+      const found = await getMe(token);
+      lacking = missingScopes(found.token?.scopes);
+      if (!lacking.length) await save();
     } catch (err) {
-      if (err instanceof ApiError) {
-        error =
-          err.status === 401 || err.status === 403
-            ? t({ de: "Der Hub kennt diesen Token nicht (abgelaufen oder für eine andere Veranstaltung?).", en: "The Hub does not accept this token (expired or for another event?)." })
-            : `${t({ de: "Fehler vom Hub:", en: "Hub error:" })} ${err.message}`;
+      if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+        error = t({ de: "Der Hub kennt diesen Token nicht (unvollständig, abgelaufen oder für eine andere Veranstaltung?).", en: "The Hub does not accept this token (incomplete, expired or for another event?)." });
       } else {
-        offline = true;
-        error = t({ de: "Der Hub ist gerade nicht erreichbar.", en: "The Hub cannot be reached right now." });
+        offline = !(err instanceof ApiError);
+        error = offline ? t({ de: "Der Hub ist gerade nicht erreichbar.", en: "The Hub cannot be reached right now." }) : errorText(err);
       }
     } finally {
       checking = false;
     }
   }
 
-  async function saveUnchecked() {
-    await store(tokenInput.trim());
+  async function save() {
+    await storeToken(extractToken(tokenInput));
     tokenInput = "";
     offline = false;
+    lacking = [];
     error = "";
     replacing = false;
     onsaved?.(true);
@@ -94,7 +93,7 @@
       leaving = "failed";
       return;
     }
-    if (!revoke) await store("");
+    if (!revoke) await storeToken("");
     me = null;
     leaving = "";
     onsaved?.(false);
@@ -105,10 +104,7 @@
     return Number.isFinite(ms) ? new Date(ms).toLocaleDateString(settings.lang, { dateStyle: "medium" }) : "";
   });
 
-  const missingScopes = $derived.by(() => {
-    const scopes = me?.token?.scopes;
-    return scopes ? NEEDED_SCOPES.filter((s) => !scopes.includes(s)) : [];
-  });
+  const missing = $derived(missingScopes(me?.token?.scopes));
 </script>
 
 <div class="stack">
@@ -121,8 +117,8 @@
       {/if}
     </p>
     {#if validUntil}<p class="small muted">{t({ de: "Gültig bis", en: "Valid until" })} {validUntil}</p>{/if}
-    {#if missingScopes.length}
-      <p class="warn">{t({ de: "Fehlende Berechtigungen:", en: "Missing scopes:" })} {missingScopes.join(", ")}</p>
+    {#if missing.length}
+      <p class="warn">{t({ de: "Fehlende Berechtigungen:", en: "Missing scopes:" })} {missing.join(", ")}</p>
     {/if}
     {#if leaving === "ask" || leaving === "failed"}
       <div class="stack leave" bind:this={leaveBox} tabindex="-1" role="group" aria-labelledby="leave-text">
@@ -164,31 +160,52 @@
     {/if}
     <ol class="steps">
       <li>
-        {t({ de: "Im Hub anmelden und die Seite „API-Tokens“ öffnen:", en: "Log in to the Hub and open the “API tokens” page:" })}
+        {t({ de: "Öffne im Hub die Seite „API Tokens“. Melde dich an, falls der Hub danach fragt.", en: "Open the “API Tokens” page in the Hub. Log in if the Hub asks for it." })}
         <div class="step-action">
-          <Button variant="ghost" icon="key" onclick={() => openExternal(hubLinks(event, settings.lang).apiTokens)}>
-            {t({ de: "API-Tokens öffnen", en: "Open API tokens" })}
+          <Button variant={compact && !replace ? "ghost" : "primary"} icon="box-arrow-up-right" onclick={() => openExternal(hubLinks(event, settings.lang).apiTokens)}>
+            {t({ de: "API Tokens öffnen", en: "Open API Tokens" })}
           </Button>
         </div>
       </li>
       <li>
-        {t({ de: "Neuen Token anlegen und diese Berechtigungen (Scopes) auswählen:", en: "Create a new token with these permissions (scopes):" })}
-        <code class="scopes">{NEEDED_SCOPES.join(", ")}</code>
+        {t({
+          de: "Gib einen Namen ein, zum Beispiel „Hub Companion“. Lass die gesetzten Häkchen stehen und setze diese drei dazu:",
+          en: "Enter a name, for example “Hub Companion”. Keep the boxes that are already ticked and tick these three as well:",
+        })}
+        <ul class="scopes">
+          {#each EXTRA_SCOPES as s (s.scope)}<li>{t(s.label)} <code>({s.scope})</code></li>{/each}
+        </ul>
       </li>
-      <li>{t({ de: "Token kopieren, hierher zurückkommen und einfügen.", en: "Copy the token, come back here and paste it." })}</li>
+      <li>
+        {t({
+          de: "Tippe auf „Erstellen“ und kopiere den neuen Token. Er beginnt mit „c3hub_“. Der Hub zeigt ihn nur einmal.",
+          en: "Tap “Create” and copy the new token. It starts with “c3hub_”. The Hub shows it only once.",
+        })}
+      </li>
+      <li>{t({ de: "Komm hierher zurück und füge ihn ein:", en: "Come back here and paste it:" })}</li>
     </ol>
 
     <form class="row token-form" onsubmit={login}>
       <label class="sr-only" for="token-input">API-Token</label>
-      <input id="token-input" class="grow input" type="password" bind:value={tokenInput} autocomplete="off" placeholder="API-Token" />
-      <Button type="submit" icon="box-arrow-in-right" disabled={checking}>{t({ de: "Anmelden", en: "Log in" })}</Button>
+      <input id="token-input" class="grow input" type="password" bind:value={tokenInput} oninput={() => (lacking = [])} autocomplete="off" placeholder="c3hub_…" />
+      <Button type="submit" icon="box-arrow-in-right" disabled={checking}>{t({ de: "Verbinden", en: "Connect" })}</Button>
     </form>
 
     <div aria-live="polite" class="stack">
       {#if checking}<p class="muted">{t({ de: "Token wird geprüft …", en: "Checking token …" })}</p>{/if}
       {#if error}<p class="err">{error}</p>{/if}
+      {#if lacking.length}
+        <p class="warn">
+          {t({
+            de: "Dem Token fehlen Berechtigungen, ein Teil der App geht damit nicht. Am besten legst du im Hub einen neuen an. Es fehlt:",
+            en: "The token lacks permissions, so parts of the app will not work. It is best to create a new one in the Hub. Missing:",
+          })}
+          <code>{lacking.join(", ")}</code>
+        </p>
+        <div><Button variant="ghost" onclick={save}>{t({ de: "Trotzdem verbinden", en: "Connect anyway" })}</Button></div>
+      {/if}
       {#if offline}
-        <div><Button variant="ghost" onclick={saveUnchecked}>{t({ de: "Ungeprüft speichern", en: "Save without check" })}</Button></div>
+        <div><Button variant="ghost" onclick={save}>{t({ de: "Ungeprüft speichern", en: "Save without check" })}</Button></div>
       {/if}
     </div>
     {#if replacing && !replace}
@@ -219,11 +236,12 @@
     margin-top: var(--space-1);
   }
   .scopes {
-    display: block;
-    margin-top: var(--space-1);
+    margin: var(--space-1) 0 0;
+    padding-left: 1.2rem;
+  }
+  code {
     font-family: var(--font-mono);
     font-size: var(--fs-small);
-    overflow-wrap: anywhere;
   }
   .token-form {
     flex-wrap: nowrap;

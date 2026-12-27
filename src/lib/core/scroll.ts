@@ -12,7 +12,6 @@ interface Saved {
   anchor?: { href: string; top: number };
 }
 
-const STORE_KEY = "hub-companion-scroll";
 const MAX_ENTRIES = 50;
 /** So lange wird auf nachladende Listen gewartet */
 const WAIT_MS = 8000;
@@ -128,16 +127,10 @@ function findLink(href: string): HTMLElement | null {
   return null;
 }
 
-/** Einmal beim Start. restored: Die App kommt von einer Hub-Seite zurück (neu geladen). */
-export function initScroll(restored: boolean): void {
+/** Einmal beim Start. */
+export function initScroll(): void {
   history.scrollRestoration = "manual";
   stamp();
-  back = restored;
-  try {
-    for (const [k, v] of Object.entries(JSON.parse(sessionStorage.getItem(STORE_KEY) ?? "{}") as Record<string, Saved>)) saved.set(k, v);
-  } catch {
-    /* egal */
-  }
   document.addEventListener(
     "click",
     (e) => {
@@ -146,13 +139,4 @@ export function initScroll(restored: boolean): void {
     },
     { capture: true },
   );
-  // Hub-Seiten ersetzen die App in der Webansicht – Positionen für die Rückkehr sichern
-  window.addEventListener("pagehide", () => {
-    remember(location.hash);
-    try {
-      sessionStorage.setItem(STORE_KEY, JSON.stringify(Object.fromEntries(saved)));
-    } catch {
-      /* egal */
-    }
-  });
 }

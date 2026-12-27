@@ -12,12 +12,6 @@ import { resetFavorites } from "$lib/schedule/sync.svelte";
 import { checkAccess } from "./access.svelte";
 import { currentToken, setToken, settings } from "./settings.svelte";
 
-/** Berechtigungen, die die App braucht (Hub: core/scopes.py) */
-export const NEEDED_SCOPES = ["profile", "read_private", "interact", "read_favorites", "write_favorites", "messages"];
-
-/** Kennzeichen für die Token-Seite des Hubs: dort füllt hub_page.js das Formular aus (mit App-Sprache). */
-export const setupMark = (lang: "de" | "en") => `#hub-companion-setup-${lang}`;
-
 export async function storeToken(token: string): Promise<void> {
   const id = getEvent(settings.eventId).id;
   await setToken(id, token.trim());

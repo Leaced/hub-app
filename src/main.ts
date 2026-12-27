@@ -31,19 +31,8 @@ async function start() {
     const target = await nativeCall<string>("takeRoute").catch(() => "");
     if (target) startAt(`#/${target}`);
   }
-  let returned = false;
-  // Rückkehr aus einer Hub-Seite: vorherige Route wiederherstellen.
-  if (!location.hash) {
-    let back: string | null = null;
-    try {
-      back = sessionStorage.getItem("hub-companion-return");
-    } catch {
-      /* egal */
-    }
-    startAt(back || "#/home");
-    returned = !!back;
-  }
-  initScroll(returned);
+  if (!location.hash) startAt("#/home");
+  initScroll();
 
   mount(App, { target: document.getElementById("app")! });
   // Berichte vom letzten Absturz (Rust/Android) abholen

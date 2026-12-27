@@ -1,0 +1,7 @@
+Logging in is now simpler and more reliable:
+* You create the API token in your browser and paste it into the app. The automatic way was not reliable and is gone.
+* The instructions name exactly the boxes you need to tick in the Hub.
+* If a permission is missing, the app tells you right away.
+* Clear message when the Hub is overloaded.
+
+If you are already logged in, there is nothing to do.

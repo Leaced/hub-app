@@ -1,0 +1,7 @@
+Anmelden ist jetzt einfacher und zuverlässiger:
+* Du legst den API-Token im Browser an und fügst ihn in der App ein. Die automatische Übernahme war nicht zuverlässig und ist weg.
+* Die Anleitung nennt genau die Häkchen, die du im Hub setzen musst.
+* Fehlt eine Berechtigung, sagt die App es dir gleich.
+* Verständliche Meldung, wenn der Hub überlastet ist.
+
+Wer schon angemeldet ist, muss nichts tun.

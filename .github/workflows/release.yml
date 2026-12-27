@@ -1,0 +1,146 @@
+name: Veröffentlichen
+
+# Neue Versionsnummer auf main → APK bauen, im Emulator starten, GitHub-Release anlegen und das
+# F-Droid-Repo (GitHub Pages) neu erzeugen. So geht eine neue Version:
+#   1. node scripts/version.mjs 0.3.0
+#   2. Neuerungen in fdroid/metadata/de.leaced.hubcompanion/{de-DE,en-US}/changelogs/<code>.txt
+#   3. auf main pushen
+# Ohne neue Nummer (z. B. nur geänderte Texte) wird nur das F-Droid-Repo neu erzeugt.
+#
+# Einmalig nötig (Anleitung: docs/veroeffentlichen.md): Secrets RELEASE_KEYSTORE_B64 und
+# RELEASE_KEYSTORE_PASS, unter Settings → Pages als Quelle „GitHub Actions“.
+on:
+  push:
+    branches: [main]
+    paths: [package.json, "fdroid/**", scripts/fdroid.sh, .github/workflows/release.yml]
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Version prüfen
+    runs-on: ubuntu-26.04
+    outputs:
+      ready: ${{ steps.plan.outputs.ready }}
+      new: ${{ steps.plan.outputs.new }}
+      version: ${{ steps.version.outputs.version }}
+      code: ${{ steps.version.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: version
+        run: node scripts/version.mjs --check | tee -a "$GITHUB_OUTPUT"
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HAS_KEY: ${{ secrets.RELEASE_KEYSTORE_B64 != '' && secrets.RELEASE_KEYSTORE_PASS != '' }}
+          TAG: v${{ steps.version.outputs.version }}
+          CODE: ${{ steps.version.outputs.code }}
+        run: |
+          READY=$HAS_KEY
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then READY=false; echo "::notice::Veröffentlicht wird nur von main."; fi
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "::warning title=Schlüssel fehlt::Secrets RELEASE_KEYSTORE_B64 und RELEASE_KEYSTORE_PASS anlegen, siehe docs/veroeffentlichen.md."
+          fi
+          NEW=true
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then NEW=false; fi
+          for l in de-DE en-US; do
+            F="fdroid/metadata/de.leaced.hubcompanion/$l/changelogs/$CODE.txt"
+            [ -s "$F" ] || { echo "::error::Neuerungen fehlen: $F"; exit 1; }
+          done
+          { echo "ready=$READY"; echo "new=$NEW"; } | tee -a "$GITHUB_OUTPUT"
+
+  android:
+    name: Android
+    needs: plan
+    if: needs.plan.outputs.ready == 'true' && needs.plan.outputs.new == 'true'
+    uses: ./.github/workflows/android.yml
+    with: { release: true }
+    secrets: inherit
+
+  smoke:
+    name: Startet die App?
+    needs: android
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: hub-companion-android }
+      - name: KVM freigeben
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # Diese Images führen auch arm64-Bibliotheken aus: Getestet wird genau die APK, die herauskommt.
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: bash scripts/smoke.sh hub-companion-arm64.apk
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with: { name: smoke, path: smoke, retention-days: 14 }
+
+  publish:
+    name: GitHub-Release
+    needs: [plan, smoke]
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: hub-companion-android }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          CODE: ${{ needs.plan.outputs.code }}
+        run: |
+          APK="hub-companion-$VERSION.apk"
+          mv hub-companion-arm64.apk "$APK"
+          M=fdroid/metadata/de.leaced.hubcompanion
+          { cat "$M/de-DE/changelogs/$CODE.txt"; printf '\n\n---\n\n'; cat "$M/en-US/changelogs/$CODE.txt"; } > notes.md
+          gh release create "v$VERSION" "$APK" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Hub Companion $VERSION" --notes-file notes.md
+
+  fdroid:
+    name: F-Droid-Repo
+    needs: [plan, publish]
+    # auch, wenn es keine neue Version gab (dann sind die Jobs davor übersprungen)
+    if: ${{ !failure() && !cancelled() && needs.plan.outputs.ready == 'true' }}
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      # Das Repo entsteht jedes Mal neu aus den APKs der letzten GitHub-Releases
+      - name: APKs holen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir apks
+          gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 5 --json tagName --jq '.[].tagName' |
+            while read -r tag; do gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir apks; done
+          ls -l apks
+      - name: Repo erzeugen
+        env:
+          KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+          FDROID_KEY_PASS: ${{ secrets.RELEASE_KEYSTORE_PASS }}
+        run: scripts/fdroid.sh apks public
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: public }
+      - id: deploy
+        uses: actions/deploy-pages@v5

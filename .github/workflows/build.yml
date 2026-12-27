@@ -4,9 +4,9 @@ on:
   push:
     branches: [main]
     # Reine Doku-/Konfig-Änderungen brauchen keinen App-Build (remote.json lädt die App selbst).
-    paths-ignore: ["**.md", "config/**", "renovate.json", ".github/workflows/renovate.yml", ".github/workflows/deps-report.yml"]
+    paths-ignore: ["**.md", "config/**", "fdroid/**", scripts/fdroid.sh, scripts/site.py, .github/workflows/release.yml, "renovate.json", ".github/workflows/renovate.yml", ".github/workflows/deps-report.yml"]
   pull_request:
-    paths-ignore: ["**.md", "config/**", "renovate.json", ".github/workflows/renovate.yml", ".github/workflows/deps-report.yml"]
+    paths-ignore: ["**.md", "config/**", "fdroid/**", scripts/fdroid.sh, scripts/site.py, .github/workflows/release.yml, "renovate.json", ".github/workflows/renovate.yml", ".github/workflows/deps-report.yml"]
   workflow_dispatch:
 
 concurrency:
@@ -69,100 +69,12 @@ jobs:
   #           src-tauri/target/release/bundle/deb/*.deb
   #         if-no-files-found: error
 
+  # Testversion als Artefakt. Veröffentlicht wird mit release.yml.
   android:
-    name: Android (APK)
+    name: Android
     needs: check
-    runs-on: ubuntu-26.04
-    env:
-      # Test-Builds: schneller kompilieren statt maximal klein (Fat-LTO + 1 Codegen-Unit dauert lange).
-      # Für echte Releases diese Zeilen weglassen → Profil aus Cargo.toml.
-      CARGO_PROFILE_RELEASE_LTO: "thin"
-      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
-      CARGO_INCREMENTAL: "0"
-      # R8 in Test-Builds aus (siehe app/build.gradle.kts), in Releases an.
-      ORG_GRADLE_PROJECT_hubTestBuild: "true"
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          cache: npm
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          # 26: neueste Version, auf der Gradle 9.9 läuft (27 wird noch nicht unterstützt)
-          java-version: 26
-      # Cacht Gradle-Abhängigkeiten und den Wrapper (spart das Herunterladen bei jedem Lauf).
-      - uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-      # Android SDK ist auf den GitHub-Runnern vorinstalliert ($ANDROID_HOME).
-      - name: NDK finden
-        run: |
-          if [ -n "$ANDROID_NDK_LATEST_HOME" ] && [ -d "$ANDROID_NDK_LATEST_HOME" ]; then
-            NDK="$ANDROID_NDK_LATEST_HOME"
-          else
-            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;27.2.12479018" > /dev/null
-            NDK="$ANDROID_HOME/ndk/27.2.12479018"
-          fi
-          echo "NDK_HOME=$NDK" >> "$GITHUB_ENV"
-          echo "NDK: $NDK"
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android
-      - uses: Swatinem/rust-cache@v2.9.3
-        with:
-          workspaces: src-tauri
-          shared-key: android
-      - run: npm ci
-      - name: Bauen (arm64)
-        run: npx tauri android build --apk --target aarch64
-      - name: Signieren (Entwickler-Schlüssel)
-        run: |
-          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          APK=$(find src-tauri/gen/android -name "*-release-unsigned.apk" | head -1)
-          echo "APK: $APK"
-          "$BT/zipalign" -f -p 4 "$APK" aligned.apk
-          "$BT/apksigner" sign --ks android/dev-release.jks --ks-pass pass:hubcompanion-dev \
-            --key-pass pass:hubcompanion-dev --ks-key-alias dev --out hub-companion-arm64.apk aligned.apk
-          "$BT/apksigner" verify hub-companion-arm64.apk
-          ls -lh hub-companion-arm64.apk
-      - uses: actions/upload-artifact@v7
-        with:
-          name: hub-companion-android
-          path: hub-companion-arm64.apk
-          if-no-files-found: error
-
-  # --- Später: F-Droid-Repo über GitHub Pages (Repo wird öffentlich) ---------------
-  # Voraussetzungen:
-  #   - Secrets: ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASS (fester App-Schlüssel statt dev-release.jks)
-  #              FDROID_KEYSTORE_B64, FDROID_KEYSTORE_PASS (Schlüssel für den Repo-Index)
-  #   - Versionsnummer/versionCode aus semantic-release (conventional commits)
-  #   - GitHub Pages: Quelle "GitHub Actions"
-  #
-  # fdroid:
-  #   name: F-Droid-Repo
-  #   needs: android
-  #   if: github.ref == 'refs/heads/main'
-  #   runs-on: ubuntu-26.04
-  #   permissions: { pages: write, id-token: write }
-  #   environment: { name: github-pages }
-  #   steps:
-  #     - uses: actions/checkout@v7
-  #     - uses: actions/download-artifact@v8
-  #       with: { name: hub-companion-android, path: fdroid/repo }
-  #     - run: sudo apt-get update && sudo apt-get install -y fdroidserver
-  #     - name: Repo-Index erzeugen
-  #       working-directory: fdroid
-  #       run: |
-  #         echo "$FDROID_KEYSTORE_B64" | base64 -d > keystore.p12
-  #         # config.yml mit repo_url, repo_name, keystore, keystorepass, keypass, repo_keyalias
-  #         fdroid update --create-metadata --pretty
-  #       env:
-  #         FDROID_KEYSTORE_B64: ${{ secrets.FDROID_KEYSTORE_B64 }}
-  #     - uses: actions/upload-pages-artifact@v5
-  #       with: { path: fdroid/repo }
-  #     - uses: actions/deploy-pages@v5
+    uses: ./.github/workflows/android.yml
+    secrets: inherit
 
   # --- Später: Flatpak ---------------------------------------------------------
   # Manifest unter flatpak/de.leaced.hubcompanion.yml (Runtime org.gnome.Platform, bringt WebKitGTK mit).

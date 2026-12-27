@@ -1,0 +1,8 @@
+Erste Version im F-Droid-Repo.
+
+Seit den letzten Testversionen:
+* Profile mit Links, Pronomen und Rollen
+* Live-Übersetzungen am Vortrag und als Filter
+* Tauschbörsen zum Lesen, Badges mit eigener Seite
+* Assemblies und Projekte erscheinen sofort, auch ohne Netz
+* Bekannte Veranstaltungen gelten nicht mehr als neu

@@ -1,0 +1,8 @@
+First version in the F-Droid repo.
+
+Since the last test versions:
+* Profiles with links, pronouns and roles
+* Live translations shown for talks and as a filter
+* Exchanges can be read, badges have their own page
+* Assemblies and projects appear instantly, also offline
+* Known events are no longer reported as new

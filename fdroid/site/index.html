@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hub Companion – inoffizielle App für den Hub</title>
+    <meta name="description" content="Inoffizielle App für den Hub des Chaos Communication Congress, über F-Droid." />
+    <link rel="icon" href="icon.png" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#f6f7f4, #001100);
+        --card: light-dark(#fff, #232623);
+        --text: light-dark(#141a14, #ebf0eb);
+        --muted: light-dark(#4d574d, #a9b3a9);
+        --line: light-dark(#c9d1c9, #3b413b);
+        --link: light-dark(#8a4300, #ffc266);
+        --action: light-dark(#8a4300, #ff8a2f);
+        --on-action: light-dark(#fff, #001100);
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--text); font: 1.0625rem/1.6 system-ui, sans-serif; overflow-wrap: anywhere; }
+      main { max-width: 42rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+      header { display: flex; align-items: center; gap: 1rem; }
+      header img { width: 4.5rem; height: 4.5rem; border-radius: 1rem; }
+      h1 { margin: 0; font-size: 1.9rem; line-height: 1.2; }
+      h2 { margin: 2.5rem 0 0.5rem; font-size: 1.3rem; }
+      p { margin: 0.5rem 0; }
+      .muted { color: var(--muted); }
+      a { color: var(--link); }
+      .button { display: inline-block; margin: 0.75rem 0; padding: 0.7rem 1.2rem; border-radius: 0.5rem; background: var(--action); color: var(--on-action); font-weight: 700; text-decoration: none; }
+      :focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
+      ol { padding-left: 1.4rem; }
+      li { margin: 0.5rem 0; }
+      .card { margin-top: 1rem; padding: 1rem 1.25rem; background: var(--card); border: 1px solid var(--line); border-radius: 0.75rem; }
+      code { font-size: 0.95em; }
+      .qr { width: 13rem; max-width: 100%; padding: 0.5rem; background: #fff; border-radius: 0.5rem; }
+      .qr svg { display: block; width: 100%; height: auto; }
+      section[lang="en"] { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="icon.png" alt="" />
+        <div>
+          <h1>Hub Companion</h1>
+          <p class="muted">Inoffizielle App für den Hub des Chaos Communication Congress. Nicht vom CCC.</p>
+        </div>
+      </header>
+
+      <h2>Mit F-Droid installieren</h2>
+      <ol>
+        <li>Installiere <a href="https://f-droid.org">F-Droid</a>, falls du es noch nicht hast.</li>
+        <li>Tippe auf dem Handy auf diesen Knopf und bestätige, dass du das Repo hinzufügen willst:<br /><a class="button" href="{{APP_LINK}}">Repo in F-Droid öffnen</a></li>
+        <li>Suche in F-Droid nach „Hub Companion“ und installiere die App. Neue Versionen kommen dann von selbst.</li>
+      </ol>
+
+      <div class="card">
+        <p>Oder von Hand: In F-Droid unter <em>Einstellungen → Paketquellen</em> auf <em>+</em> tippen und den Code scannen oder die Adresse eingeben.</p>
+        <div class="qr" role="img" aria-label="QR-Code mit der Adresse des Repos">{{QR}}</div>
+        <p>Adresse:<br /><code>{{ADDRESS}}</code></p>
+        <p>Fingerabdruck:<br /><code>{{FINGERPRINT}}</code></p>
+      </div>
+
+      <h2>Ohne F-Droid</h2>
+      <p><a href="{{APK}}">APK herunterladen</a> (Version {{VERSION}}, ab Android 7, 64-Bit-ARM). Updates holst du dir dann selbst.</p>
+
+      <h2>Vorher eine Testversion benutzt?</h2>
+      <p>Die Testversionen von GitHub hatten einen anderen Schlüssel. Deinstalliere sie einmal und melde dich danach neu an. Deine Favoriten liegen im Hub und bleiben erhalten.</p>
+
+      <p><a href="https://github.com/Leaced/hub-app">Quellcode</a> · <a href="https://github.com/Leaced/hub-app/releases">Neuerungen</a> · <a href="https://github.com/Leaced/hub-app/issues">Fehler melden</a></p>
+
+      <section lang="en">
+        <h2>English</h2>
+        <p>Hub Companion is an unofficial app for the Hub of the Chaos Communication Congress. It is not made by the CCC.</p>
+        <p>Install <a href="https://f-droid.org">F-Droid</a>, <a href="{{APP_LINK}}">add this repo</a> (or scan the code above) and search for “Hub Companion”. Without F-Droid, <a href="{{APK}}">download the APK</a> (version {{VERSION}}, Android 7 or later, 64-bit ARM). If you used a test build from GitHub before, uninstall it once, as it was signed with a different key. Your favourites are stored in the Hub.</p>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,114 @@
+name: Android-APK
+
+# Baut und signiert die APK (arm64). Wird von build.yml (Testversion) und release.yml benutzt.
+# Ergebnis: Artefakt „hub-companion-android“ mit hub-companion-arm64.apk.
+on:
+  workflow_call:
+    inputs:
+      release:
+        description: Veröffentlichung – mit R8 und voller Optimierung (dauert deutlich länger)
+        type: boolean
+        default: false
+    secrets:
+      RELEASE_KEYSTORE_B64: { required: false }
+      RELEASE_KEYSTORE_PASS: { required: false }
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Bauen
+    runs-on: ubuntu-26.04
+    env:
+      # Test-Builds: schneller kompilieren statt maximal klein. Releases: wie in Cargo.toml.
+      CARGO_PROFILE_RELEASE_LTO: ${{ inputs.release && 'fat' || 'thin' }}
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: ${{ inputs.release && '1' || '16' }}
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@v7
+      # R8 in Test-Builds aus (siehe app/build.gradle.kts), in Releases an.
+      - if: ${{ !inputs.release }}
+        run: echo "ORG_GRADLE_PROJECT_hubTestBuild=true" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          # 26: neueste Version, auf der Gradle 9.9 läuft (27 wird noch nicht unterstützt)
+          java-version: 26
+      # Cacht Gradle-Abhängigkeiten und den Wrapper (spart das Herunterladen bei jedem Lauf).
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' || inputs.release }}
+      # Android SDK ist auf den GitHub-Runnern vorinstalliert ($ANDROID_HOME).
+      - name: NDK finden
+        run: |
+          if [ -n "$ANDROID_NDK_LATEST_HOME" ] && [ -d "$ANDROID_NDK_LATEST_HOME" ]; then
+            NDK="$ANDROID_NDK_LATEST_HOME"
+          else
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;27.2.12479018" > /dev/null
+            NDK="$ANDROID_HOME/ndk/27.2.12479018"
+          fi
+          echo "NDK_HOME=$NDK" >> "$GITHUB_ENV"
+          echo "NDK: $NDK"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: src-tauri
+          shared-key: ${{ inputs.release && 'android-release' || 'android' }}
+      - run: npm ci
+      - name: Bauen (arm64)
+        run: npx tauri android build --apk --target aarch64
+      - name: APK bereitlegen
+        run: |
+          mkdir unsigned
+          cp "$(find src-tauri/gen/android -name '*-release-unsigned.apk' | head -1)" unsigned/unsigned.apk
+          cp -r src-tauri/gen/android/app/build/outputs/mapping unsigned/ 2>/dev/null || true
+          ls -lR unsigned
+      - uses: actions/upload-artifact@v7
+        with:
+          name: hub-companion-unsigned
+          path: unsigned
+          retention-days: 7
+          if-no-files-found: error
+
+  # Eigener Job: Der Schlüssel kommt nie auf den Rechner, auf dem fremder Code (npm, Gradle, Cargo) läuft.
+  sign:
+    name: Signieren
+    needs: build
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: hub-companion-unsigned, path: unsigned }
+      - name: Signieren
+        env:
+          # Den echten Schlüssel gibt es nur für main, nie für Pull Requests
+          KEYSTORE_B64: ${{ github.ref == 'refs/heads/main' && secrets.RELEASE_KEYSTORE_B64 || '' }}
+          KEYSTORE_PASS: ${{ github.ref == 'refs/heads/main' && secrets.RELEASE_KEYSTORE_PASS || '' }}
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/zipalign" -f -p 4 unsigned/unsigned.apk aligned.apk
+          if [ -n "$KEYSTORE_B64" ]; then
+            base64 -d <<< "$KEYSTORE_B64" > "$RUNNER_TEMP/release.p12"
+            KS="$RUNNER_TEMP/release.p12" ALIAS=app
+          else
+            echo "::notice::Entwickler-Schlüssel – die APK lässt sich nicht über die Version aus F-Droid installieren."
+            KS=android/dev-release.jks ALIAS=dev KEYSTORE_PASS=hubcompanion-dev
+          fi
+          export KEYSTORE_PASS
+          "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$ALIAS" --ks-pass env:KEYSTORE_PASS --key-pass env:KEYSTORE_PASS \
+            --out hub-companion-arm64.apk aligned.apk
+          rm -f "$RUNNER_TEMP/release.p12"
+          "$BT/apksigner" verify --print-certs hub-companion-arm64.apk
+          ls -lh hub-companion-arm64.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: hub-companion-android
+          path: hub-companion-arm64.apk
+          if-no-files-found: error

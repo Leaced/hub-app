@@ -1,0 +1,14 @@
+Der Hub des Chaos Communication Congress als App: Fahrplan, Assemblies, Projekte, Wiki, Badges und Nachrichten, aufgebaut wie im Hub und angepasst für das Handy. Inoffiziell, nicht vom CCC.
+
+* Fahrplan als Liste und Kalender, auch ohne Netz, mit Self-organized Sessions, Filtern und Suche
+* Favoriten aus deinem Hub-Konto, Erinnerungen und Meldungen bei Änderungen
+* Live-Übersetzungen und Gebärdensprache am Vortrag, danach filtern
+* Assemblies, Projekte, Profile, Wiki und Tauschbörsen
+* Badges sammeln: QR-Code scannen oder Link einfügen
+* Nachrichten lesen und schreiben
+* Import der Favoriten aus EventFahrplan
+* Links zu Livestreams, Aufzeichnungen und c3nav
+
+Du brauchst ein Konto im Hub. Die App verbindet sich in drei Schritten damit. Der Zugang liegt verschlüsselt auf dem Gerät.
+
+Keine Werbung, kein Tracking, keine Google-Dienste. Fehlerberichte verschickt die App nie von selbst.

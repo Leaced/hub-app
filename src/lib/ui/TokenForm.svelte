@@ -212,11 +212,9 @@
       <div><Button variant="ghost" onclick={() => ((replacing = false), (error = ""))}>{t({ de: "Abbrechen", en: "Cancel" })}</Button></div>
     {/if}
   {/if}
-  <p class="small muted">
-    {vault.used
-      ? t({ de: "Der Token liegt verschlüsselt auf diesem Gerät.", en: "The token is stored encrypted on this device." })
-      : t({ de: "Der Token wird unverschlüsselt im App-Datenordner gespeichert.", en: "The token is stored unencrypted in the app data folder." })}
-  </p>
+  {#if !vault.used}
+    <p class="small muted">{t({ de: "Der Token wird unverschlüsselt im App-Datenordner gespeichert.", en: "The token is stored unencrypted in the app data folder." })}</p>
+  {/if}
 </div>
 
 <style>
@@ -230,6 +228,7 @@
     margin: 0;
     padding-left: 1.4rem;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
   }
   .step-action {
@@ -243,10 +242,8 @@
     font-family: var(--font-mono);
     font-size: var(--fs-small);
   }
-  .token-form {
-    flex-wrap: nowrap;
-  }
   .input {
+    flex-basis: 9rem;
     min-width: 0;
     min-height: 2.75rem;
     padding: 0 var(--space-3);

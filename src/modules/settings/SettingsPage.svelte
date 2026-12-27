@@ -1,199 +1,108 @@
+<!--
+  Einstellungen: nur, was man einstellen kann – keine Erklärungen, keine Anzeigen zum Zustand der App.
+-->
 <script lang="ts">
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   let { params: _params }: { params: string[] } = $props();
-  import { getEvent } from "$lib/config/events";
-  import { href } from "$lib/core/router.svelte";
-  import { crashes } from "$lib/crash/reports.svelte";
-  import { features, loadFeatures } from "$lib/hub/features.svelte";
-  import { hubSite, loadHubSite } from "$lib/hub/site.svelte";
-  import EventSelect from "$lib/ui/EventSelect.svelte";
-  import { refreshRemoteConfig, remote } from "$lib/config/remote.svelte";
   import { t } from "$lib/core/i18n";
+  import { href } from "$lib/core/router.svelte";
   import { settings, updateSettings } from "$lib/core/settings.svelte";
-  import TokenForm from "$lib/ui/TokenForm.svelte";
-  import FilePicker from "../import/FilePicker.svelte";
-  import NotifySettings from "./NotifySettings.svelte";
+  import { crashes } from "$lib/crash/reports.svelte";
   import { forgetSite } from "$lib/hub/leaving.svelte";
-  import Button from "$lib/ui/Button.svelte";
+  import { nativeCall, nativeStatus } from "$lib/native/bridge";
+  import EventSelect from "$lib/ui/EventSelect.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
+  import TokenForm from "$lib/ui/TokenForm.svelte";
   import { THEMES } from "$themes/index";
-  import { systemFontScale } from "$lib/core/platform";
+  import NotifySettings from "./NotifySettings.svelte";
+  import "./settings.css";
 
   const FONT_SCALES = [0.875, 1, 1.125, 1.25, 1.5, 1.75, 2];
 
-  // Stand des Menüs, das die App aus dem Hub gelesen hat (0 = eingebautes Menü)
-  const menuAt = $derived(hubSite.key === `${getEvent(settings.eventId).id}:${settings.lang}` && hubSite.site?.nav ? hubSite.site.navAt : 0);
-  function reloadMenu() {
-    const ev = getEvent(settings.eventId);
-    void loadHubSite(ev, settings.lang, true);
-    void loadFeatures(ev, settings.lang, true);
-  }
-
-  let refreshing = $state(false);
-  let refreshMsg = $state("");
-  async function refresh() {
-    refreshing = true;
-    const ok = await refreshRemoteConfig();
-    refreshMsg = ok
-      ? t({ de: "Konfiguration aktualisiert.", en: "Configuration updated." })
-      : t({ de: "Konnte nicht geladen werden – eingebaute bzw. gespeicherte Werte bleiben aktiv.", en: "Could not load – built-in or cached values stay active." });
-    refreshing = false;
-  }
-
+  // Badge-Codes mit einer Kamera-App: Ab Android 12 muss man das einmal in den Systemeinstellungen einschalten (BadgeLink.kt)
+  let badgeLinksOff = $state(false);
+  const checkBadgeLinks = () => void nativeStatus().then((s) => (badgeLinksOff = s?.badgeLinks === "off"));
+  $effect(checkBadgeLinks);
 </script>
+
+<!-- Rückkehr aus den Android-Einstellungen -->
+<svelte:document onvisibilitychange={() => document.visibilityState === "visible" && checkBadgeLinks()} />
 
 <PageHeader title={t({ de: "Einstellungen", en: "Settings" })} />
 
 <div class="stack">
-  <EventSelect />
+  <section class="settings-group"><EventSelect /></section>
 
-  <label class="field">
-    <span>{t({ de: "Design", en: "Theme" })}</span>
-    <select value={settings.theme} onchange={(e) => updateSettings({ theme: e.currentTarget.value })}>
-      <option value="event">{t({ de: "Passend zur Veranstaltung", en: "Match event" })}</option>
-      <option value="auto">{t({ de: "Hell/Dunkel wie System", en: "Light/dark like system" })}</option>
-      {#each THEMES as th}<option value={th.id}>{th.label}</option>{/each}
-    </select>
-  </label>
-
-  <label class="field">
-    <span>{t({ de: "Schriftgröße (zusätzlich zum System)", en: "Text size (on top of system)" })}</span>
-    <select value={String(settings.fontScale)} onchange={(e) => updateSettings({ fontScale: Number(e.currentTarget.value) })}>
-      {#each FONT_SCALES as f}<option value={String(f)}>{Math.round(f * 100)} %</option>{/each}
-    </select>
-    <span class="small muted">
-      {t({
-        de: `Die Schriftgröße aus den Systemeinstellungen (${Math.round(systemFontScale() * 100)} %) wird übernommen.`,
-        en: `The system text size (${Math.round(systemFontScale() * 100)} %) is applied.`,
-      })}
-    </span>
-  </label>
-
-  <label class="field">
-    <span>{t({ de: "Sprache", en: "Language" })}</span>
-    <select value={settings.language} onchange={(e) => updateSettings({ language: e.currentTarget.value as "auto" | "de" | "en" })}>
-      <option value="auto">{t({ de: "Wie System", en: "System default" })}</option>
-      <option value="de">Deutsch</option>
-      <option value="en">English</option>
-    </select>
-  </label>
+  <section class="settings-group" aria-labelledby="look-title">
+    <h2 id="look-title">{t({ de: "Darstellung", en: "Appearance" })}</h2>
+    <label class="settings-row">
+      <span>{t({ de: "Design", en: "Theme" })}</span>
+      <select value={settings.theme} onchange={(e) => updateSettings({ theme: e.currentTarget.value })}>
+        <option value="event">{t({ de: "Wie Veranstaltung", en: "Match event" })}</option>
+        <option value="auto">{t({ de: "Hell/Dunkel wie System", en: "Light/dark like system" })}</option>
+        {#each THEMES as th (th.id)}<option value={th.id}>{th.label}</option>{/each}
+      </select>
+    </label>
+    <label class="settings-row">
+      <span>{t({ de: "Schriftgröße", en: "Text size" })}</span>
+      <select value={String(settings.fontScale)} onchange={(e) => updateSettings({ fontScale: Number(e.currentTarget.value) })}>
+        {#each FONT_SCALES as f (f)}<option value={String(f)}>{Math.round(f * 100)} %</option>{/each}
+      </select>
+    </label>
+    <label class="settings-row">
+      <span>{t({ de: "Sprache", en: "Language" })}</span>
+      <select value={settings.language} onchange={(e) => updateSettings({ language: e.currentTarget.value as "auto" | "de" | "en" })}>
+        <option value="auto">{t({ de: "Wie System", en: "System default" })}</option>
+        <option value="de">Deutsch</option>
+        <option value="en">English</option>
+      </select>
+    </label>
+  </section>
 
   <NotifySettings />
 
-  <section class="stack card">
-    <h2>{t({ de: "Konto", en: "Account" })} ({getEvent(settings.eventId).name})</h2>
+  <section class="settings-group" aria-labelledby="account-title">
+    <h2 id="account-title">{t({ de: "Konto", en: "Account" })}</h2>
     <TokenForm compact />
   </section>
 
-  <section class="stack card">
-    <h2>{t({ de: "Favoriten importieren", en: "Import favourites" })}</h2>
-    <p class="small muted">
-      {t({
-        de: "Aus einem Export der App „EventFahrplan“ (Text oder JSON). Vor dem Übernehmen siehst du eine Vorschau.",
-        en: "From an export of the “EventFahrplan” app (text or JSON). You see a preview before anything is imported.",
-      })}
-    </p>
-    <div class="row">
-      <FilePicker variant="ghost" />
-      <a class="link-btn" href={href("import")}>{t({ de: "So geht’s", en: "How it works" })}</a>
-    </div>
-  </section>
-
-  <section class="stack card">
-    <h2>{t({ de: "Externe Links", en: "External links" })}</h2>
-    <p class="small muted">
-      {settings.allowedSites.length
-        ? t({ de: "Diese Seiten öffnen ohne Rückfrage:", en: "These sites open without asking:" })
-        : t({ de: "Vor fremden Seiten fragt die App nach. Seiten, die du dort immer erlaubst, stehen dann hier.", en: "The app asks before opening external sites. Sites you always allow will be listed here." })}
-    </p>
-    {#if settings.allowedSites.length}
+  {#if settings.allowedSites.length}
+    <section class="settings-group" aria-labelledby="sites-title">
+      <h2 id="sites-title">{t({ de: "Ohne Rückfrage öffnen", en: "Open without asking" })}</h2>
       <ul class="sites">
         {#each settings.allowedSites as site (site)}
           <li>
             <span>{site.replace(/^https:\/\//, "")}</span>
-            <button aria-label={t({ de: `${site} nicht mehr erlauben`, en: `No longer allow ${site}` })} onclick={() => forgetSite(site)}><Icon name="x-lg" /></button>
+            <button aria-label={t({ de: `${site} entfernen`, en: `Remove ${site}` })} onclick={() => forgetSite(site)}><Icon name="x-lg" /></button>
           </li>
         {/each}
       </ul>
+    </section>
+  {/if}
+
+  <section class="settings-group links">
+    <a class="settings-row" href={href("import")}><span>{t({ de: "Favoriten importieren", en: "Import favourites" })}</span><Icon name="chevron-right" /></a>
+    {#if badgeLinksOff}
+      <button class="settings-row" onclick={() => nativeCall("openByDefaultSettings").catch(() => {})}>
+        <span>{t({ de: "Badge-Links in der App öffnen", en: "Open badge links in the app" })}</span><Icon name="box-arrow-up-right" />
+      </button>
     {/if}
+    <a class="settings-row" href={href("crash")}>
+      <span>{t({ de: "Fehlerberichte", en: "Error reports" })}{crashes.list.length ? ` (${crashes.list.length})` : ""}</span><Icon name="chevron-right" />
+    </a>
   </section>
 
-  <section class="stack card">
-    <h2>{t({ de: "Menü", en: "Menu" })}</h2>
-    <p class="small muted">
-      {t({
-        de: "Das Menü kommt direkt aus dem Hub dieser Veranstaltung. Neue Seiten erscheinen automatisch.",
-        en: "The menu comes straight from this event's Hub. New pages appear automatically.",
-      })}
-    </p>
-    <p class="small" aria-live="polite">
-      {menuAt
-        ? `${t({ de: "Aus dem Hub gelesen:", en: "Read from the Hub:" })} ${new Date(menuAt).toLocaleString(settings.lang)}`
-        : t({ de: "Der Hub war noch nicht lesbar – es gilt das eingebaute Menü.", en: "The Hub could not be read yet – using the built-in menu." })}
-    </p>
-    <div>
-      <Button variant="ghost" icon="arrow-clockwise" disabled={features.checking || hubSite.loading} onclick={reloadMenu}>
-        {t({ de: "Jetzt neu laden", en: "Reload now" })}
-      </Button>
-    </div>
-  </section>
-
-  <section class="stack card">
-    <h2>{t({ de: "Fehlerberichte", en: "Error reports" })}</h2>
-    <p class="small muted">
-      {crashes.list.length
-        ? t({ de: `${crashes.list.length} gespeichert`, en: `${crashes.list.length} stored` })
-        : t({ de: "Keine Fehler aufgezeichnet.", en: "No errors recorded." })}
-    </p>
-    <div><a class="link-btn" href={href("crash")}>{t({ de: "Fehlerberichte ansehen", en: "View error reports" })}</a></div>
-  </section>
-
-  <section class="stack card">
-    <h2>{t({ de: "Konfiguration", en: "Configuration" })}</h2>
-    <p class="small muted">
-      {t({ de: "Veranstaltungen und Menüeinträge werden nachgeladen. Stand:", en: "Events and menu entries are loaded remotely. Status:" })}
-      {remote.source === "builtin"
-        ? t({ de: "eingebaut", en: "built-in" })
-        : `${remote.source === "network" ? t({ de: "aktuell", en: "current" }) : t({ de: "zwischengespeichert", en: "cached" })}, ${new Date(remote.updatedAt ?? "").toLocaleString(settings.lang)}`}
-    </p>
-    <div>
-      <Button variant="ghost" icon="arrow-clockwise" disabled={refreshing} onclick={refresh}>
-        {t({ de: "Jetzt aktualisieren", en: "Refresh now" })}
-      </Button>
-    </div>
-    {#if refreshMsg}<p class="small">{refreshMsg}</p>{/if}
-  </section>
-
-  <p class="small muted">
-    {t({
-      de: "Inoffizielle App, nicht vom CCC. Daten: Hub-API. Quellcode: MIT.",
-      en: "Unofficial app, not by the CCC. Data: Hub API. Source code: MIT.",
-    })}
-  </p>
+  <p class="small muted">Hub Companion {__APP_VERSION__} · {t({ de: "Inoffizielle App, nicht vom CCC", en: "Unofficial app, not by the CCC" })}</p>
 </div>
 
 <style>
-  .field {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-1);
-  }
-  select {
-    min-height: 2.75rem;
-    padding: 0 var(--space-3);
-    background: var(--c-surface);
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius);
-  }
-  .card {
-    background: var(--c-surface);
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius-lg);
-    padding: var(--space-3);
-  }
-  h2 {
+  p {
     margin: 0;
+  }
+  .links {
+    gap: 0;
+    padding-block: var(--space-1);
   }
   .sites {
     margin: 0;
@@ -205,7 +114,6 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
-    overflow-wrap: anywhere;
   }
   .sites button {
     flex: none;
@@ -215,10 +123,5 @@
     border: 0;
     color: var(--c-text);
     cursor: pointer;
-  }
-  .link-btn {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
   }
 </style>

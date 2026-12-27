@@ -26,7 +26,6 @@ import org.json.JSONObject
  *     („messages“ enthält den Token und liegt verschlüsselt, siehe Vault)
  *   vaultGet/vaultSet value: API-Tokens je Veranstaltung (JSON), verschlüsselt
  *   interval minutes: Hintergrundprüfung alle N Minuten (0 = aus)
- *   runNow: Hintergrundprüfung sofort einmal ausführen
  *   exactAlarmSettings: Systemeinstellung "Wecker & Erinnerungen" öffnen (Android 12+)
  *   notificationSettings: Benachrichtigungs-Einstellungen der App öffnen
  *   notify key, title, body, channel, route: sofort melden (route = Seite beim Antippen)
@@ -129,7 +128,6 @@ object NativeBridge {
         prefs.edit().putInt(ScheduleWatchWorker.KEY_INTERVAL, minutes).apply()
         ScheduleWatchWorker.enqueue(ctx, replace = true)
       }
-      "runNow" -> ScheduleWatchWorker.runOnce(ctx)
       "notify" -> ScheduleWatchWorker.notify(
         ctx, req.getString("key"), req.getString("channel"), req.getString("title"), req.optString("body"), req.optString("route"),
       )
@@ -163,8 +161,6 @@ object NativeBridge {
         val st = JSONObject()
         st.put("badgeLinks", BadgeLink.state(ctx))
         st.put("intervalMinutes", prefs.getInt(ScheduleWatchWorker.KEY_INTERVAL, 30))
-        st.put("lastRun", prefs.getLong(ScheduleWatchWorker.KEY_LAST_RUN, 0))
-        st.put("lastResult", prefs.getString(ScheduleWatchWorker.KEY_LAST_RESULT, "") ?: "")
         if (Build.VERSION.SDK_INT >= 31) {
           val am = ctx.getSystemService(android.app.AlarmManager::class.java)
           st.put("exactAlarms", am.canScheduleExactAlarms())

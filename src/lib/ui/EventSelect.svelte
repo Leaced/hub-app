@@ -15,7 +15,7 @@
     <option value={AUTO_EVENT}>{t({ de: "Automatisch", en: "Automatic" })} ({getEvent(AUTO_EVENT).name})</option>
     {#each getEvents() as ev (ev.id)}<option value={ev.id}>{ev.name}{ev.motto ? ` – ${ev.motto}` : ""}</option>{/each}
   </select>
-  <a class="small add" href={href("events")}><Icon name="plus-circle" /> {t({ de: "Veranstaltung hinzufügen oder suchen", en: "Add or find an event" })}</a>
+  <a class="small add" href={href("events")}><Icon name="plus-circle" /> {t({ de: "Weitere Veranstaltung", en: "Another event" })}</a>
 </div>
 
 <style>

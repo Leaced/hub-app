@@ -14,7 +14,6 @@ import androidx.core.content.ContextCompat
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
-import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.Worker
@@ -52,8 +51,6 @@ class ScheduleWatchWorker(context: Context, params: WorkerParameters) : Worker(c
     const val KEY_MESSAGES = "messages"
     const val KEY_SNAPSHOT = "snapshot"
     const val KEY_INTERVAL = "interval_minutes"
-    const val KEY_LAST_RUN = "last_run"
-    const val KEY_LAST_RESULT = "last_result"
     private const val WORK_NAME = "schedule-watch"
     private const val CHANNEL_CHANGES = "changes"
     private const val CHANNEL_MESSAGES = "messages"
@@ -75,10 +72,6 @@ class ScheduleWatchWorker(context: Context, params: WorkerParameters) : Worker(c
         .build()
       val policy = if (replace) ExistingPeriodicWorkPolicy.UPDATE else ExistingPeriodicWorkPolicy.KEEP
       wm.enqueueUniquePeriodicWork(WORK_NAME, policy, request)
-    }
-
-    fun runOnce(ctx: Context) {
-      WorkManager.getInstance(ctx).enqueue(OneTimeWorkRequestBuilder<ScheduleWatchWorker>().setConstraints(constraints()).build())
     }
 
     fun durationMinutes(v: String): Int {
@@ -184,10 +177,6 @@ class ScheduleWatchWorker(context: Context, params: WorkerParameters) : Worker(c
       try { Vault.put(prefs, KEY_MESSAGES, msgState.toString()) } catch (e: Exception) { /* nächstes Mal */ }
     }
 
-    prefs.edit()
-      .putLong(KEY_LAST_RUN, System.currentTimeMillis())
-      .putString(KEY_LAST_RESULT, results.joinToString(","))
-      .apply()
     return if (retry && results.isEmpty()) Result.retry() else Result.success()
   }
 

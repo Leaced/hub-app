@@ -22,7 +22,6 @@
   import PageHeader from "$lib/ui/PageHeader.svelte";
   import SearchField from "$lib/ui/SearchField.svelte";
   import BadgeTile from "./BadgeTile.svelte";
-  import CameraHint from "./CameraHint.svelte";
   import ManageBadges from "./ManageBadges.svelte";
   import QrScanner from "./QrScanner.svelte";
   import { scannerAvailable } from "./scanner";
@@ -190,7 +189,6 @@
     </form>
     {#if busy}<Spinner label={t({ de: "Wird eingelöst …", en: "Redeeming …" })} />{/if}
     {#if message}<p class="msg {message.kind}" role="status">{message.text}</p>{/if}
-    <CameraHint />
   </section>
 
   <nav class="tabs" aria-label="Badges">

@@ -7,14 +7,16 @@
 - Alle Netzwerkzugriffe über `src/lib/core/net.ts` (`httpRead`/`httpFetch`: HTTP-Plugin, Zeitüberschreitung). Kein eigenes `fetch` und keine Anfrage ohne Zeitgrenze. Große Antworten mit `readText(res, alive)` lesen: Abgebrochen wird, was hängt, nicht, was langsam ist.
 - Neue Domains für API oder Webansicht: `src-tauri/capabilities/default.json` bzw. `src-tauri/core/src/navigation.rs` (und `isCccHost` in `net.ts`) anpassen und begründen.
 - Vor dem Commit: `npm run check && npm test && npm run build`. Rust-Logik ohne Tauri liegt im Paket `src-tauri/core` (Navigationsregeln, Absturzbericht) und hat Unit-Tests: `cargo test -p hub-companion-core --manifest-path src-tauri/Cargo.toml` (läuft auch in der CI).
-- Gebaut wird in GitHub Actions (`.github/workflows/build.yml`); lokal fehlen meist Android-SDK und webkit2gtk.
+- Gebaut wird in GitHub Actions: `build.yml` (Prüfung, Test-APK), `android.yml` (bauen und signieren, von beiden benutzt), `release.yml` (Veröffentlichung). Lokal fehlen meist Android-SDK und webkit2gtk.
+- Neue Version (`docs/veroeffentlichen.md`): `node scripts/version.mjs x.y.z`, Neuerungen in `fdroid/metadata/…/changelogs/<code>.txt` (de-DE und en-US, für Nutzer geschrieben, höchstens 500 Zeichen), Commit `chore(release): x.y.z` auf `main`. Der Rest geht von selbst. Nur auf Wunsch veröffentlichen.
+- Der Signierschlüssel liegt nur in den Secrets, nie im Repo; er kommt nur in Schritte, in denen kein fremder Code läuft. Adresse und Fingerabdruck des F-Droid-Repos (README) dürfen sich nie ändern.
 - `src-tauri/gen/android` liegt im Repo und wird von Hand gepflegt (Manifest-Rechte, MainActivity.kt, ProGuard-Regeln). Nicht mit `tauri android init` überschreiben.
 - Offline-Daten (Fahrplan, Favoriten) über `src/lib/storage/idb.ts`.
 - Der Fingerabdruck für Fahrplanänderungen (schedule.json und Hub-Events) existiert doppelt: `src/lib/notify/diff.ts` und `ScheduleWatchWorker.kt` – immer beide gleich ändern.
 - Android-Schnittstellen: `window.HubCompanionSystem` (JavascriptInterface, auch für Hub-Seiten sichtbar → nur Harmloses wie fontScale) und `window.hubCompanionNative` (NativeBridge.kt, nur für App-Seiten → Zustand, Token). Nichts Sensibles über die erste.
 - Hub-Adressen nur über `src/lib/hub/links.ts`, Hub-Bezeichnungen (Event-Arten, Raumtypen …) über `src/lib/hub/labels.ts`.
 - Leitlinie: Die App soll sich wie der Hub anfühlen. Bei jeder Design-/Strukturentscheidung zuerst im Hub-Code nachsehen (plainui/jinja2, styles, create_conference.py) und für Mobilgeräte anpassen.
-- Priorität: Android-APK. Linux-Build ist vorerst auskommentiert (Ziel: Flatpak), F-Droid-Repo und Flatpak sind im Workflow skizziert.
+- Priorität: Android-APK. Linux-Build ist vorerst auskommentiert (Ziel: Flatpak), Flatpak ist im Workflow skizziert.
 - Barrierefreiheit ist Pflicht: semantisches HTML, alle Bedienelemente beschriftet (auch Icon-Knöpfe), Größen nur in rem (Schriftgröße ist einstellbar), Touch-Ziele ≥ 44 px, Fokus sichtbar, `prefers-reduced-motion` beachten, neue Dialoge mit Fokusführung und Escape.
 - Abhängigkeiten aktualisiert Renovate (täglich, `.github/workflows/renovate.yml`, Secret `RENOVATE_TOKEN`).
 - Ohne API-Token ist nur `login`, `events`, `crash` erreichbar (`PUBLIC_MODULES` in `src/modules/index.ts`).

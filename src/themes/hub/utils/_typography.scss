@@ -1,0 +1,111 @@
+.text-head {
+  font-family: $font-family-sans-serif;
+  font-size: 62.57709503173828px;
+  font-weight: 400;
+  line-height: normal;
+  letter-spacing: 0%;
+}
+
+.hub-text-main {
+  font-family: $font-family-sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0%;
+}
+
+.hub-text-details {
+  font-family: $font-family-sans-serif;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: normal;
+  letter-spacing: 0%;
+}
+
+.hub-head-page {
+  color: $hub-head-page-color;
+  font: $hub-head-page-font;
+  line-height: 130.19%;
+  letter-spacing: 0%;
+}
+
+.hub-head-main {
+  color: $hub-head-main-color;
+  font-family: $font-family-sans-serif;
+  font-size: 50px;
+  font-weight: 400;
+  line-height: 100%;
+  letter-spacing: -1%;
+}
+
+.hub-head-content {
+  font-family: $font-family-sans-serif;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 117.5%;
+  letter-spacing: 0%;
+}
+
+.hub-head-category {
+  font-family: $font-family-sans-serif;
+  font-size: 19px;
+  font-weight: 400;
+  line-height: normal;
+  letter-spacing: 0%;
+}
+
+.hub-tag {
+  font-family: $font-family-monospace;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 15px;
+  letter-spacing: 0%;
+}
+
+.hub-display-head {
+  font-family: $font-family-monospace;
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 117.5%;
+  letter-spacing: 0%;
+}
+
+.hub-display-subhead {
+  font-family: $font-family-monospace;
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 117.5%;
+  letter-spacing: 0%;
+}
+
+.hub-display-tag {
+  font-family: $font-family-monospace;
+  font-size: 14.25px;
+  font-weight: 400;
+  line-height: 19px;
+  letter-spacing: 0%;
+}
+
+.hub-head-category,
+.hub-head-main {
+  margin-bottom: 0;
+}
+
+.hub-text {
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+
+.hub-section-title {
+  color: $hub-section-title-color;
+  font: $hub-head-category-font;
+}
+
+.hub-text-list-item-title {
+  color: var(--bs-emphasis-color);
+  font-size: 1.5rem;
+  font-weight: 400;
+}
+
+.text-bg-body {
+  color: var(--bs-body-color);
+}

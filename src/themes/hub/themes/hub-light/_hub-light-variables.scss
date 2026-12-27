@@ -1,0 +1,28 @@
+@import "../../../../../node_modules/bootstrap/scss/functions";
+
+/* Copied over from bootstrap variables */
+
+$gray-200: #e9ecef !default;
+
+/* Light Hub variables */
+
+$body-secondary-bg-dark: $gray-200;
+
+$hub-event-list-upcoming-color: $body-color;
+$hub-event-list-upcoming-border: none;
+
+$hub-main-nav-category-font-weight: normal;
+$hub-main-nav-color: var(--bs-secondary-color);
+$hub-main-nav-bg: $body-bg;
+$hub-main-nav-bg-mobile: $body-bg;
+
+$hub-tag-disabled-bg: $gray-200;
+$hub-tag-disabled-color: $gray-500;
+$hub-tag-secondary-color: $white;
+$hub-tag-danger-color: $white;
+$hub-tag-success-color: $white;
+$hub-tag-user-color: $gray-200;
+
+$hub-list-item-bg: $gray-200;
+
+@import "../../../../../node_modules/bootstrap/scss/variables";

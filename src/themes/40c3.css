@@ -1,6 +1,9 @@
 /*
  * 40C3 "Model Citizens" – wie das Design „40C3“ im Hub.
  *
+ * Von Hand geschrieben, weil der Quelltext des Hub-Designs noch nicht vorliegt. Sobald es ihn gibt:
+ * nach hub/themes/ kopieren (hub/README.md), dann ersetzen dessen Werte die von [data-theme="40c3"].
+ *
  * Farben gemessen an Bildschirmfotos des Hubs vom 26.12.2026 (Firefox, Android): Grund, Karten,
  * Menü, Kacheln, Links, Überschriften-Block, Kategorien, Suchfeld. Grün, Blaugrün, Orange und
  * Rot stimmen mit https://github.com/weberval/40c3-badgemagic-rs-workshop überein, das sie aus

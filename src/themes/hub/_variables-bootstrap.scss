@@ -1,0 +1,36 @@
+@import "../../../node_modules/bootstrap/scss/functions";
+
+/* Copied over from bootstrap variables */
+
+$cyan: #0dcaf0 !default;
+$black: #000 !default;
+$gray-200: #e9ecef !default;
+$gray-300: #dee2e6 !default;
+$gray-700: #495057 !default;
+
+/* Bootstrap variables customisation */
+
+$secondary: $cyan !default;
+
+$body-bg: #000 !default;
+$body-color: $gray-300 !default;
+
+$body-bg-dark: #000 !default;
+$body-color-dark: $gray-300 !default;
+
+$body-emphasis-color: rgba(255, 255, 255, 1) !default;
+
+$body-secondary-color-dark: rgba(255, 255, 255, 0.65) !default;
+$body-secondary-bg-dark: #14171b !default;
+
+$link-decoration: none;
+$link-hover-decoration: underline;
+
+$spacers: (
+  0: 0,
+  1: 5px,
+  2: 10px,
+  3: 15px,
+  4: 20px,
+  5: 40px,
+);

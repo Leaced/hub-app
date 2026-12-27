@@ -1,0 +1,153 @@
+.hub-tags {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: map-get($spacers, 2);
+  /* to prevent overflow */
+  min-width: 0;
+}
+
+.hub-tag {
+  --hub-tag-bg: #{$hub-tag-bg};
+  --hub-tag-border: #{$hub-tag-border};
+  --hub-tag-color: #{$hub-tag-color};
+
+  background-color: var(--hub-tag-bg);
+  border-radius: var(--bs-border-radius) 0;
+  border: var(--hub-tag-border);
+  color: var(--hub-tag-color);
+  display: inline-flex;
+  gap: map-get($spacers, 1);
+  /* required for overflow texts */
+  min-width: 0;
+  overflow: hidden;
+  padding: $hub-tag-padding;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.hub-tag--outline {
+  --hub-tag-bg: #{$hub-tag-outline-bg};
+  --hub-tag-border: #{$hub-tag-outline-border};
+  --hub-tag-color: #{$hub-tag-outline-color};
+}
+
+.hub-tag--primary {
+  --hub-tag-bg: #{$hub-tag-primary-bg};
+  --hub-tag-border: #{$hub-tag-primary-border};
+  --hub-tag-color: #{$hub-tag-primary-color};
+}
+
+.hub-tag--outline-primary {
+  --hub-tag-bg: #{$hub-tag-outline-primary-bg};
+  --hub-tag-border: #{$hub-tag-outline-primary-border};
+  --hub-tag-color: #{$hub-tag-outline-primary-color};
+}
+
+.hub-tag--secondary {
+  --hub-tag-bg: #{$hub-tag-secondary-bg};
+  --hub-tag-border: #{$hub-tag-secondary-border};
+  --hub-tag-color: #{$hub-tag-secondary-color};
+}
+
+.hub-tag--outline-secondary {
+  --hub-tag-bg: #{$hub-tag-outline-secondary-bg};
+  --hub-tag-border: #{$hub-tag-outline-secondary-border};
+  --hub-tag-color: #{$hub-tag-outline-secondary-color};
+}
+
+.hub-tag--success {
+  --hub-tag-bg: #{$hub-tag-success-bg};
+  --hub-tag-border: #{$hub-tag-success-border};
+  --hub-tag-color: #{$hub-tag-success-color};
+}
+
+.hub-tag--outline-success {
+  --hub-tag-bg: #{$hub-tag-outline-success-bg};
+  --hub-tag-border: #{$hub-tag-outline-success-border};
+  --hub-tag-color: #{$hub-tag-outline-success-color};
+}
+
+.hub-tag--danger {
+  --hub-tag-bg: #{$hub-tag-danger-bg};
+  --hub-tag-border: #{$hub-tag-danger-border};
+  --hub-tag-color: #{$hub-tag-danger-color};
+}
+
+.hub-tag--outline-danger {
+  --hub-tag-bg: #{$hub-tag-outline-danger-bg};
+  --hub-tag-border: #{$hub-tag-outline-danger-border};
+  --hub-tag-color: #{$hub-tag-outline-danger-color};
+}
+
+.hub-tag--warning {
+  --hub-tag-bg: #{$hub-tag-warning-bg};
+  --hub-tag-border: #{$hub-tag-warning-border};
+  --hub-tag-color: #{$hub-tag-warning-color};
+}
+
+.hub-tag--outline-warning {
+  --hub-tag-bg: #{$hub-tag-outline-warning-bg};
+  --hub-tag-border: #{$hub-tag-outline-warning-border};
+  --hub-tag-color: #{$hub-tag-outline-warning-color};
+}
+
+.hub-tag--info {
+  --hub-tag-bg: #{$hub-tag-info-bg};
+  --hub-tag-border: #{$hub-tag-info-border};
+  --hub-tag-color: #{$hub-tag-info-color};
+}
+.hub-tag--outline-info {
+  --hub-tag-bg: #{$hub-tag-outline-info-bg};
+  --hub-tag-border: #{$hub-tag-outline-info-border};
+  --hub-tag-color: #{$hub-tag-outline-info-color};
+}
+
+.hub-tag--disabled {
+  --hub-tag-bg: #{$hub-tag-disabled-bg};
+  --hub-tag-border: #{$hub-tag-disabled-border};
+  --hub-tag-color: #{$hub-tag-disabled-color};
+}
+.hub-tag--outline-disabled {
+  --hub-tag-bg: #{$hub-tag-outline-disabled-bg};
+  --hub-tag-border: #{$hub-tag-outline-disabled-border};
+  --hub-tag-color: #{$hub-tag-outline-disabled-color};
+}
+
+.hub-tag--clear {
+  --hub-tag-bg: #{$hub-tag-clear-bg};
+  --hub-tag-border: #{$hub-tag-clear-border};
+  --hub-tag-color: #{$hub-tag-clear-color};
+  font-family: $font-family-sans-serif;
+  font-size: 16px;
+  padding: 0;
+  text-transform: none;
+}
+
+.hub-tag--user {
+  --hub-tag-bg: #{$hub-tag-user-bg};
+  --hub-tag-border: #{$hub-tag-user-border};
+  --hub-tag-color: #{$hub-tag-user-color};
+  border-radius: 0;
+}
+
+a.hub-tag:hover {
+  text-decoration: none;
+}
+
+.hub-tag__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* tag and user names keep the case they were entered with (iOS, Straße), uppercasing them would change them */
+.hub-tag--name {
+  text-transform: none;
+}
+
+.hub-tag-divider {
+  background-color: $hub-tag-divider-bg;
+  height: 1rem;
+  width: 2px;
+}

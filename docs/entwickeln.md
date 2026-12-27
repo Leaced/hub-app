@@ -36,7 +36,7 @@ src/
     storage/idb.ts         IndexedDB für Offline-Daten
     ui/                    Bausteine: Button, Async, ListEntry, PageHeader …
   modules/                 eine Seite je Ordner, Liste in index.ts
-  themes/                  Designs: base.css (Variablen und Grundstile) und eine Datei je Design
+  themes/                  Designs: base.css (Variablen und Grundstile), hub/ (aus dem Hub kopiert), eigene Dateien
 src-tauri/
   src/                     Fenster, Plugins
   core/                    Logik ohne Tauri mit Tests: erlaubte Adressen, Absturzbericht
@@ -58,12 +58,13 @@ Damit Links aus dem Hub in der App landen, die Adresse in `linkTarget()` (`src/l
 
 ## Neues Design
 
-1. `src/themes/<id>.css` anlegen und nur die nötigen Variablen aus `base.css` überschreiben:
-   ```css
-   [data-theme="<id>"] { --c-bg: #101010; --c-primary: #ff00aa; --font-heading: "…"; }
-   ```
-2. In `src/themes/index.ts` importieren und in `THEMES` eintragen.
-3. Bei Bedarf als `defaultTheme` einer Veranstaltung setzen (`config/remote.json` und `src/lib/config/events.ts`).
+**Aus dem Hub:** die Datei des Designs nach `src/themes/hub/themes/` kopieren, fertig. Es geht der Quelltext (`.scss`) oder
+die fertige Datei (`.css`), siehe [`src/themes/hub/README.md`](../src/themes/hub/README.md). Heißt das Design wie die
+Veranstaltung (`41c3`), gilt es für sie von selbst. Sonst als `defaultTheme` eintragen (`config/remote.json` und
+`src/lib/config/events.ts`). Was in der App anders sein soll, kommt in `src/themes/hub.css`.
+
+**Eigenes:** `src/themes/<id>.css` anlegen, nur die nötigen Variablen aus `base.css` überschreiben und in
+`src/themes/index.ts` eintragen (`OWN`).
 
 Komponenten benutzen nur die Variablen, nie feste Farben. Schriften nur mitliefern, wenn ihre Lizenz das erlaubt, und die
 Lizenz daneben legen.

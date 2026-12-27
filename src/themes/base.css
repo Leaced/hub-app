@@ -2,8 +2,8 @@
  * Design-Tokens und Grundstile.
  *
  * Komponenten benutzen AUSSCHLIESSLICH diese Variablen. Ein Design (Theme) ist
- * nur eine Datei, die einige davon überschreibt – siehe hub-dark.css als Vorlage
- * und docs/THEMES.md.
+ * nur eine Datei, die einige davon überschreibt – aus dem Hub übernommen (hub/README.md)
+ * oder von Hand geschrieben (40c3.css).
  *
  * Abstände folgen den Hub-Spacern (5/10/15/20/40 px).
  */

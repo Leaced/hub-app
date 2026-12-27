@@ -1,0 +1,88 @@
+.hub-header {
+  &__badge {
+    font-family: $font-family-base;
+    bottom: 0.5rem;
+    font-size: 0.66rem;
+    position: relative;
+    background-color: $secondary;
+    padding: 0.25em 0.35em;
+  }
+}
+
+.hub-search {
+  margin-top: 0.4rem;
+}
+
+.hub-top-nav {
+  align-items: center;
+  display: none;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+@include media-breakpoint-up(md) {
+  .hub-top-nav {
+    display: flex;
+  }
+}
+
+.hub-top-nav--breadcrumbs {
+  margin-bottom: 0.75rem;
+}
+
+.hub-head-page {
+  flex: 1;
+  margin-bottom: 0;
+}
+
+.hub-top-nav__buttons {
+  align-items: center;
+  display: flex;
+}
+
+.hub-top-nav__button {
+  align-items: center;
+  background: transparent;
+  color: $secondary;
+  border: 0;
+  display: flex;
+  position: relative;
+  text-decoration: none;
+}
+
+.hub-top-nav__button-icon {
+  font-size: 1.5625rem;
+}
+
+// Mobile drawer: the header buttons become labelled tiles with touch-sized targets
+.hub-navbar-buttons {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.hub-navbar-tile {
+  background: rgba(var(--bs-body-color-rgb), 0.06);
+  border-radius: $border-radius;
+  flex-direction: column;
+  gap: 0.25rem;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.25rem;
+  text-align: center;
+  width: 100%;
+
+  &.dropdown-toggle::after {
+    display: none;
+  }
+}
+
+.hub-navbar-tile__label {
+  font-size: 0.75rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.hub-breadcrumbs {
+  margin-bottom: 1.5rem;
+}

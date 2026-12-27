@@ -1,0 +1,6 @@
+/**
+ * Gets the rgb components from a hex colour.
+ */
+@function rgbc($color) {
+  @return red($color) + ", " + green($color) + ", " + blue($color);
+}

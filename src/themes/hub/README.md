@@ -1,0 +1,31 @@
+# Designs aus dem Hub
+
+Dieser Ordner entspricht `src/plainui/styles/` im [Hub-Quellcode](https://git.cccv.de/hub/hub) (MIT).
+Dateien des Hubs passen unverändert hinein.
+
+## Design hinzufügen
+
+Eine der beiden Dateien nach `themes/` kopieren:
+
+| | Aus dem Quellcode | Fertige Datei |
+| --- | --- | --- |
+| Datei | `src/plainui/styles/themes/41c3.scss` und der Ordner `41c3/` daneben | `static/plainui/themes/41c3.css`, wie der Hub sie ausliefert |
+| Ziel | `themes/41c3.scss`, `themes/41c3/` | `themes/41c3.css` |
+
+Beide ergeben dasselbe. Liegen beide da, zählt der Quellcode. Der Dateiname ist die ID des Designs, daraus wird auch
+der Name in der Auswahl.
+
+Schriften, wenn ihre Lizenz es erlaubt (Lizenztext dazulegen): `src/plainui/static/plainui/41c3/fonts/` nach
+`static/41c3/fonts/`. Fehlt eine Datei, nimmt die App eine Ersatzschrift.
+
+## Was die App daraus macht
+
+`vite.hub-designs.ts` übersetzt die Datei beim Bauen, `../hub-design.ts` liest daraus Farben, Schriften und Rundungen.
+Farben, die auf dem Grund schlecht lesbar wären, hellt sie auf oder dunkelt sie ab. Hintergrundbilder und besondere
+Regeln einzelner Hub-Seiten übernimmt sie nicht. Ergänzungen von Hand gehören in `../hub.css`.
+
+## Was hier liegt
+
+- Unverändert aus dem Hub: `_helpers.scss`, `_variables-*.scss`, `components/`, `utils/`, `themes/`. Kennt ein neues
+  Design eine Variable nicht, diese Dateien aus derselben Hub-Version mitkopieren.
+- Eigene, kürzere Fassungen: `_base.scss`, `_bootstrap.scss`, `_components.scss`, `_utils.scss`. **Nicht überschreiben.**

@@ -3,6 +3,7 @@ import { defineConfig } from "vitest/config";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
+import { hubDesigns } from "./vite.hub-designs.ts";
 
 const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string };
 
@@ -27,7 +28,7 @@ function iconFontWoff2Only(): Plugin {
 
 // https://v2.tauri.app/start/frontend/vite/
 export default defineConfig({
-  plugins: [iconFontWoff2Only(), svelte()],
+  plugins: [iconFontWoff2Only(), hubDesigns(), svelte()],
   // App-Version für Absturzberichte
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   resolve: {

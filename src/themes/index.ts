@@ -1,15 +1,15 @@
 /**
- * Theme-Registry.
+ * Designs der App.
  *
- * Neues Design:
- *   1. CSS-Datei in src/themes/ anlegen: [data-theme="meine-id"] { --c-bg: …; }
- *   2. Hier importieren und in THEMES eintragen.
+ * Design des Hubs: Datei nach src/themes/hub/themes/ kopieren, fertig (src/themes/hub/README.md).
+ * Eigenes Design: CSS-Datei wie 40c3.css anlegen, hier importieren und in OWN eintragen.
  */
-import { nativeAvailable, nativeCall } from "$lib/native/bridge";
+// Reihenfolge zählt: Ein Hub-Design ersetzt die Farben eines gleichnamigen eigenen, hub.css ergänzt zuletzt
 import "./base.css";
-import "./hub.css";
-import "./39c3.css";
 import "./40c3.css";
+import { hubDesigns } from "virtual:hub-designs";
+import "./hub.css";
+import { nativeAvailable, nativeCall } from "$lib/native/bridge";
 import { getEvent } from "$lib/config/events";
 
 export interface ThemeInfo {
@@ -18,23 +18,41 @@ export interface ThemeInfo {
   scheme: "dark" | "light";
 }
 
-export const THEMES: ThemeInfo[] = [
-  { id: "hub-dark", label: "Hub dunkel", scheme: "dark" },
-  { id: "hub-light", label: "Hub hell", scheme: "light" },
-  { id: "hub-high-contrast", label: "Hub hoher Kontrast", scheme: "dark" },
-  { id: "39c3", label: "39C3 Power Cycles", scheme: "dark" },
-  { id: "40c3", label: "40C3 Model Citizens", scheme: "dark" },
+const OWN: ThemeInfo[] = [
+  { id: "40c3", label: "40C3", scheme: "dark" },
   { id: "40c3-proportional", label: "40C3 (Proportionalschrift)", scheme: "dark" },
-  { id: "40c3-light", label: "40C3 Model Citizens hell", scheme: "light" },
+  { id: "40c3-light", label: "40C3 hell", scheme: "light" },
 ];
+
+/** Schönere Namen als der Dateiname */
+const LABELS: Record<string, string> = {
+  "hub-dark": "Hub dunkel",
+  "hub-light": "Hub hell",
+  "hub-high-contrast": "Hub hoher Kontrast",
+};
+
+/** Veranstaltungen (neueste zuerst), dann die allgemeinen Designs des Hubs */
+export const THEMES: ThemeInfo[] = [...OWN.filter((o) => !hubDesigns.some((h) => h.id === o.id)), ...hubDesigns.map((h) => ({ ...h, label: LABELS[h.id] ?? h.label }))].sort((a, b) => {
+  const general = (t: ThemeInfo) => t.id.startsWith("hub-");
+  const event = (t: ThemeInfo) => t.id.split("-")[0];
+  if (general(a) !== general(b)) return general(a) ? 1 : -1;
+  return general(a) || event(a) === event(b) ? 0 : event(b).localeCompare(event(a), "en", { numeric: true });
+});
+
+const known = (id: string) => THEMES.some((t) => t.id === id);
 
 /** Übersetzt die Einstellung ("event", "auto" oder eine ID) in eine konkrete Theme-ID. */
 export function resolveTheme(setting: string, eventId: string): string {
-  if (setting === "event") return getEvent(eventId).defaultTheme;
+  if (setting === "event") {
+    const { id, defaultTheme } = getEvent(eventId);
+    // Neue Veranstaltung ohne eigenes Design: gibt es inzwischen eines mit ihrem Namen, gilt das
+    if (known(id) && (defaultTheme === "hub-dark" || !known(defaultTheme))) return id;
+    return known(defaultTheme) ? defaultTheme : "hub-dark";
+  }
   if (setting === "auto") {
     return matchMedia("(prefers-color-scheme: light)").matches ? "hub-light" : "hub-dark";
   }
-  return THEMES.some((t) => t.id === setting) ? setting : "hub-dark";
+  return known(setting) ? setting : "hub-dark";
 }
 
 export function applyTheme(id: string): void {

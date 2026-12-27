@@ -1,0 +1,19 @@
+@import "../helpers";
+
+@import "./hub-light/hub-light-variables-bootstrap";
+@import "../variables-bootstrap";
+@import "../bootstrap";
+@import "./hub-light/hub-light-variables";
+@import "../variables-hub";
+
+@import "../utils";
+@import "../components";
+@import "../base";
+
+.hub-favorites .hub-event--past {
+  border: 1px solid $gray-500 !important;
+}
+
+.hub-favorites .hub-event--upcoming {
+  border: 1px solid $gray-700 !important;
+}

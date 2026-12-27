@@ -1,0 +1,32 @@
+@import "../helpers";
+
+@import "./39c3/fonts";
+@import "./39c3/39c3-variables-bootstrap";
+@import "../variables-bootstrap";
+@import "../bootstrap";
+@import "./39c3/39c3-variables";
+@import "../variables-hub";
+
+@import "../utils";
+@import "../components";
+@import "../base";
+
+.hub-section-title,
+.hub-head-page {
+  font-weight: 66;
+  font-variation-settings: "wght" 66;
+}
+
+body::after {
+  background-position: -50%;
+  background-repeat: repeat-y;
+  background: url(../39c3/39c3-bg.svg);
+  content: "";
+  height: 1400px;
+  left: -25px;
+  position: fixed;
+  top: -100px;
+  transform: rotate(-5deg);
+  width: 400px;
+  z-index: -1;
+}

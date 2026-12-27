@@ -1,0 +1,24 @@
+@font-face {
+  font-family: "Kario";
+  src:
+    local("Kario"),
+    url("../39c3/fonts/Kario39C3VarWEB-Roman.woff") format("woff"),
+    url("../39c3/fonts/Kario39C3VarWEB-Roman.woff2") format("woff2");
+  font-weight: bold;
+}
+
+@font-face {
+  font-family: "Officer Sans";
+  src:
+    local("Officer Sans"),
+    url("../39c3/fonts/OfficerSansWeb-Regular.woff") format("woff");
+  font-weight: normal;
+}
+
+@font-face {
+  font-family: "Officer Sans";
+  src:
+    local("Officer Sans Bold"),
+    url("../39c3/fonts/OfficerSansWeb-Bold.woff") format("woff");
+  font-weight: bold;
+}

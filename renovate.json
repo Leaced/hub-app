@@ -51,6 +51,13 @@
         "typescript"
       ],
       "allowedVersions": "<7"
+    },
+    {
+      "description": "Der Hub schreibt seine Designs für Sass 1.x (src/themes/hub), Vite verlangt es ebenfalls",
+      "matchPackageNames": [
+        "sass"
+      ],
+      "allowedVersions": "<2"
     }
   ]
 }

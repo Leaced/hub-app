@@ -1,0 +1,4 @@
+// Ersetzt _components.scss des Hubs: nur, woraus die App Werte liest (siehe ../hub-design.ts)
+@import "./components/header";
+@import "./components/nav";
+@import "./components/tags";

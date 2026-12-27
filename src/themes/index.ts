@@ -2,11 +2,11 @@
  * Designs der App.
  *
  * Design des Hubs: Datei nach src/themes/hub/themes/ kopieren, fertig (src/themes/hub/README.md).
- * Eigenes Design: CSS-Datei wie 40c3.css anlegen, hier importieren und in OWN eintragen.
+ * Eigenes Design: CSS-Datei wie 40c3-light.css anlegen, hier importieren und in OWN eintragen.
  */
 // Reihenfolge zählt: Ein Hub-Design ersetzt die Farben eines gleichnamigen eigenen, hub.css ergänzt zuletzt
 import "./base.css";
-import "./40c3.css";
+import "./40c3-light.css";
 import { hubDesigns } from "virtual:hub-designs";
 import "./hub.css";
 import { nativeAvailable, nativeCall } from "$lib/native/bridge";
@@ -18,14 +18,11 @@ export interface ThemeInfo {
   scheme: "dark" | "light";
 }
 
-const OWN: ThemeInfo[] = [
-  { id: "40c3", label: "40C3", scheme: "dark" },
-  { id: "40c3-proportional", label: "40C3 (Proportionalschrift)", scheme: "dark" },
-  { id: "40c3-light", label: "40C3 hell", scheme: "light" },
-];
+const OWN: ThemeInfo[] = [{ id: "40c3-light", label: "40C3 hell", scheme: "light" }];
 
 /** Schönere Namen als der Dateiname */
 const LABELS: Record<string, string> = {
+  "40c3-proportional": "40C3 (Proportionalschrift)",
   "hub-dark": "Hub dunkel",
   "hub-light": "Hub hell",
   "hub-high-contrast": "Hub hoher Kontrast",
@@ -36,7 +33,8 @@ export const THEMES: ThemeInfo[] = [...OWN.filter((o) => !hubDesigns.some((h) =>
   const general = (t: ThemeInfo) => t.id.startsWith("hub-");
   const event = (t: ThemeInfo) => t.id.split("-")[0];
   if (general(a) !== general(b)) return general(a) ? 1 : -1;
-  return general(a) || event(a) === event(b) ? 0 : event(b).localeCompare(event(a), "en", { numeric: true });
+  if (event(a) === event(b)) return a.id.length - b.id.length;
+  return general(a) ? 0 : event(b).localeCompare(event(a), "en", { numeric: true });
 });
 
 const known = (id: string) => THEMES.some((t) => t.id === id);

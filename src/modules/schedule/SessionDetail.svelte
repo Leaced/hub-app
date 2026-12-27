@@ -131,7 +131,7 @@
     {#if s.description && s.description !== s.abstract}<p class="text">{s.description}</p>{/if}
 
     {#if s.links.length}
-      <h2>{t({ de: "Links", en: "Links" })}</h2>
+      <h2 class="headline">{t({ de: "Links", en: "Links" })}</h2>
       <LinkList links={s.links} />
     {/if}
   </article>

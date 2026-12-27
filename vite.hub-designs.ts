@@ -60,12 +60,13 @@ export function hubDesigns(): Plugin {
         return `import "${CSS}";\nexport const hubDesigns = ${JSON.stringify(list)};`;
       }
       if (id !== "\0" + CSS) return null;
-      return designs()
-        .map(({ id: name, design }) => {
-          const vars = Object.entries(design.tokens).map(([k, v]) => `${k}:${v}`);
-          return `${bundledFonts(design.fonts).join("\n")}\n[data-theme="${name}"]{${[...vars, `color-scheme:${design.scheme}`].join(";")}}`;
-        })
-        .join("\n");
+      // Verwandte Designs bringen dieselben Schriften mit
+      const fonts = new Set(designs().flatMap((d) => bundledFonts(d.design.fonts)));
+      const themes = designs().map(({ id: name, design }) => {
+        const vars = Object.entries(design.tokens).map(([k, v]) => `${k}:${v}`);
+        return `[data-theme="${name}"]{${[...vars, `color-scheme:${design.scheme}`].join(";")}}`;
+      });
+      return [...fonts, ...themes].join("\n");
     },
     // „npm run dev“: geänderte und neue Dateien gleich zeigen
     configureServer(server) {

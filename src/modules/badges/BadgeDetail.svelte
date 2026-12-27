@@ -56,7 +56,7 @@
       {#if about}<p class="text">{about}</p>{/if}
 
       {#if others.length}
-        <h2>{t({ de: "Mehr von dieser Assembly", en: "More from this assembly" })}</h2>
+        <h2 class="headline">{t({ de: "Mehr von dieser Assembly", en: "More from this assembly" })}</h2>
         <div class="grid">
           {#each others as o (o.id)}<BadgeTile badge={o} owned={mine.has(o.id)} mark />{/each}
         </div>

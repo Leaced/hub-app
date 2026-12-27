@@ -1,0 +1,94 @@
+@import "./variables";
+
+$spacers: (
+  0: 0,
+  1: 5px,
+  2: 10px,
+  3: 15px,
+  4: 20px,
+  5: 40px,
+);
+
+$c40c3-subhead-bg-color: var(--bs-secondary);
+$c40c3-subhead-color: var(--bs-body-bg);
+$c40c3-subhead-padding: 0 0 0.5rem;
+
+$hub-head-page-color: $h40c3-color-0;
+$hub-head-category-font: normal 2rem "Jersey 10";
+$hub-head-page-font: 400 3rem "Jersey 10";
+$hub-head-page-line-height: 1;
+
+$hub-head-main-font-family: "Jersey 10";
+
+$hub-main-nav-color: #faf5f5;
+$hub-main-nav-bg: transparent;
+
+$hub-section-title-color: $h40c3-color-0;
+$hub-section-title-letter-spacing: 0.05em;
+$hub-section-title-padding: $c40c3-subhead-padding;
+
+$hub-layout-spacing: 1rem;
+$hub-layout-l-spacing: 4rem;
+
+$h40c3-card-bg: darken($h40c3-color-1, 24%);
+
+$h40c3-list-bg: darken($h40c3-color-1, 25%);
+
+/* Lists */
+
+$hub-list-item-bg: var(--bs-secondary-bg);
+
+/* Typography */
+
+$hub-list-item-title-font-family: $font-family-sans-serif;
+$hub-list-item-title-font-size: 1.25rem;
+$hub-list-item-title-line-height: 1;
+
+/* Events */
+
+$hub-event-name-font-family: $font-family-sans-serif;
+$hub-event-name-font-size: 1.25rem;
+
+$hub-event-list-now-bg: var(--bs-secondary-bg);
+
+$hub-event-list-now-bg: var(--bs-secondary-bg);
+$hub-event-list-now-border: 0;
+$hub-event-list-now-color: $h40c3-color-a;
+
+$hub-event-list-past-bg: var(--bs-secondary-bg);
+
+$hub-event-list-upcoming-bg: var(--bs-secondary-bg);
+$hub-event-list-upcoming-border: 0;
+$hub-event-list-upcoming-color: $h40c3-color-a;
+
+/* Tags */
+
+$hub-tag-disabled-bg: $gray-700;
+
+/* Cards */
+
+$hub-card-bg: var(--bs-secondary-bg);
+$hub-card-border: 0;
+$hub-card-border-radius: 0;
+$hub-card-border-top: $hub-card-border;
+
+/* Wiki */
+
+$hub-markdown-h1-color: $h40c3-color-0;
+$hub-markdown-h1-font-family: "Jersey 10";
+$hub-markdown-h1-font-size: 2.5rem;
+
+$hub-markdown-heading-bg-color: $h40c3-color-6;
+$hub-markdown-heading-color: $h40c3-color-b;
+$hub-markdown-heading-font-family: "Jersey 10";
+$hub-markdown-heading-letter-spacing: 0.05em;
+$hub-markdown-heading-padding: 0 0.5rem;
+$hub-markdown-heading-width: fit-content;
+
+/* Badges */
+
+$hub-badge-bg-image: url("../40c3/img/shield.svg");
+$hub-badge-color: $h40c3-color-b;
+
+$hub-badge-grey-bg-image: url("../40c3/img/shield-grey.svg");
+$hub-badge-grey-color: $gray-500;

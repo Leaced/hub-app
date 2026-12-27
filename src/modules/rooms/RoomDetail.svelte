@@ -83,7 +83,7 @@
     {#if room.tags?.length}<p class="small muted">#{room.tags.join(" #")}</p>{/if}
     <LinkList links={webLinks(room.links)} />
 
-    <h2>{t({ de: "Nächste Veranstaltungen", en: "Upcoming events" })}</h2>
+    <h2 class="headline">{t({ de: "Nächste Veranstaltungen", en: "Upcoming events" })}</h2>
     {#if upcoming.length}
       <ul class="sessions">
         {#each upcoming.slice(0, 20) as s (s.guid)}<SessionItem {s} {tz} {now} day />{/each}

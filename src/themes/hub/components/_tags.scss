@@ -13,7 +13,8 @@
   --hub-tag-color: #{$hub-tag-color};
 
   background-color: var(--hub-tag-bg);
-  border-radius: var(--bs-border-radius) 0;
+  align-items: center;
+  border-radius: $hub-tag-border-radius;
   border: var(--hub-tag-border);
   color: var(--hub-tag-color);
   display: inline-flex;
@@ -23,7 +24,7 @@
   overflow: hidden;
   padding: $hub-tag-padding;
   text-overflow: ellipsis;
-  text-transform: uppercase;
+  text-transform: $hub-tag-text-transform;
   white-space: nowrap;
 }
 
@@ -132,6 +133,50 @@
   border-radius: 0;
 }
 
+/* a tag whose explanation opens as a popover, see tag_with_help() in components/tagbox.html.j2 */
+.hub-tag--help {
+  cursor: pointer;
+  /* target size (WCAG 2.5.8) */
+  min-height: 1.5rem;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.hub-tag-help {
+  background-color: var(--bs-body-bg);
+  border: var(--bs-border-width) solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+  box-shadow: var(--bs-box-shadow);
+  color: var(--bs-body-color);
+  max-width: min(26rem, calc(100vw - #{map-get($spacers, 4)}));
+  padding: map-get($spacers, 3);
+
+  &::backdrop {
+    backdrop-filter: none;
+  }
+
+  /* below the tag, browsers without anchor positioning center it on the page */
+  @supports (position-area: bottom span-right) {
+    inset: auto;
+    margin: map-get($spacers, 1) 0;
+    position-area: bottom span-right;
+    position-try-fallbacks:
+      flip-block,
+      flip-inline,
+      flip-block flip-inline;
+
+    /* on small screens there is little space next to the tag: use the whole width */
+    @include media-breakpoint-down(sm) {
+      justify-self: anchor-center;
+      margin-inline: map-get($spacers, 2);
+      position-area: bottom span-all;
+      position-try-fallbacks: flip-block;
+    }
+  }
+}
+
 a.hub-tag:hover {
   text-decoration: none;
 }
@@ -150,4 +195,46 @@ a.hub-tag:hover {
   background-color: $hub-tag-divider-bg;
   height: 1rem;
   width: 2px;
+}
+
+/* Filter chips: neutral until selected, the selected state is filled. */
+.hub-tag.hub-filter {
+  --hub-tag-bg: transparent;
+  --hub-tag-border: 1px solid var(--hub-control-rule);
+  --hub-tag-color: var(--hub-ink);
+  border-radius: 999px;
+  font-size: 0.875rem;
+  padding: 0.25rem 0.75rem;
+  text-decoration: none;
+}
+
+.hub-tag.hub-filter:hover {
+  --hub-tag-bg: var(--hub-wash);
+}
+
+.hub-tag.hub-filter--active,
+.hub-tag.hub-filter--active:hover {
+  --hub-tag-bg: var(--hub-ink);
+  --hub-tag-border: 1px solid var(--hub-ink);
+  --hub-tag-color: var(--bs-body-bg);
+}
+
+.hub-tag.hub-filter.hub-tag--outline-warning,
+.hub-tag.hub-filter.hub-tag--warning {
+  --hub-tag-border: 1px solid var(--bs-warning-text-emphasis);
+  --hub-tag-color: var(--bs-warning-text-emphasis);
+}
+
+.hub-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  margin-bottom: 1.5rem;
+}
+
+.hub-filters__label {
+  color: var(--hub-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin-right: 0.25rem;
 }

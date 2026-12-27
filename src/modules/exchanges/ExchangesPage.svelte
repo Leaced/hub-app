@@ -182,7 +182,7 @@
       <p class="muted small">{t({ de: "Es gibt noch mehr Einträge – die ältesten stehen nur im Hub.", en: "There are more entries – the oldest are only in the Hub." })}</p>
     {/if}
     {#if shown.some((e) => e.inactive)}
-      <h2>{t({ de: "Inaktive Einträge", en: "Inactive entries" })}</h2>
+      <h2 class="headline">{t({ de: "Inaktive Einträge", en: "Inactive entries" })}</h2>
       <ul class="list">{#each shown.filter((e) => e.inactive) as e (e.id)}{@render entry(e)}{/each}</ul>
     {/if}
   </div>

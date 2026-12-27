@@ -1,6 +1,15 @@
 @import "../../../../../node_modules/bootstrap/scss/functions";
 @import "../../../../../node_modules/bootstrap/scss/variables";
 
+/* Bootstrap's defaults are loaded above, so the hub font stack has to be set here. */
+$font-family-sans-serif:
+  Inter,
+  system-ui,
+  -apple-system,
+  "Segoe UI",
+  Roboto,
+  sans-serif;
+
 /* Light bootstrap variables */
 
 $body-bg-dark: $white;

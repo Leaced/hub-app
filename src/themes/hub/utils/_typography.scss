@@ -24,17 +24,18 @@
 .hub-head-page {
   color: $hub-head-page-color;
   font: $hub-head-page-font;
-  line-height: 130.19%;
-  letter-spacing: 0%;
+  line-height: $hub-head-page-line-height;
+  letter-spacing: $hub-head-page-letter-spacing;
 }
 
 .hub-head-main {
+  background-color: $hub-head-main-bg-color;
   color: $hub-head-main-color;
-  font-family: $font-family-sans-serif;
-  font-size: 50px;
-  font-weight: 400;
-  line-height: 100%;
-  letter-spacing: -1%;
+  font-family: $hub-head-main-font-family;
+  font-size: $hub-head-main-font-size;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
 }
 
 .hub-head-content {
@@ -54,11 +55,10 @@
 }
 
 .hub-tag {
-  font-family: $font-family-monospace;
-  font-size: 15px;
-  font-weight: 400;
-  line-height: 15px;
-  letter-spacing: 0%;
+  font-family: $hub-tag-font-family;
+  font-size: $hub-tag-font-size;
+  font-weight: 500;
+  line-height: 1.4;
 }
 
 .hub-display-head {
@@ -96,14 +96,20 @@
 }
 
 .hub-section-title {
+  background-color: $hub-section-title-bg-color;
   color: $hub-section-title-color;
   font: $hub-head-category-font;
+  letter-spacing: $hub-section-title-letter-spacing;
+  text-decoration: $hub-section-title-text-decoration;
+  padding: $hub-section-title-padding;
 }
 
 .hub-text-list-item-title {
-  color: var(--bs-emphasis-color);
-  font-size: 1.5rem;
-  font-weight: 400;
+  color: $hub-list-item-title-color;
+  font-family: $hub-list-item-title-font-family;
+  font-size: $hub-list-item-title-font-size;
+  font-weight: 600;
+  line-height: $hub-list-item-title-line-height;
 }
 
 .text-bg-body {

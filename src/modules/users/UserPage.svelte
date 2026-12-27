@@ -132,7 +132,7 @@
               <div><Button icon="envelope" onclick={() => navigate("messages", "new", username)}>{t({ de: "Nachricht senden", en: "Send message" })}</Button></div>
             {/if}
             {#if events.length}
-              <h2>{t({ de: "Veranstaltungen", en: "Events" })}</h2>
+              <h2 class="headline">{t({ de: "Veranstaltungen", en: "Events" })}</h2>
               <ul class="list">
                 {#each events as e (e.s.guid)}<SessionItem s={e.s} {tz} {now} day note={note(e)} />{/each}
               </ul>

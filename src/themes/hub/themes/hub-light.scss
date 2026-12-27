@@ -9,11 +9,3 @@
 @import "../utils";
 @import "../components";
 @import "../base";
-
-.hub-favorites .hub-event--past {
-  border: 1px solid $gray-500 !important;
-}
-
-.hub-favorites .hub-event--upcoming {
-  border: 1px solid $gray-700 !important;
-}

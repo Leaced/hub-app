@@ -42,7 +42,7 @@
       <Async load={() => listBadges(id).catch(() => [])}>
         {#snippet children(badges)}
           {#if badges.length}
-            <h2>{t({ de: "Badges", en: "Badges" })}</h2>
+            <h2 class="headline">{t({ de: "Badges", en: "Badges" })}</h2>
             <div class="badges">
               {#each badges as b (b.id)}<BadgeTile badge={b} />{/each}
             </div>

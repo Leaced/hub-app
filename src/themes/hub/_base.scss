@@ -1,1 +1,90 @@
-// Ersetzt _base.scss des Hubs: Grundstile bringt die App selbst mit (src/themes/base.css).
+/* Inter 4.1 (rsms/inter), SIL Open Font License. Only loaded by themes that use it. */
+@font-face {
+  font-family: Inter;
+  src: url("../fonts/inter/InterVariable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* Design tokens shared by the components. Themes keep their own palette through the
+ * Bootstrap and hub variables, these only describe ink, rules and quiet surfaces. */
+:root,
+[data-bs-theme="light"] {
+  --hub-ink: #263248;
+  --hub-muted: #586377;
+  --hub-rule: #d7dce5;
+  --hub-control-rule: #9aa5b6;
+  --hub-wash: #eef1f7;
+  --hub-surface: #f7f8fb;
+}
+
+[data-bs-theme="dark"] {
+  --hub-ink: #e2e7ef;
+  --hub-muted: #a3adbd;
+  --hub-rule: #2c333f;
+  --hub-control-rule: #5c6678;
+  --hub-wash: #1d232d;
+  --hub-surface: #11151b;
+}
+
+body {
+  word-wrap: break-word;
+}
+
+* {
+  -webkit-font-smoothing: antialiased;
+}
+
+::backdrop {
+  backdrop-filter: blur(3px);
+}
+
+body:has(dialog:popover-open)::before {
+  position: fixed;
+  content: "";
+  inset: 0;
+  z-index: 998; //update as needed
+}
+
+/* Keep light button colors visible on light surfaces and dark ones on dark surfaces. */
+@supports (color: color-mix(in srgb, black, white)) {
+  .btn:is(
+    .btn-primary,
+    .btn-danger,
+    .btn-success,
+    .btn-info,
+    .btn-warning,
+    .btn-outline-primary,
+    .btn-outline-danger,
+    .hub-btn-report
+  ) {
+    --hub-focus-color: color-mix(in srgb, var(--bs-btn-border-color), var(--hub-ink));
+  }
+}
+
+/* Bootstrap resets outlines on controls, including active and invalid states.
+ * Draw the same ring on the visible label for off-screen checkboxes. */
+:focus-visible,
+.form-check-input:focus-visible + .form-check-label::before {
+  outline: var(--hub-focus-ring, 2px solid var(--hub-focus-color, var(--hub-muted))) !important;
+  outline-offset: 2px;
+
+  @media (forced-colors: active) {
+    outline: 3px solid Highlight !important;
+  }
+}
+
+:is(.btn, .form-control, .form-select, .nav-link, .accordion-button):focus-visible {
+  box-shadow: none !important;
+}
+
+/* Links to wiki pages which do not exist (yet), cf. PageLink in core/markdown.py */
+a.internal-nonexist {
+  color: $hub-link-nonexist-color;
+
+  &:hover,
+  &:focus {
+    color: $hub-link-nonexist-color;
+  }
+}

@@ -3,7 +3,7 @@
  *
  * Komponenten benutzen AUSSCHLIESSLICH diese Variablen. Ein Design (Theme) ist
  * nur eine Datei, die einige davon überschreibt – aus dem Hub übernommen (hub/README.md)
- * oder von Hand geschrieben (40c3.css).
+ * oder von Hand geschrieben (40c3-light.css).
  *
  * Abstände folgen den Hub-Spacern (5/10/15/20/40 px).
  */
@@ -34,8 +34,8 @@
   --c-heading-1: var(--c-text-strong);
   --c-heading-2: var(--c-text-strong);
   --c-category: var(--c-text-muted);
-  /* Haupt-Überschrift (Detailseiten, Texte aus dem Hub); 40C3 setzt sie als farbigen Block */
-  --c-headline: var(--c-heading-1);
+  /* Überschriften von Abschnitten und in Texten aus dem Hub; 40C3 setzt sie als farbigen Block */
+  --c-headline: var(--c-heading-2);
   --c-headline-bg: transparent;
   --headline-padding: 0;
   /* Menü (Seitenleiste): Grund, Kacheln, Einträge, Symbole */
@@ -168,9 +168,10 @@ th {
   overflow-wrap: break-word;
 }
 
-/* Haupt-Überschrift einer Seite bzw. eines Textes */
+/* Überschrift eines Abschnitts (Hub: .hub-section-title) */
 .headline {
-  display: inline-block;
+  width: fit-content;
+  max-width: 100%;
   padding: var(--headline-padding);
   background: var(--c-headline-bg);
   color: var(--c-headline);

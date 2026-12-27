@@ -18,10 +18,11 @@ $hub-main-nav-bg-mobile: $body-bg;
 
 $hub-tag-disabled-bg: $gray-200;
 $hub-tag-disabled-color: $gray-500;
-$hub-tag-secondary-color: $white;
 $hub-tag-danger-color: $white;
 $hub-tag-success-color: $white;
-$hub-tag-user-color: $gray-200;
+
+$hub-tag-outline-border: 1px solid $body-color !default;
+$hub-tag-outline-color: $body-color !default;
 
 $hub-list-item-bg: $gray-200;
 

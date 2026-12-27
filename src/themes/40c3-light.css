@@ -1,0 +1,45 @@
+/*
+ * 40C3 hell: eigenes Design der App, der Hub hat für die 40C3 nur dunkle. Gleiche Farben wie dort
+ * (hub/themes/40c3), Akzente für den Kontrast auf hellem Grund abgedunkelt.
+ */
+[data-theme="40c3-light"] {
+  --font-body: "Hack", sans-serif;
+  --font-heading: "Jersey 10", "Hack", sans-serif;
+  --fw-heading: 400;
+  --radius: 0.375rem;
+  --radius-lg: 0;
+  --headline-padding: 0 0.5rem;
+  --menu-category-case: none;
+  --c-bg: #ebedf0;
+  --c-surface: #f6f7f8;
+  --c-surface-2: #dfe3e8;
+  --c-text: #001300;
+  --c-text-strong: #001300;
+  --c-text-muted: #4a554a;
+  --c-border: #c4cbc4;
+  /* abgedunkelte Akzente für Text-Kontrast auf Hell */
+  --c-primary: #7a4d00;
+  --c-on-primary: #ffffff;
+  --c-secondary: #2f6a1a;
+  --c-on-secondary: #ffffff;
+  --c-link: #7a4d00;
+  --c-heading-1: #001300;
+  --c-heading-2: #2f6a1a;
+  --c-headline: #001300;
+  --c-headline-bg: #f88a30;
+  --c-category: #7a4d00;
+  --c-menu: #e2e8dc;
+  --c-menu-tile: #4a554a;
+  --c-menu-item: #2f6a1a;
+  --c-menu-icon: #001300;
+  --c-input-border: #7d877d;
+  --c-success: #0b625c;
+  --c-warning: #a34b00;
+  --c-danger: #a3244f;
+  --c-added: #2f6a1a;
+  --c-changed: #a34b00;
+  --c-removed: #a3244f;
+  --c-focus: #001300;
+  --shadow: 0 2px 8px rgba(0, 19, 0, 0.12);
+  color-scheme: light;
+}

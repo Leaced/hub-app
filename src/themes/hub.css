@@ -8,6 +8,7 @@
   --c-surface: #000;
   --c-surface-2: #111;
   --c-text: #fff;
+  --c-text-muted: #fff;
   --c-border: #fff;
   --c-input-border: #fff;
   --c-primary: #ffff00;
@@ -17,6 +18,10 @@
   --c-link: #00ffff;
   --c-heading-1: #fff;
   --c-heading-2: #fff;
+  --c-category: #fff;
+  --c-menu-item: #fff;
+  --c-menu-icon: #fff;
+  --c-menu-tile: #00ffff;
   --c-tag: #111;
   --c-tag-border: #fff;
   --c-focus: #ffff00;
@@ -30,6 +35,37 @@
 [data-theme="39c3"] {
   --c-text-strong: #faf5f5;
   --c-heading-1: #00f000;
+  --c-heading-2: #9673ff;
   --c-category: #9673ff;
   --c-focus: #00f000;
+}
+
+/* 40C3: Größen für die App. Hack läuft breit, die Pixelschrift klein; die Leiste oben bleibt im Fließtext */
+[data-theme="40c3"],
+[data-theme="40c3-proportional"],
+[data-theme="40c3-light"] {
+  --font-mono: "Hack", ui-monospace, monospace;
+  --fs-h1: 2rem;
+  --fs-h2: 1.6rem;
+  --font-bar: var(--font-body);
+  --fw-bar: 700;
+  --c-focus: var(--c-text-strong);
+}
+/* „Neu“ im Fahrplan grün, Türkis steht im Design für Erfolg */
+[data-theme="40c3"],
+[data-theme="40c3-proportional"] {
+  --c-added: var(--c-secondary);
+}
+[data-theme="40c3"],
+[data-theme="40c3-light"] {
+  --fs-base: 0.9375rem;
+  --fs-small: 0.8125rem;
+}
+/* Zeichen wie č, ł, ş, die in der Schriftdatei des Hubs fehlen (gleiche Angaben wie dort, sonst greift sie nicht) */
+@font-face {
+  font-family: "Jersey 10";
+  src: url("./fonts/jersey-10-latin-ext-400-normal.woff2") format("woff2");
+  font-weight: bold;
+  font-display: swap;
+  unicode-range: U+0100-024F, U+1E00-1EFF;
 }

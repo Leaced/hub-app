@@ -9,3 +9,7 @@
 @import "../utils";
 @import "../components";
 @import "../base";
+
+:root {
+  --hub-focus-ring: 3px solid var(--hub-ink);
+}

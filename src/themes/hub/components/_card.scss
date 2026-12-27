@@ -1,0 +1,11 @@
+/**
+ * Can be used to wrap hub-content.
+ */
+.hub-card {
+  background-color: $hub-card-bg;
+  border-radius: $hub-card-border-radius;
+  border: $hub-card-border;
+  border-top: $hub-card-border-top;
+  color: $hub-card-color;
+  padding: $hub-card-padding;
+}

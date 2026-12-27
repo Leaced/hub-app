@@ -1,0 +1,50 @@
+@font-face {
+  font-family: "Jersey 10";
+  src:
+    local("Jersey 10"),
+    url("../40c3/fonts/jersey-10-latin-400-normal.ttf") format("ttf"),
+    url("../40c3/fonts/jersey-10-latin-400-normal.woff") format("woff"),
+    url("../40c3/fonts/jersey-10-latin-400-normal.woff2") format("woff2");
+  font-weight: bold;
+}
+
+@font-face {
+  font-family: "Hack";
+  src:
+    local("Hack Regular"),
+    url("../40c3/fonts/Hack-Regular.ttf") format("ttf"),
+    url("../40c3/fonts/Hack-Regular.woff") format("woff"),
+    url("../40c3/fonts/Hack-Regular.woff2") format("woff2");
+  font-weight: normal;
+}
+
+@font-face {
+  font-family: "Hack";
+  src:
+    local("Hack Bold"),
+    url("../40c3/fonts/Hack-Bold.ttf") format("ttf"),
+    url("../40c3/fonts/Hack-Bold.woff") format("woff"),
+    url("../40c3/fonts/Hack-Bold.woff2") format("woff2");
+  font-weight: bold;
+}
+
+@font-face {
+  font-family: "Hack";
+  src:
+    local("Hack Italic"),
+    url("../40c3/fonts/Hack-Italic.ttf") format("ttf"),
+    url("../40c3/fonts/Hack-Italic.woff") format("woff"),
+    url("../40c3/fonts/Hack-Italic.woff2") format("woff2");
+  font-style: italic;
+}
+
+@font-face {
+  font-family: "Hack";
+  src:
+    local("Hack Bold Italic"),
+    url("../40c3/fonts/Hack-BoldItalic.ttf") format("ttf"),
+    url("../40c3/fonts/Hack-BoldItalic.woff") format("woff"),
+    url("../40c3/fonts/Hack-BoldItalic.woff2") format("woff2");
+  font-weight: bold;
+  font-style: italic;
+}

@@ -92,6 +92,7 @@ If you used a test build before, uninstall it once, as it was signed with a diff
 
 ## Lizenz und Quellen
 
-[MIT](LICENSE). Farbwerte der Hub-Designs aus dem [Hub-Quellcode](https://git.cccv.de/hub/hub) (MIT).
-40C3-Design: mcgraw (CC0). 39C3-Design: Nina Bender und Bernd Volmer. Schriften: Jersey 10 (OFL), Hack (MIT/Bitstream Vera).
+[MIT](LICENSE), ausgenommen [`src/themes/hub/`](src/themes/hub/README.md): Diese Dateien stammen aus dem
+[Hub-Quellcode](https://git.cccv.de/hub/hub) und stehen wie er unter der [EUPL 1.2](src/themes/hub/LICENCE.txt).
+40C3-Design: mcgraw (CC0). 39C3-Design: Nina Bender und Bernd Volmer. Schriften: Jersey 10 und Oxanium (OFL), Hack (MIT/Bitstream Vera).
 QR-Erkennung: jsQR (Apache-2.0). Icons: [Bootstrap Icons](https://icons.getbootstrap.com) (MIT).

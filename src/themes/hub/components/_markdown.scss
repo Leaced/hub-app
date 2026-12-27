@@ -1,0 +1,140 @@
+.hub-markdown {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+
+  p,
+  ul,
+  ol,
+  dl,
+  table {
+    font-family: $font-family-sans-serif;
+    margin-bottom: $spacer;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  p {
+    margin-top: $spacer;
+
+    &:first-child {
+      margin-top: 0;
+    }
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    background-color: $hub-markdown-heading-bg-color;
+    color: $hub-markdown-heading-color;
+    display: $hub-markdown-heading-display;
+    font-family: $hub-markdown-heading-font-family;
+    letter-spacing: $hub-markdown-heading-letter-spacing;
+    margin-bottom: $spacer / 2;
+    padding: $hub-markdown-heading-padding;
+    text-decoration: $hub-markdown-heading-text-decoration;
+    width: $hub-markdown-heading-width;
+    font-weight: $hub-markdown-heading-font-weight;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  h1 {
+    background-color: $hub-markdown-h1-bg-color;
+    color: $hub-markdown-h1-color;
+    font-family: $hub-markdown-h1-font-family;
+    font-size: $hub-markdown-h1-font-size;
+    padding: $hub-markdown-h1-padding;
+    text-decoration: $hub-markdown-h1-text-decoration;
+  }
+
+  h2 {
+    font-size: $hub-markdown-h2-font-size;
+  }
+
+  h3 {
+    font-size: $hub-markdown-h3-font-size;
+  }
+
+  h4 {
+    font-size: $hub-markdown-h4-font-size;
+  }
+
+  h5 {
+    font-size: $hub-markdown-h5-font-size;
+  }
+
+  h6 {
+    font-size: $hub-markdown-h6-font-size;
+  }
+
+  hr {
+    border-width: 1px;
+    margin: map-get($spacers, 4) 0;
+  }
+
+  // images (e.g. screenshots on a wiki page) fit the text instead of making it scroll sideways
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+
+  table {
+    border-collapse: collapse;
+    border-spacing: $spacer * 0.5;
+  }
+
+  th,
+  td {
+    padding: ($spacer * 0.5) $spacer;
+  }
+
+  th {
+    background: var(--hub-wash);
+    color: var(--hub-ink);
+    font-family: $headings-font-family;
+    font-weight: 600;
+    text-align: start;
+  }
+
+  th,
+  td {
+    border: 1px solid var(--hub-rule);
+  }
+
+  td {
+    font-variant-numeric: tabular-nums;
+  }
+
+  blockquote {
+    color: var(--hub-muted);
+    font-style: italic;
+    margin-inline: 1.5rem;
+  }
+
+  a.userprofile {
+    text-decoration: none;
+
+    &::before {
+      content: "@";
+    }
+  }
+
+  pre {
+    padding: $spacer * 0.5;
+    padding-left: $spacer;
+
+    margin-left: $spacer;
+    margin-right: $spacer;
+    margin-bottom: $spacer;
+
+    background: $body-bg-dark;
+    border-left: 0.2rem solid $secondary;
+  }
+}

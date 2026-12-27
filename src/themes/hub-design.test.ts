@@ -47,8 +47,14 @@ describe("convertHubDesign", () => {
   });
 });
 
+it("liest auch hsl() und rgb() mit Leerzeichen", () => {
+  expect(parseColor("hsl(96, 41.176%, 8%)")?.map(Math.round)).toEqual([19, 29, 12, 1]);
+  expect(parseColor("rgb(1 2 3 / 50%)")).toEqual([1, 2, 3, 0.5]);
+  expect(parseColor("none")).toBeNull();
+});
+
 it("alle Dateien in hub/themes werden zu Designs", () => {
-  expect(hubDesigns.map((d) => d.id)).toEqual(expect.arrayContaining(["39c3", "hub-dark", "hub-high-contrast", "hub-light"]));
+  expect(hubDesigns.map((d) => d.id)).toEqual(expect.arrayContaining(["39c3", "40c3", "40c3-proportional", "hub-dark", "hub-high-contrast", "hub-light"]));
   expect(hubDesigns.find((d) => d.id === "hub-light")?.scheme).toBe("light");
 });
 

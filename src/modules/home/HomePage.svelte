@@ -68,7 +68,7 @@
 {/if}
 
 {#if hubMeta.metanav.length && hubMeta.eventId === event.id}
-  <h2>{t({ de: "Rund um die Veranstaltung", en: "Around the event" })}</h2>
+  <h2 class="headline">{t({ de: "Rund um die Veranstaltung", en: "Around the event" })}</h2>
   <ul class="metanav">
     {#each hubMeta.metanav as item, i (`${item.slug}:${i}`)}
       {@const title = settings.lang === "de" ? item.title_de || item.title_en : item.title_en || item.title_de}

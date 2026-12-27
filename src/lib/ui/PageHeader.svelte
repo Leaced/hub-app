@@ -13,7 +13,7 @@
   onDestroy(() => header.clear(owner));
 </script>
 
-{#if detail}<h1 class="headline" tabindex="-1">{title}</h1>{/if}
+{#if detail}<h1 tabindex="-1">{title}</h1>{/if}
 
 <style>
   h1 {

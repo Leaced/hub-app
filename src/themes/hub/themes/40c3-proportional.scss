@@ -1,0 +1,8 @@
+// 40C3 with a proportional body font. The 40C3 design sets all running text in the monospaced Hack. In a monospace
+// every glyph gets the same width, so text runs about a third wider (measured on mixed German/English text, Hack
+// vs. Oxanium at the same size) and the uneven spacing makes word shapes harder to read in longer descriptions.
+// Headlines (Jersey 10) and code keep the original fonts.
+$font-family-sans-serif: "Oxanium", system-ui, sans-serif;
+
+@import "./40c3/oxanium";
+@import "./40c3";

@@ -34,6 +34,12 @@ export function parseColor(value: string | undefined): Color | null {
     const at = (i: number) => parseInt(full.slice(i, i + 2), 16);
     return [at(0), at(2), at(4), full.length === 8 ? at(6) / 255 : 1];
   }
+  const hsl = v.match(/^hsla?\(\s*([\d.]+)(?:deg)?[\s,]+([\d.]+)%[\s,]+([\d.]+)%(?:[\s,/]+([\d.]+)(%?))?\s*\)$/);
+  if (hsl) {
+    const [h, s, l] = [+hsl[1], +hsl[2] / 100, +hsl[3] / 100];
+    const at = (n: number) => 255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min((n + h / 30) % 12 - 3, 9 - ((n + h / 30) % 12), 1)));
+    return [at(0), at(8), at(4), hsl[4] === undefined ? 1 : +hsl[4] / (hsl[5] ? 100 : 1)];
+  }
   const parts = v.match(/^rgba?\(([^)]+)\)$/)?.[1].split(/[\s,/]+/).filter(Boolean);
   if (!parts || parts.length < 3) return null;
   const num = (s: string, max: number) => (s.endsWith("%") ? (parseFloat(s) / 100) * max : parseFloat(s));
@@ -80,7 +86,7 @@ function readRules(css: string) {
     if (node.type === "atrule" && node.name === "font-face") fonts.push(node.toString());
     if (node.type !== "rule") return;
     for (const raw of node.selectors) {
-      const selector = raw.replace(/["']/g, "").trim();
+      const selector = raw.replace(/["']/g, "").replace(/\s*>\s*/g, " > ").trim();
       const props = rules.get(selector) ?? new Map<string, string>();
       node.each((d) => void (d.type === "decl" && props.set(d.prop, d.value)));
       rules.set(selector, props);
@@ -89,12 +95,15 @@ function readRules(css: string) {
   return { rules, fonts };
 }
 
+/** Farbe aus „1px solid #abc“; null ohne Rahmen */
+const borderColor = (border: string | undefined): Color | null => parseColor(border?.replace(/^\S+\s+\S+\s+/, ""));
+
 const SYSTEM_FONTS = 'system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Liberation Sans", Arial, sans-serif';
 /** Eigene Schrift des Designs mit Ersatz dahinter; leer, wenn es bei den Schriften des Systems bleibt */
 function ownFont(family: string | undefined, fallback: string): string {
   const f = family?.trim() ?? "";
   if (!f || /^(system-ui|sfmono-regular|-apple-system|inherit|var\()/i.test(f)) return "";
-  return `${f}, ${fallback}`;
+  return /\b(system-ui|(sans-)?serif|monospace)$/.test(f) ? f : `${f}, ${fallback}`;
 }
 
 export function convertHubDesign(css: string): HubDesign {
@@ -115,7 +124,8 @@ export function convertHubDesign(css: string): HubDesign {
   const bg = parseColor(bs("body-bg")) ?? base;
   const strong = scheme === "dark" ? WHITE : BLACK;
   const text = parseColor(bs("body-color")) ?? strong;
-  const surface = over(parseColor(bs("secondary-bg")) ?? mix(bg, text, 0.08), bg);
+  const muted = resolve(vars.get("--hub-muted")) ?? bs("secondary-color");
+  const surface = over(parseColor(rule(".hub-card", "background-color")) ?? parseColor(bs("secondary-bg")) ?? mix(bg, text, 0.08), bg);
   const tokens: Record<string, string> = {};
   const set = (name: string, c: Color | null) => void (c && (tokens[name] = toCss(c)));
   /** Farbe für Schrift und Symbole auf Grund und Karten */
@@ -128,8 +138,9 @@ export function convertHubDesign(css: string): HubDesign {
   set("--c-surface-2", mix(surface, over(text, surface), 0.06));
   set("--c-text", text);
   set("--c-text-strong", parseColor(bs("emphasis-color")));
-  set("--c-text-muted", ink(parseColor(bs("secondary-color"))));
-  set("--c-border", mix(surface, over(text, surface), 0.12));
+  set("--c-text-muted", ink(parseColor(muted)));
+  // Karten ohne Rahmen (40C3): Die App braucht trotzdem eine Linie zwischen Einträgen
+  set("--c-border", borderColor(rule(".hub-card", "border")) ?? mix(surface, over(text, surface), 0.12));
   set("--c-input-border", parseColor(bs("border-color")));
   for (const name of ["primary", "secondary"]) {
     const c = accent(parseColor(bs(name)));
@@ -146,7 +157,7 @@ export function convertHubDesign(css: string): HubDesign {
   set("--c-changed", warning);
   set("--c-removed", danger);
 
-  set("--c-heading-1", ink(parseColor(rule(".hub-head-page", "color"))));
+  set("--c-heading-1", ink(parseColor(rule(".hub-head-main", "color") ?? rule(".hub-head-page", "color"))));
   set("--c-heading-2", ink(parseColor(rule(".hub-section-title", "color"))));
 
   const menu = over(parseColor(rule(".hub-main-navbar", "background-color")) ?? bg, bg);
@@ -154,21 +165,35 @@ export function convertHubDesign(css: string): HubDesign {
   set("--c-menu", menu);
   set("--c-category", onMenu(parseColor(rule(".hub-main-navbar__category", "color"))));
   set("--c-menu-item", onMenu(parseColor(rule(".hub-main-navbar__item", "color"))));
+  set("--c-menu-icon", onMenu(parseColor(rule(".hub-main-navbar__item > .bi", "color"))));
   set("--c-menu-tile", onMenu(parseColor(rule(".hub-top-nav__button", "color"))));
   const menuCase = rule(".hub-main-navbar__category", "text-transform");
   if (menuCase) tokens["--menu-category-case"] = menuCase;
 
-  const tag = parseColor(rule(".hub-tag", "--hub-tag-bg"));
-  const tagBg = tag && over(tag, surface);
-  // Die App schreibt Marken in der Textfarbe
-  if (tagBg && contrast(text, tagBg) >= MIN_CONTRAST) {
+  for (const selector of [".hub-tag--secondary", ".hub-tag"]) {
+    const tag = parseColor(rule(selector, "--hub-tag-bg"));
+    const tagBg = tag && over(tag, surface);
+    // Die App schreibt Marken in der Textfarbe
+    if (!tagBg || contrast(text, tagBg) < MIN_CONTRAST) continue;
     set("--c-tag", tagBg);
-    const border = rule(".hub-tag", "--hub-tag-border") ?? "none";
-    set("--c-tag-border", border === "none" ? tagBg : parseColor(border.replace(/^\S+\s+\S+\s+/, "")));
+    set("--c-tag-border", borderColor(rule(selector, "--hub-tag-border")) ?? tagBg);
+    break;
+  }
+
+  // Abschnitte und Überschriften in Texten, bei der 40C3 farbige Blöcke
+  const block = (prop: string) => rule(".hub-section > .hub-section-title", prop) ?? rule(".hub-markdown h2", prop);
+  const blockBg = parseColor(block("background-color"));
+  const blockText = parseColor(block("color"));
+  if (blockBg && blockText) {
+    set("--c-headline-bg", blockBg);
+    set("--c-headline", textOn(blockBg, [blockText, WHITE, BLACK]));
+    tokens["--headline-padding"] = block("padding") ?? "0";
   }
 
   const radius = bs("border-radius");
   if (radius) tokens["--radius"] = radius;
+  const cardRadius = rule(".hub-card", "border-radius");
+  if (cardRadius) tokens["--radius-lg"] = cardRadius;
   const body = ownFont(bs("font-sans-serif"), SYSTEM_FONTS);
   if (body) tokens["--font-body"] = body;
   const mono = ownFont(bs("font-monospace"), "ui-monospace, monospace");
@@ -176,7 +201,8 @@ export function convertHubDesign(css: string): HubDesign {
   // Eigene Schrift für Überschriften, z. B. 700 2.5rem "Kario"
   const head = rule(".hub-head-page", "font")?.match(/^(\d+|bold|normal)\s+[\d.]+[a-z%]+(?:\s*\/\s*\S+)?\s+(.+)$/);
   const heading = ownFont(head?.[2], tokens["--font-body"] ?? SYSTEM_FONTS);
-  if (head && heading && head[2].trim() !== bs("font-sans-serif")) {
+  const plain = (s?: string) => s?.replace(/[\s"']/g, "");
+  if (head && heading && plain(head[2]) !== plain(bs("font-sans-serif"))) {
     tokens["--font-heading"] = heading;
     tokens["--fw-heading"] = head[1];
   }

@@ -6,7 +6,7 @@
  * Anlegen, Bearbeiten und private Einträge gibt es nur im Hub.
  */
 import type { EventConfig } from "$lib/config/events";
-import { cachedResource } from "$lib/storage/idb";
+import { cachedResource, idbGet } from "$lib/storage/idb";
 import { fetchHubDoc, pageContent, type HubDoc } from "./fetch";
 import { hubLinks } from "./links";
 import { linkTarget, sanitize } from "./wiki";
@@ -24,6 +24,7 @@ export interface ExchangeOverview {
 }
 
 export interface ExchangeEntry {
+  /** Nummer des Eintrags im Hub (führt zu seiner Seite), sonst nur eindeutig in der Liste */
   id: string;
   title: string;
   /** Angebot, Anfrage, Tausch … – Bezeichnung des Hubs in der gewählten Sprache */
@@ -53,7 +54,7 @@ export interface ExchangePage {
 type Ev = Pick<EventConfig, "hubBase">;
 
 const MAX_AGE_MS = 10 * 60 * 1000;
-/** Obergrenze, damit eine riesige Börse weder Hub noch Handy beschäftigt */
+/** Der Hub liefert sonst alle Einträge auf einer Seite. Obergrenze, falls er doch blättert */
 const MAX_PAGES = 20;
 
 const textOf = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, " ").trim() ?? "";
@@ -116,7 +117,7 @@ export function parseExchangePage(doc: Document, url: string, ev: Ev): { page: O
     const list = card.closest("ul");
     const until = times[1] ?? "";
     entries.push({
-      id: (report && new URL(report).searchParams.get("kind_data")) || `${url}#${entries.length}`,
+      id: hrefOf(card.querySelector(".card-header a[href]") ?? undefined).match(/\/entry\/(\d+)\/$/)?.[1] || (report && new URL(report).searchParams.get("kind_data")) || `${url}#${entries.length}`,
       title: name,
       type: textOf(card.querySelector(".hub-tag--primary")),
       category: textOf(links.find((a) => a !== owner && !!slugOrFilter(hrefOf(a), ev))),
@@ -163,6 +164,8 @@ export function loadExchanges(ev: EventConfig, lang: "de" | "en", onUpdate?: (v:
   return cachedResource(`${ev.id}:exchanges:${lang}`, MAX_AGE_MS, load, onUpdate);
 }
 
+const entriesKey = (ev: EventConfig, lang: string, slug: string) => `${ev.id}:exchange:${lang}:${slug}`;
+
 export function loadExchange(ev: EventConfig, lang: "de" | "en", slug: string, onUpdate?: (v: ExchangePage) => void): Promise<ExchangePage> {
   const load = async (): Promise<ExchangePage> => {
     let next = hubLinks(ev, lang).exchange(slug);
@@ -178,5 +181,25 @@ export function loadExchange(ev: EventConfig, lang: "de" | "en", slug: string, o
     }
     return { title: first?.title || slug, html: first?.html ?? "", entries: [...entries.values()], more: !!next };
   };
-  return cachedResource(`${ev.id}:exchange:${lang}:${slug}`, MAX_AGE_MS, load, onUpdate);
+  return cachedResource(entriesKey(ev, lang, slug), MAX_AGE_MS, load, onUpdate);
+}
+
+/**
+ * Ein Eintrag: sofort aus der gespeicherten Börse, falls bekannt, und in jedem Fall frisch von seiner
+ * Seite im Hub (exchanges/view.html.j2, gleicher Aufbau wie in der Liste). null = gibt es nicht (mehr).
+ */
+export async function loadExchangeEntry(ev: EventConfig, lang: "de" | "en", slug: string, id: string, onUpdate?: (v: ExchangeEntry | null) => void): Promise<ExchangeEntry | null> {
+  const stored = await idbGet<{ value: ExchangePage }>("cache", entriesKey(ev, lang, slug)).catch(() => undefined);
+  const known = stored?.value?.entries?.find((e) => e.id === id);
+  const fresh = fetchHubDoc(hubLinks(ev, lang).exchangeEntry(slug, id)).then((res) => {
+    if (res.status === "http" && res.code === 404) return null;
+    const { doc, url } = readable(res);
+    const entry = parseExchangePage(doc, url, ev).page.entries[0];
+    if (!entry) throw new Error("Unerwartete Antwort vom Hub");
+    // Ob jemand den Eintrag als erledigt markiert hat, steht nur in der Liste
+    return { ...entry, id, inactive: !!known?.inactive || (!!entry.until && Date.parse(entry.until) < Date.now()) };
+  });
+  if (!known) return fresh;
+  fresh.then(onUpdate, () => {});
+  return known;
 }

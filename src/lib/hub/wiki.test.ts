@@ -26,6 +26,8 @@ describe("linkTarget", () => {
     expect(linkTarget(`${H}/de/badge/${id}/award/`, ev)?.kind).toBe("external");
     expect(linkTarget(`${H}/de/exchanges/`, ev)).toEqual({ kind: "app", route: ["exchanges"] });
     expect(linkTarget(`${H}/de/exchanges/hardware/`, ev)).toEqual({ kind: "app", route: ["exchanges", "hardware"] });
+    expect(linkTarget(`${H}/de/exchanges/hardware/entry/7/`, ev)).toEqual({ kind: "app", route: ["exchanges", "hardware", "7"] });
+    expect(linkTarget(`${H}/de/exchanges/hardware/entry/7/edit/`, ev)?.kind).toBe("external");
     expect(linkTarget(`${H}/de/exchanges/hardware/new/`, ev)?.kind).toBe("external");
   });
   it("andere Hub-Seiten und Fremdes im Browser", () => {

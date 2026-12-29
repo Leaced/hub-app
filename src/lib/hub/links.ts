@@ -34,6 +34,7 @@ export function hubLinks(ev: EventConfig, lang: "de" | "en") {
     tag: (name: string) => `${ui}/tag/${encodeURIComponent(name.toLowerCase())}/`,
     exchanges: `${ui}/exchanges/`,
     exchange: (slug: string) => `${ui}/exchanges/${encodeURIComponent(slug)}/`,
+    exchangeEntry: (slug: string, id: string) => `${ui}/exchanges/${encodeURIComponent(slug)}/entry/${encodeURIComponent(id)}/`,
   };
 }
 

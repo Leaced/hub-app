@@ -70,6 +70,10 @@ describe("parseExchangePage", () => {
     expect(next).toBe(`${H}/de/exchanges/hardware/?page=2`);
     expect(parseExchangePage(doc, next, ev).next).toBe("");
   });
+  it("nimmt die Nummer aus dem Link im Titel, auch ohne Melden-Link", () => {
+    const doc = page("Hardware", `<ul>${card(9, `<a href="${B}/exchanges/hardware/entry/9/">Kabel</a>`).replace(/<footer>.*<\/footer>/, "")}</ul>`);
+    expect(parseExchangePage(doc, url, ev).page.entries).toMatchObject([{ id: "9", title: "Kabel", category: "", report: "" }]);
+  });
   it("unterscheidet leere Börse und unbekannten Seitenaufbau", () => {
     expect(parseExchangePage(page("Hardware", `<form data-filter-form></form>`), url, ev).page).toMatchObject({ entries: [], html: "" });
     expect(parseExchangePage(page("Hardware", `<section class="neu"><p>Kabel zu verschenken</p></section>`), url, ev).page).toMatchObject({ entries: [], html: "<p>Kabel zu verschenken</p>" });

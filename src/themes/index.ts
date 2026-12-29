@@ -40,10 +40,30 @@ export const THEMES: ThemeInfo[] = [...OWN.filter((o) => !hubDesigns.some((h) =>
 
 const known = (id: string) => THEMES.some((t) => t.id === id);
 
+/** Von den Designs einer Veranstaltung gilt das, das ihr Hub benutzt. Gemerkt, damit der Start nicht umspringt. */
+const HUB_THEME_KEY = "hub-companion-hub-theme:";
+const stored = (eventId: string) => {
+  try {
+    return localStorage.getItem(HUB_THEME_KEY + eventId) ?? "";
+  } catch {
+    return "";
+  }
+};
+export function rememberHubTheme(eventId: string, theme: string): void {
+  if (!known(theme) || !theme.startsWith(eventId) || stored(eventId) === theme) return;
+  try {
+    localStorage.setItem(HUB_THEME_KEY + eventId, theme);
+  } catch {
+    /* ohne Speicher bleibt es beim eingebauten */
+  }
+}
+
 /** Übersetzt die Einstellung ("event", "auto" oder eine ID) in eine konkrete Theme-ID. */
 export function resolveTheme(setting: string, eventId: string): string {
   if (setting === "event") {
     const { id, defaultTheme } = getEvent(eventId);
+    const used = stored(id);
+    if (known(used)) return used;
     // Neue Veranstaltung ohne eigenes Design: gibt es inzwischen eines mit ihrem Namen, gilt das
     if (known(id) && (defaultTheme === "hub-dark" || !known(defaultTheme))) return id;
     return known(defaultTheme) ? defaultTheme : "hub-dark";

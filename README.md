@@ -59,7 +59,7 @@ and paste it into the app. Required scopes are `profile`, `read_private`, `read_
 
 - The token is stored encrypted on the device (AES-256-GCM, key in the Android Keystore). App data is excluded from backups.
 - The app only fetches data from `https://*.ccc.de`, `https://*.c3nav.de` and this repo (list of events).
-  Images on wiki pages may come from other addresses.
+  Images on wiki pages may come from other addresses, stream previews from `https://*.c3voc.de`.
 - The app asks before opening external links, like the Hub. Pages open in the browser, not in the app.
 - Content from the Hub (wiki, exchanges) is sanitized, without scripts and forms.
 - Error reports stay on the device until you send them yourself.

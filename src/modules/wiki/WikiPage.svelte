@@ -155,7 +155,7 @@
 {:else if !page}
   <div class="loading"><Spinner label={t({ de: "Lädt …", en: "Loading …" })} /></div>
 {:else if page.status === "ok"}
-  <article class="card"><HubContent html={page.html} /></article>
+  <article><HubContent html={page.html} /></article>
 {:else}
   <div class="stack">
     <p>

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { parseNav } from "./site.svelte";
+import { homeBlocks, parseNav } from "./site.svelte";
 
 const BASE = "https://events.ccc.de/congress/2026/hub/de/index/";
 const doc = (html: string) => new DOMParser().parseFromString(html, "text/html");
@@ -27,4 +27,17 @@ describe("parseNav", () => {
   it("meldet null, wenn es kein Menü gibt", () => {
     expect(parseNav(doc("<main>Wartung</main>"), BASE)).toBeNull();
   });
+});
+
+it("homeBlocks: Streams und Vorträge als Daten, der Rest bereinigt und in der Reihenfolge des Hubs", () => {
+  const root = doc(`<div class="hub-vlayout">
+    <div class="hub-hlayout"><div class="hub-card"><div class="hub_voc_player"></div><a class="hub-btn" href="/congress/2026/hub/de/room/saal-1/">access</a></div></div>
+    <div class="hub-row"><div class="hub-col"><p onclick="x()">Hallo<script>alert(1)</script></p></div>
+      <div class="hub-col"><section class="hub-widget"><a class="hub-event__name" href="/congress/2026/hub/de/event/vortrag/">V</a></section></div></div>
+    <div class="hub-row"><div class="hub-col"> </div></div></div>`).querySelector(".hub-vlayout")!;
+  expect(homeBlocks(root, BASE, { hubBase: "https://events.ccc.de/congress/2026/hub" })).toEqual([
+    { type: "streams", rooms: [{ slug: "saal-1", name: "access" }] },
+    { type: "html", html: "<p>Hallo</p>" },
+    { type: "events", title: "", slugs: ["vortrag"] },
+  ]);
 });

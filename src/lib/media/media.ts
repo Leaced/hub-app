@@ -26,15 +26,16 @@ const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
 
-/** Nur https-Adressen von media.ccc.de samt Unterdomains, sonst "" */
-function mediaUrl(v: unknown): string {
+/** Nur https-Adressen dieser Domains samt Unterdomains, sonst "" */
+function httpsUrl(v: unknown, domains: string[]): string {
   try {
     const u = new URL(str(v));
-    return u.protocol === "https:" && (u.hostname === "media.ccc.de" || u.hostname.endsWith(".media.ccc.de")) ? u.href : "";
+    return u.protocol === "https:" && domains.some((d) => u.hostname === d || u.hostname.endsWith(`.${d}`)) ? u.href : "";
   } catch {
     return "";
   }
 }
+const mediaUrl = (v: unknown) => httpsUrl(v, ["media.ccc.de"]);
 
 export interface LiveRoom {
   /** ID des Raums im Hub, "" = unbekannt */
@@ -42,6 +43,8 @@ export interface LiveRoom {
   /** Namen im Fahrplan und auf der Streaming-Seite (normalisiert) */
   names: string[];
   link: string;
+  /** Vorschaubild des laufenden Streams, "" = keins */
+  poster: string;
 }
 export interface LiveConference {
   /** Läuft gerade etwas? Vor Beginn und nach dem Ende ist die Konferenz auch gelistet. */
@@ -61,6 +64,7 @@ export function parseLive(json: unknown, eventId: string): LiveConference | null
         guid: str(r.guid).toLowerCase(),
         names: [...new Set([str(r.schedulename), str(r.display)].map(norm).filter(Boolean))],
         link: mediaUrl(r.link),
+        poster: httpsUrl(r.poster, ["media.ccc.de", "c3voc.de"]),
       };
     })
     .filter((r) => r.link);
@@ -68,18 +72,18 @@ export function parseLive(json: unknown, eventId: string): LiveConference | null
 }
 
 /**
- * Stream-Adresse zu einem Raum, "" = keiner oder nicht eindeutig.
+ * Livestream zu einem Raum, undefined = keiner oder nicht eindeutig.
  * Zuerst über die Raum-ID. Der Name zählt nur, wenn eine der beiden Seiten keine ID kennt,
  * und nur, wenn ihn kein zweiter Raum trägt (ambiguous: im Hub gibt es ihn mehrfach).
  */
-export function streamLink(rooms: LiveRoom[], place: { id?: string; name: string; ambiguous?: boolean }): string {
+export function findStream(rooms: LiveRoom[], place: { id?: string; name: string; ambiguous?: boolean }): LiveRoom | undefined {
   const id = place.id?.toLowerCase() ?? "";
   const byId = id ? rooms.filter((r) => r.guid === id) : [];
-  if (byId.length) return byId.length === 1 ? byId[0].link : "";
+  if (byId.length) return byId.length === 1 ? byId[0] : undefined;
   const name = norm(place.name);
-  if (!name || place.ambiguous) return "";
+  if (!name || place.ambiguous) return undefined;
   const byName = rooms.filter((r) => r.names.includes(name));
-  return byName.length === 1 && !(id && byName[0].guid) ? byName[0].link : "";
+  return byName.length === 1 && !(id && byName[0].guid) ? byName[0] : undefined;
 }
 
 const LIVE_TTL_MS = 60_000;

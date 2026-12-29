@@ -67,25 +67,39 @@
     overflow-wrap: anywhere;
     line-height: 1.55;
   }
+  /* Maße, Farben und Abstände wie .hub-markdown. Die oberste Ebene heißt hier h2 mit data-top (wiki.ts) */
   .hub-content :global(:is(h2, h3, h4, h5, h6)) {
-    margin: var(--space-4) 0 var(--space-2);
-    line-height: 1.2;
-  }
-  /* Überschriften in Texten: im 40C3-Hub orange Blöcke mit Pixelschrift */
-  .hub-content :global(:is(h2, h3)) {
-    display: table; /* so breit wie der Text, aber mit eigener Zeile */
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 0 0.5rem;
     padding: var(--headline-padding);
     background: var(--c-headline-bg);
     color: var(--c-headline);
     font-family: var(--font-heading);
     font-weight: var(--fw-heading);
-    font-size: 1.75rem;
+    line-height: 1.2;
+    letter-spacing: var(--ls-text-heading);
+  }
+  .hub-content :global(h2) {
+    font-size: var(--fs-text-h2);
+  }
+  .hub-content :global(h2[data-top]) {
+    padding: 0;
+    background: none;
+    color: var(--c-text-h1);
+    font-size: var(--fs-text-h1);
   }
   .hub-content :global(h3) {
-    font-size: 1.35rem;
+    font-size: var(--fs-text-h3);
   }
-  .hub-content :global(:is(h4, h5, h6)) {
-    color: var(--c-heading-2);
+  .hub-content :global(h4) {
+    font-size: var(--fs-text-h4);
+  }
+  .hub-content :global(h5) {
+    font-size: var(--fs-text-h5);
+  }
+  .hub-content :global(h6) {
+    font-size: var(--fs-text-h6);
   }
   .hub-content > :global(:first-child) {
     margin-top: 0;
@@ -99,10 +113,14 @@
   .hub-content :global(blockquote),
   .hub-content :global(pre),
   .hub-content :global(table) {
-    margin: 0 0 var(--space-3);
+    margin: 0 0 1rem;
   }
-  /* Links im Fließtext nicht nur an der Farbe erkennbar */
-  .hub-content :global(a) {
+  .hub-content :global(p) {
+    margin-top: 1rem;
+  }
+  /* Links wie im Hub nur farbig. Mit hohem Kontrast, beim Berühren und mit der Tastatur auch unterstrichen */
+  .hub-content :global(a:is(:hover, :focus-visible)),
+  :global([data-theme="hub-high-contrast"]) .hub-content :global(a) {
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
@@ -166,9 +184,8 @@
   .hub-content :global(li) {
     margin-bottom: var(--space-1);
   }
-  .hub-content :global(li a),
-  .hub-content :global(p a) {
-    display: inline-block;
-    min-height: 1.5rem;
+  /* mehr Fläche zum Antippen, ohne die Zeilen auseinanderzuziehen */
+  .hub-content :global(:is(li, p) a) {
+    padding-block: 0.2rem;
   }
 </style>

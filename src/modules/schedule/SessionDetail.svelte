@@ -169,14 +169,4 @@
   .place a {
     padding-block: 0.4rem;
   }
-  .recorded {
-    background: var(--c-success);
-    border-color: var(--c-success);
-    color: var(--c-on-success);
-  }
-  .unrecorded {
-    background: none;
-    border-color: var(--c-danger);
-    color: var(--c-danger);
-  }
 </style>

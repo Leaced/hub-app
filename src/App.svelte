@@ -24,7 +24,7 @@
   import { refreshMergedSchedule } from "$lib/schedule/sync.svelte";
   import { restoreScroll } from "$lib/core/scroll";
   import { tick, untrack } from "svelte";
-  import { applyTheme, resolveTheme } from "$themes/index";
+  import { applyTheme, rememberHubTheme, resolveTheme } from "$themes/index";
 
   let currentPlatform = $state<Platform>("web");
   platform().then((p) => (currentPlatform = p));
@@ -55,6 +55,7 @@
   const active = $derived(modules.find((m) => m.id === (route.module || startModule)));
 
   $effect(() => {
+    if (hubSite.site?.theme && hubSite.key.startsWith(`${eventId}:`)) rememberHubTheme(eventId, hubSite.site.theme);
     applyTheme(resolveTheme(settings.theme, settings.eventId));
     document.documentElement.lang = settings.lang;
     // Alle Größen sind in rem → skaliert die ganze Oberfläche mit.

@@ -60,7 +60,7 @@ Fehlt eine, sagt die App es dir. Beim Abmelden widerruft sie den Token.
 
 - Der Token liegt verschlüsselt auf dem Gerät (AES-256-GCM, Schlüssel im Android Keystore). App-Daten landen nicht im Backup.
 - Daten holt die App nur von `https://*.ccc.de`, `https://*.c3nav.de` und aus diesem Repo (Liste der Veranstaltungen).
-  Bilder auf Wiki-Seiten können auch von anderen Adressen kommen.
+  Bilder auf Wiki-Seiten können auch von anderen Adressen kommen, Vorschaubilder der Streams von `https://*.c3voc.de`.
 - Vor fremden Links fragt die App nach, wie der Hub. Seiten öffnen im Browser, nicht in der App.
 - Inhalte aus dem Hub (Wiki, Tauschbörsen) zeigt die App bereinigt, ohne Skripte und Formulare.
 - Fehlerberichte bleiben auf dem Gerät, bis du sie selbst verschickst.

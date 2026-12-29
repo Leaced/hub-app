@@ -1,7 +1,7 @@
 <!--
   Kopf einer Detailseite (Vortrag, Raum, Assembly, Projekt, Profil): Titel und die Aktionen in der
   oberen Leiste. Es erscheint nur, was es gibt:
-   - Livestream, wenn dort gerade gestreamt wird und der Raum eindeutig ist (streamLink)
+   - Livestream, wenn dort gerade gestreamt wird und der Raum eindeutig ist (findStream)
    - Aufzeichnung auf media.ccc.de
    - Weg in c3nav, wenn c3nav den Ort kennt (places: der erste Treffer zählt, z. B. Raum, sonst Assembly)
    - Teilen, „Im Hub öffnen“ und Melden, wenn es eine Hub-Seite gibt
@@ -14,7 +14,7 @@
   import { findPlace, type C3navPlace, type PlaceHint } from "$lib/hub/c3nav";
   import { hubMeta } from "$lib/hub/meta.svelte";
   import { openExternal } from "$lib/hub/web";
-  import { loadLive, streamLink, type LiveConference } from "$lib/media/media";
+  import { findStream, loadLive, type LiveConference } from "$lib/media/media";
   import type { PageAction } from "./header.svelte";
   import { hubActions } from "./actions";
   import PageHeader from "./PageHeader.svelte";
@@ -79,7 +79,7 @@
     if (!conf?.streaming || !stream) return "";
     const name = stream.name.trim().toLowerCase();
     const ambiguous = hubMeta.rooms.filter((r) => r.name.trim().toLowerCase() === name).length > 1;
-    return streamLink(conf.rooms, { ...stream, ambiguous });
+    return findStream(conf.rooms, { ...stream, ambiguous })?.link ?? "";
   });
 
   // Reihenfolge = Wichtigkeit: Das erste steht auch auf schmalen Bildschirmen direkt in der Leiste

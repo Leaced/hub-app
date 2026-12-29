@@ -164,6 +164,7 @@ export function sanitize(root: Element, base: string, ev: Pick<EventConfig, "hub
     // Überschriften eine Ebene tiefer: h1 gehört der App-Seite
     if (tag === "h1") {
       const h = doc.createElement("h2");
+      h.setAttribute("data-top", ""); // im Hub größer und in eigener Farbe (HubContent)
       const id = anchorId(el.getAttribute("id"));
       if (id) h.setAttribute("id", id);
       h.append(...el.childNodes);

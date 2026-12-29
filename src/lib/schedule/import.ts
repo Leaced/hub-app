@@ -65,7 +65,7 @@ export function parseFavorites(text: string): ImportEntry[] {
 const normTitle = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
 
 /** Letzter Teil der Adresse (Slug), ohne Query und Schrägstrich */
-function urlSlug(url: string): string {
+export function urlSlug(url: string): string {
   try {
     return decodeURIComponent(new URL(url).pathname.split("/").filter(Boolean).pop() ?? "").toLowerCase();
   } catch {

@@ -190,6 +190,33 @@ export function convertHubDesign(css: string): HubDesign {
     tokens["--headline-padding"] = block("padding") ?? "0";
   }
 
+  // Größen und Laufweite der Überschriften. .hub-head-main = Titel einer Detailseite, .hub-section-title = Abschnitt
+  const put = (name: string, value: string | undefined) => void (value && value !== "inherit" && (tokens[name] = value));
+  const mainTitle = (prop: string) => rule("h1.hub-head-main", prop) ?? rule(".hub-head-main", prop);
+  put("--fs-h1", mainTitle("font-size"));
+  put("--lh-h1", mainTitle("line-height"));
+  put("--fs-headline", rule(".hub-section-title", "font")?.match(/[\d.]+rem/)?.[0]);
+  put("--ls-headline", rule(".hub-section-title", "letter-spacing"));
+  put("--ls-text-heading", rule(".hub-markdown h2", "letter-spacing"));
+  for (const n of [1, 2, 3, 4, 5, 6]) put(`--fs-text-h${n}`, rule(`.hub-markdown h${n}`, "font-size"));
+  // Die oberste Überschrift in Texten ist nie ein Block, hat bei der 40C3 aber eine eigene Farbe
+  set("--c-text-h1", ink(parseColor(rule(".hub-markdown h1", "color"))));
+
+  // Kopf der Vortragskarten: was läuft und was kommt
+  const [nowBg, nowText, nextBg] = [
+    parseColor(rule(".hub-event--now .hub-event__date", "background-color")),
+    parseColor(rule(".hub-event--now .hub-event__date", "color")),
+    parseColor(rule(".hub-event.hub-event--upcoming .hub-event__date", "background-color")),
+  ];
+  if (nowBg) {
+    set("--c-event-now", nowBg);
+    set("--c-on-event-now", textOn(nowBg, [nowText ?? text, WHITE, BLACK]));
+  }
+  if (nextBg) {
+    set("--c-event-next", nextBg);
+    set("--c-on-event-next", textOn(nextBg, [text, WHITE, BLACK]));
+  }
+
   const radius = bs("border-radius");
   if (radius) tokens["--radius"] = radius;
   const cardRadius = rule(".hub-card", "border-radius");

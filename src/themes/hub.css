@@ -45,7 +45,6 @@
 [data-theme="40c3-proportional"],
 [data-theme="40c3-light"] {
   --font-mono: "Hack", ui-monospace, monospace;
-  --fs-h1: 2rem;
   --fs-h2: 1.6rem;
   --font-bar: var(--font-body);
   --fw-bar: 700;

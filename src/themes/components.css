@@ -17,6 +17,8 @@
   padding: var(--headline-padding);
   background: var(--c-headline-bg);
   color: var(--c-headline);
+  font-size: var(--fs-headline);
+  letter-spacing: var(--ls-headline);
 }
 /* näher an dem, was darunter steht, als an dem darüber */
 .stack > .headline {
@@ -180,6 +182,16 @@ a.entry-body:hover .entry-title {
   background: var(--c-primary);
   border-color: var(--c-primary);
   color: var(--c-on-primary);
+}
+.tag.recorded {
+  background: var(--c-success);
+  border-color: var(--c-success);
+  color: var(--c-on-success);
+}
+.tag.unrecorded {
+  background: none;
+  border-color: var(--c-danger);
+  color: var(--c-danger);
 }
 /* Umschalter für Filter und Ansichten: <button aria-pressed> oder <a aria-current="page"> */
 .chips {

@@ -1,29 +1,29 @@
 <!--
-  Willkommen: wie die Startseite des Hubs – Logo der Veranstaltung, Eckdaten, die wichtigsten
-  Aktionen und darunter die Meta-Navigation (/metanav/) als Raster mit den Grafiken der
-  Dienste (wie metanav.html.j2 im Hub: 3 Spalten, hell/dunkel je nach Design).
+  Willkommen: die Startseite des Hubs in ihren Bausteinen und deren Reihenfolge (site.svelte.ts): Streams, Texte,
+  nächste Vorträge. Solange es sie nicht gibt (offline, noch nicht öffentlich), Logo und Eckdaten.
+  Darunter die Meta-Navigation (/metanav/) als Raster mit den Grafiken der Dienste (metanav.html.j2).
 -->
 <script lang="ts">
   import { getEvent } from "$lib/config/events";
   import { t } from "$lib/core/i18n";
-  import { navigate } from "$lib/core/router.svelte";
   import { settings } from "$lib/core/settings.svelte";
   import { hubMeta, svgDataUrl } from "$lib/hub/meta.svelte";
   import HubLogo from "$lib/ui/HubLogo.svelte";
   import { openExternal } from "$lib/hub/web";
-  import Button from "$lib/ui/Button.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
   import { THEMES, resolveTheme } from "$themes/index";
   import { hubSite } from "$lib/hub/site.svelte";
-  import { features } from "$lib/hub/features.svelte";
   import HubContent from "$lib/ui/HubContent.svelte";
+  import HomeEvents from "./HomeEvents.svelte";
+  import HomeStreams from "./HomeStreams.svelte";
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   let { params: _params }: { params: string[] } = $props();
 
   const event = $derived(getEvent(settings.eventId));
   const conf = $derived(hubMeta.eventId === event.id ? hubMeta.conference : null);
-  const dark = $derived((THEMES.find((x) => x.id === resolveTheme(settings.theme, settings.eventId))?.scheme ?? "dark") === "dark");
+  // hubSite.site: Das Design des Hubs kann mit der Startseite wechseln
+  const dark = $derived((void hubSite.site, THEMES.find((x) => x.id === resolveTheme(settings.theme, settings.eventId))?.scheme ?? "dark") === "dark");
 
   const fmt = (d: string) =>
     new Date(d.length <= 10 ? d + "T12:00:00" : d).toLocaleDateString(settings.lang === "de" ? "de-DE" : "en-GB", {
@@ -35,13 +35,11 @@
 
   // Inhalt der Hub-Startseite (geladen in App.svelte über site.svelte.ts, offline zwischengespeichert)
   const welcome = $derived(hubSite.key === `${event.id}:${settings.lang}` ? hubSite.site?.content : null);
-  const hasSchedule = $derived(!(features.eventId === event.id && features.flags["data:schedule"] === false));
   const end = $derived(conf?.end ?? event.end);
 </script>
 
 <PageHeader title={t({ de: "Willkommen!", en: "Welcome!" })} />
 
-<!-- Aufbau wie im Hub: Inhalt als Karte. Ohne Hub-Inhalt (offline, noch nicht öffentlich) Logo und Eckdaten. -->
 {#if !welcome}
   <section class="hero">
     <div class="logo">
@@ -54,17 +52,18 @@
   </section>
 {/if}
 
-<div class="actions">
-  <Button icon="qr-code-scan" onclick={() => navigate("badges", "scan")}>{t({ de: "Badge scannen", en: "Scan badge" })}</Button>
-  {#if hasSchedule}
-    <Button variant="ghost" icon="calendar-week" onclick={() => navigate("schedule")}>{t({ de: "Fahrplan", en: "Schedule" })}</Button>
-  {/if}
-</div>
-
 {#if welcome}
-  <section class="welcome" aria-label={t({ de: "Aus dem Hub", en: "From the Hub" })}>
-    <HubContent html={welcome} />
-  </section>
+  <div class="stack welcome">
+    {#each welcome as block}
+      {#if block.type === "html"}
+        <section class="card"><HubContent html={block.html} /></section>
+      {:else if block.type === "streams"}
+        <HomeStreams rooms={block.rooms} />
+      {:else}
+        <HomeEvents title={block.title} slugs={block.slugs} />
+      {/if}
+    {/each}
+  </div>
 {/if}
 
 {#if hubMeta.metanav.length && hubMeta.eventId === event.id}
@@ -91,12 +90,8 @@
 {/if}
 
 <style>
-  /* wie .hub-card */
   .welcome {
-    margin: 0 0 var(--space-5);
-    padding: var(--space-3) var(--space-4);
-    background: var(--c-surface);
-    border-radius: var(--radius-lg);
+    margin-bottom: var(--space-5);
   }
   .hero {
     padding: var(--space-4) 0;
@@ -116,13 +111,6 @@
   }
   .hero h2 {
     margin: var(--space-1) 0 var(--space-2);
-  }
-  .actions {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
-    gap: var(--space-2);
-    max-width: 30rem;
-    margin-bottom: var(--space-3);
   }
   .metanav {
     list-style: none;

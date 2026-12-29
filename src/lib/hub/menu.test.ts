@@ -21,7 +21,7 @@ const native = new Set(["home", "assemblies", "schedule", "messages", "rooms", "
 describe("menuFromHubNav", () => {
   it("übernimmt Kategorien und Reihenfolge des Hubs, nativ wo möglich", () => {
     const { sections, items } = menuFromHubNav(nav, { ev: { hubBase: H }, native });
-    expect(sections.map((s) => s.title)).toEqual(["Konferenz", "Besucher"]);
+    expect(sections.map((s) => s.title)).toEqual(["Konferenz", "Besucher", "Mein Congress"]);
     const view = items.map((m) => [m.title, m.kind, m.kind === "route" ? [m.target, ...m.params].join("/") : ""]);
     expect(view).toEqual([
       ["Willkommen", "route", "home"],
@@ -30,6 +30,7 @@ describe("menuFromHubNav", () => {
       ["Lightning Talks", "web", ""],
       ["Streams", "web", ""],
       ["Tickets", "web", ""],
+      ["Meine Veranstaltungen", "route", "schedule/my"],
     ]);
   });
 });

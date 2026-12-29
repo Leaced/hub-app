@@ -39,6 +39,10 @@ const MENUS: Record<string, Category[]> = {
         ["FAQ", "FAQ", "patch-question", "https://events.ccc.de/congress/2026/infos/fundamentals-and-faq/"],
       ],
     },
+    {
+      title: { de: "Mein Congress", en: "My Congress" },
+      items: [["Mein Fahrplan", "My Schedule", "stars", "{lang}/schedule/?mode=list&favorited=1&kind=all"]],
+    },
   ],
 };
 

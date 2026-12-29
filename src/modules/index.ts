@@ -10,7 +10,7 @@
  * - Keine festen externen Links: Solche nennt nur das Menü des Hubs selbst ($lib/hub/menu.ts).
  * - Native Seite mit Parametern: routeModule({ … target, params }).
  *
- * section: "conference" | "visitors" (SECTIONS in $lib/core/modules.ts).
+ * section: "conference" | "visitors" | "mycongress" (SECTIONS in $lib/core/modules.ts).
  * Ohne section erscheint der Eintrag nicht im Menü.
  *
  * Ohne API-Token zeigt das Menü nur „Anmelden“ (App.svelte, PUBLIC_MODULES).
@@ -54,6 +54,9 @@ export const modules: AppModule[] = [
   // --- Besucher ---
   routeModule({ id: "venue", title: { de: "Gebäude", en: "Venue" }, icon: "buildings", section: "visitors", order: 15, target: "wiki", params: ["p", "venue"] }),
   webModule({ id: "board", title: { de: "Bulletin Board", en: "Bulletin Board" }, icon: "clipboard-fill", section: "visitors", order: 20, path: "board/" }),
+
+  // --- Mein Congress ---
+  routeModule({ id: "my-schedule", title: { de: "Mein Fahrplan", en: "My Schedule" }, icon: "stars", section: "mycongress", order: 200, target: "schedule", params: ["my"] }),
 
   // ohne Menüeintrag
   badges,

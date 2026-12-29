@@ -7,7 +7,7 @@
  *  - Nachrichten fehlen im Menü (Kachel „Nachrichten“ oben)
  *  - „Events“ und „Fahrplan“ sind in der App eine Seite → ein Eintrag
  *  - Maschinenraum (Backoffice) fehlt: Verwalten ist kein Ziel der App
- *  - Der eigene Fahrplan fehlt: Favoriten sind ein Filter im Fahrplan und stehen im Dashboard. Damit entfällt „Mein Congress“
+ *  - Einstellungen stehen nicht im Menü (Zahnrad oben, Nav.svelte)
  *  - Links nach außen stehen nur da, wenn der Hub sie nennt; die App ergänzt nichts
  */
 import type { EventConfig } from "$lib/config/events";
@@ -47,7 +47,7 @@ export function menuFromHubNav(nav: HubNavItem[], ctx: MenuContext): { sections:
     if (!target) return;
     const route = target.kind === "app" ? target.route : null;
     if (route) {
-      if (route[0] === "messages" || route.join("/") === "schedule/my") return;
+      if (route[0] === "messages") return; // gibt es als Kachel
       if (ctx.native.has(route[0])) {
         if (route.join("/") === "schedule") {
           const same = items.find((m) => m.kind === "route" && m.target === "schedule" && !m.params.length);

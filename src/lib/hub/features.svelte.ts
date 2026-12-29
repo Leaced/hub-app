@@ -33,6 +33,7 @@ export const MODULE_REQUIREMENTS: Record<string, string[]> = {
   projects: ["data:projects"],
   "badges-all": ["data:badges"],
   schedule: ["data:schedule"],
+  "my-schedule": ["data:schedule"],
   sos: ["data:sos"],
 };
 

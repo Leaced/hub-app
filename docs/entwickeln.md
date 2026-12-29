@@ -36,7 +36,7 @@ src/
     storage/idb.ts         IndexedDB für Offline-Daten
     ui/                    Bausteine: Button, Async, ListEntry, PageHeader …
   modules/                 eine Seite je Ordner, Liste in index.ts
-  themes/                  Designs: base.css (Variablen und Grundstile), hub/ (aus dem Hub kopiert), eigene Dateien
+  themes/                  Designs: base.css (Variablen und Grundstile), components.css (gemeinsame Bausteine), hub/ (aus dem Hub kopiert), eigene Dateien
 src-tauri/
   src/                     Fenster, Plugins
   core/                    Logik ohne Tauri mit Tests: erlaubte Adressen, Absturzbericht

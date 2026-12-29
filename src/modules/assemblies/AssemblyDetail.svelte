@@ -86,9 +86,9 @@
         <p><Icon name="geo-alt" label={t({ de: "Ort", en: "Location" })} /> {[assembly.assembly_location, place?.subtitle].filter(Boolean).join(" · ")}</p>
       {/if}
       <Contacts {url} label={t({ de: "Kontakte", en: "Contacts" })} />
-      <TagList tags={assembly.tags} />
       {#if assembly.description}<p class="desc">{pickTranslated(assembly.description)}</p>{/if}
       <LinkList links={webLinks(assembly.links)} />
+      <TagList tags={assembly.tags} />
 
       {#if members.length}
         <h2 class="headline">{t({ de: "Habitat-Mitglieder", en: "Habitat members" })}</h2>

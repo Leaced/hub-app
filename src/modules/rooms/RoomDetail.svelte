@@ -80,9 +80,9 @@
         <dd><AssemblyLink id={room.assembly_id} /></dd>
       {/if}
     </dl>
-    <TagList tags={room.tags} />
     {#if room.description}<p class="text">{pickTranslated(room.description)}</p>{/if}
     <LinkList links={webLinks(room.links)} />
+    <TagList tags={room.tags} />
 
     <h2 class="headline">{t({ de: "Nächste Veranstaltungen", en: "Upcoming events" })}</h2>
     {#if upcoming.length}

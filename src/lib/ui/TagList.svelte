@@ -26,13 +26,11 @@
     min-width: 0;
     max-width: 100%;
   }
-  /* Die Fläche zum Antippen ist größer als der Text */
   a {
     display: inline-flex;
     align-items: center;
     max-width: 100%;
-    min-width: 2.75rem;
-    min-height: 2.75rem;
+    min-height: 1.75rem; /* dicht wie Fließtext, aber noch gut zu treffen */
     color: var(--c-text-muted);
     text-decoration: none;
   }

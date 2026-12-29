@@ -36,9 +36,9 @@
       {#if p.location}<p><Icon name="geo-alt" /> {p.location}</p>{/if}
       {#if p.assembly_id}<p><Icon name="person-arms-up" label="Assembly" /> <AssemblyLink id={p.assembly_id} /></p>
       {:else}<Contacts {url} label={t({ de: "Organisiert von", en: "Organized by" })} />{/if}
-      <TagList tags={p.tags} />
       {#if p.description}<p class="text">{pickTranslated(p.description)}</p>{/if}
       <LinkList links={webLinks(p.links)} />
+      <TagList tags={p.tags} />
     </div>
   {/snippet}
 </Async>

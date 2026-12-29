@@ -128,8 +128,6 @@
       {/if}
     </ul>
 
-    <TagList tags={s.tags} />
-
     {#if s.abstract}<p class="text">{s.abstract}</p>{/if}
     {#if s.description && s.description !== s.abstract}<p class="text">{s.description}</p>{/if}
 
@@ -137,6 +135,8 @@
       <h2 class="headline">{t({ de: "Links", en: "Links" })}</h2>
       <LinkList links={s.links} />
     {/if}
+
+    <TagList tags={s.tags} />
   </article>
 {/if}
 

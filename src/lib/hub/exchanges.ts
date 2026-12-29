@@ -9,7 +9,7 @@ import type { EventConfig } from "$lib/config/events";
 import { cachedResource, idbGet } from "$lib/storage/idb";
 import { fetchHubDoc, pageContent, type HubDoc } from "./fetch";
 import { hubLinks } from "./links";
-import { linkTarget, sanitize } from "./wiki";
+import { HTML_FORMAT, linkTarget, sanitize } from "./wiki";
 
 export interface Exchange {
   slug: string;
@@ -165,10 +165,10 @@ export function loadExchanges(ev: EventConfig, lang: "de" | "en", onUpdate?: (v:
     const { doc, url } = readable(await fetchHubDoc(hubLinks(ev, lang).exchanges));
     return parseExchangeOverview(doc, url, ev);
   };
-  return cachedResource(`${ev.id}:exchanges:${lang}`, MAX_AGE_MS, load, onUpdate);
+  return cachedResource(`${ev.id}:exchanges-v${HTML_FORMAT}:${lang}`, MAX_AGE_MS, load, onUpdate);
 }
 
-const entriesKey = (ev: EventConfig, lang: string, slug: string) => `${ev.id}:exchange:${lang}:${slug}`;
+const entriesKey = (ev: EventConfig, lang: string, slug: string) => `${ev.id}:exchange-v${HTML_FORMAT}:${lang}:${slug}`;
 
 export function loadExchange(ev: EventConfig, lang: "de" | "en", slug: string, onUpdate?: (v: ExchangePage) => void): Promise<ExchangePage> {
   const load = async (): Promise<ExchangePage> => {

@@ -14,7 +14,7 @@
 import type { EventConfig } from "$lib/config/events";
 import { cachedResource, idbGet, idbSet } from "$lib/storage/idb";
 import { fetchHubDoc, pageContent, type HubDoc } from "./fetch";
-import { sanitize } from "./wiki";
+import { HTML_FORMAT, sanitize } from "./wiki";
 
 export interface HubNavItem {
   category: string;
@@ -177,8 +177,7 @@ export async function fetchHubSite(ev: EventConfig, lang: string): Promise<HubSi
 /** Laden: Speicher sofort, Netz bei altem Stand oder auf Wunsch (force). Wirft nie. */
 export async function loadHubSite(ev: EventConfig, lang: string, force = false): Promise<void> {
   const key = `${ev.id}:${lang}`;
-  // v3: Inhalt in Bausteinen, ältere Stände passen nicht mehr
-  const cacheKey = `${ev.id}:site-v3-${lang}`;
+  const cacheKey = `${ev.id}:site-v${HTML_FORMAT}-${lang}`;
   if (hubSite.key !== key) {
     hubSite.key = key;
     hubSite.site = null;

@@ -12,7 +12,7 @@
 import type { EventConfig } from "$lib/config/events";
 import { cachedResource, idbDelete, idbGet, idbSet } from "$lib/storage/idb";
 import { fetchHubDoc, pageContent } from "./fetch";
-import { linkTarget, sanitize } from "./wiki";
+import { HTML_FORMAT, linkTarget, sanitize } from "./wiki";
 
 export type WikiPage =
   | { status: "ok"; title: string; html: string; url: string }
@@ -99,7 +99,7 @@ async function fetchWikiPageIn(ev: EventConfig, lang: string, path: string[]): P
  * Nur lesbare Seiten werden gespeichert.
  */
 export async function loadWikiPage(ev: EventConfig, lang: string, path: string[], onUpdate?: (page: WikiPage) => void): Promise<WikiPage> {
-  const key = `${ev.id}:wiki:${lang}:${cleanPath(path).join("/")}`;
+  const key = `${ev.id}:wiki-v${HTML_FORMAT}:${lang}:${cleanPath(path).join("/")}`;
   type Ok = Extract<WikiPage, { status: "ok" }>;
   let hit: { at: number; value: Ok } | undefined;
   try {

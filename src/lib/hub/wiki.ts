@@ -132,6 +132,12 @@ export function linkTarget(raw: string, ev: Pick<EventConfig, "hubBase">): LinkT
 
 // --- HTML laden und bereinigen ------------------------------------------------------------
 
+/**
+ * Aufbau des bereinigten HTML, Teil der Schlüssel im Offline-Speicher. Erhöhen, wenn sanitize() etwas
+ * anderes liefert: Sonst zeigt die App nach einem Update gespeicherte Seiten, zu denen die Stile nicht passen.
+ */
+export const HTML_FORMAT = 3;
+
 const DROP = new Set(["script", "style", "iframe", "object", "embed", "form", "input", "button", "select", "textarea", "noscript", "template", "link", "meta", "svg", "math", "video", "audio", "canvas"]);
 const KEEP = new Set([
   "p", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "a", "strong", "em", "b", "i", "u", "code", "pre", "blockquote",

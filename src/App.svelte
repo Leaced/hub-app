@@ -48,7 +48,7 @@
     const nav = (hubSite.key === `${eventId}:${settings.lang}` ? hubSite.site?.nav : null) ?? builtinNav(getEvent(eventId), settings.lang);
     if (!nav) return null;
     const native = new Set(modules.filter((m) => m.kind === "native").map((m) => m.id));
-    return menuFromHubNav(nav, { ev: getEvent(eventId), native, settings: modules.find((m) => m.id === "settings") });
+    return menuFromHubNav(nav, { ev: getEvent(eventId), native });
   });
   const menu = $derived(hubMenu?.items ?? modules.filter((m) => moduleAvailable(m.id, eventId) && !(authed && m.id === "login")));
   const startModule = $derived(authed ? "home" : "login");

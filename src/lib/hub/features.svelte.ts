@@ -32,9 +32,7 @@ export const MODULE_REQUIREMENTS: Record<string, string[]> = {
   // Assemblies stehen im Hub-Menü, auch solange es noch keine gibt
   projects: ["data:projects"],
   "badges-all": ["data:badges"],
-  badges: ["data:badges"],
   schedule: ["data:schedule"],
-  "my-schedule": ["data:schedule"],
   sos: ["data:sos"],
 };
 

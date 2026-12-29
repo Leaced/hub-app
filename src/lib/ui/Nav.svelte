@@ -8,7 +8,7 @@
   import { t, type Text } from "$lib/core/i18n";
   import { SECTIONS, type AppModule } from "$lib/core/modules";
   import { href, route } from "$lib/core/router.svelte";
-  import { settings } from "$lib/core/settings.svelte";
+  import { loggedIn, settings } from "$lib/core/settings.svelte";
   import { openExternal } from "$lib/hub/web";
   import Icon from "./Icon.svelte";
   import ActionMenu from "./ActionMenu.svelte";
@@ -115,6 +115,16 @@
 
 <svelte:window {onkeydown} />
 
+{#snippet gear()}
+  <a
+    class="icon-button gear"
+    href={href("settings")}
+    aria-label={t({ de: "Einstellungen", en: "Settings" })}
+    aria-current={route.module === "settings" ? "page" : undefined}
+    onclick={() => (open = false)}><Icon name="gear" /></a
+  >
+{/snippet}
+
 <header class="topbar" class:menu-open={open}>
   <button
     bind:this={menuBtn}
@@ -133,6 +143,7 @@
   {:else}
     <p class="title">{pageTitle}</p>
   {/if}
+  {#if open && loggedIn()}{@render gear()}{/if}
   {#if header.current?.actions || header.current?.menu?.length}
     <div class="actions">
       {#key header.current.actions}
@@ -148,6 +159,8 @@
 </header>
 
 <nav bind:this={menuEl} id="side-menu" class="menu" class:open aria-label={t({ de: "Hauptmenü", en: "Main menu" })}>
+  <!-- Breite Bildschirme: Menü immer sichtbar, das Zahnrad steht neben dem Logo statt in der oberen Leiste -->
+  {#if !narrowNow && loggedIn()}<div class="corner">{@render gear()}</div>{/if}
   <a class="brand" href={href(home)} onclick={() => (open = false)} aria-label={`${hubMeta.conference?.name ?? event.name} – ${t({ de: "Startseite", en: "Home" })}`}>
     <HubLogo eventId={event.id}>
       {#snippet fallback()}
@@ -204,6 +217,15 @@
   .menu-btn {
     color: var(--c-text-strong);
     font-size: 1.5rem;
+  }
+  .gear {
+    color: var(--c-text-strong);
+  }
+  .gear[aria-current] {
+    color: var(--c-primary);
+  }
+  .corner {
+    float: right;
   }
   .actions {
     flex: none;
@@ -325,6 +347,9 @@
       transition: none;
       width: 16.25rem;
       box-shadow: none;
+    }
+    .menu-btn {
+      display: none;
     }
     .topbar {
       left: 16.25rem;

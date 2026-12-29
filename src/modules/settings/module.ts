@@ -5,7 +5,6 @@ export default nativeModule({
   id: "settings",
   title: { de: "Einstellungen", en: "Settings" },
   icon: "gear",
-  section: "mycongress",
-  order: 1000,
+  // Ohne Menüeintrag: Zahnrad oben in der Seitenleiste (Nav.svelte)
   component: SettingsPage,
 });

@@ -7,7 +7,8 @@
  *  - Nachrichten fehlen im Menü (Kachel „Nachrichten“ oben)
  *  - „Events“ und „Fahrplan“ sind in der App eine Seite → ein Eintrag
  *  - Maschinenraum (Backoffice) fehlt: Verwalten ist kein Ziel der App
- *  - Dazu kommen die Einstellungen der App. Alles andere (auch Links nach außen) steht nur da, wenn der Hub es nennt
+ *  - Der eigene Fahrplan fehlt: Favoriten sind ein Filter im Fahrplan und stehen im Dashboard. Damit entfällt „Mein Congress“
+ *  - Links nach außen stehen nur da, wenn der Hub sie nennt; die App ergänzt nichts
  */
 import type { EventConfig } from "$lib/config/events";
 import type { AppModule } from "$lib/core/modules";
@@ -23,7 +24,6 @@ export interface MenuContext {
   ev: Pick<EventConfig, "hubBase">;
   /** IDs der nativen Module, die es gibt */
   native: Set<string>;
-  settings?: AppModule;
 }
 
 export function menuFromHubNav(nav: HubNavItem[], ctx: MenuContext): { sections: MenuSection[]; items: AppModule[] } {
@@ -47,7 +47,7 @@ export function menuFromHubNav(nav: HubNavItem[], ctx: MenuContext): { sections:
     if (!target) return;
     const route = target.kind === "app" ? target.route : null;
     if (route) {
-      if (route[0] === "messages") return; // gibt es als Kachel
+      if (route[0] === "messages" || route.join("/") === "schedule/my") return;
       if (ctx.native.has(route[0])) {
         if (route.join("/") === "schedule") {
           const same = items.find((m) => m.kind === "route" && m.target === "schedule" && !m.params.length);
@@ -64,10 +64,6 @@ export function menuFromHubNav(nav: HubNavItem[], ctx: MenuContext): { sections:
     const url = n.url;
     items.push({ ...base, kind: "web", url: () => url });
   });
-
-  // ans Ende der letzten Kategorie
-  if (ctx.settings && !items.some((m) => m.kind === "route" && m.target === "settings")) {
-    items.push({ ...ctx.settings, section: sections.at(-1)?.id ?? sectionFor("Hub"), order: nav.length });
-  }
-  return { sections, items };
+  // Kategorien ohne Einträge fallen weg
+  return { sections: sections.filter((x) => items.some((m) => m.section === x.id)), items };
 }

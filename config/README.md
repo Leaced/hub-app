@@ -16,7 +16,7 @@ Werte aus `src/lib/config/events.ts`.
   `defaultTheme` (ID eines eingebauten Designs), `start`/`end` (`JJJJ-MM-TT`)
 - `menu[]`: Hub-Webseiten im Seitenmenü
   - `id`, `title` `{de, en}`, `icon` (Bootstrap-Icon-Name), `path` (relativ zum Hub der
-    Veranstaltung, keine fremden Domains), `section` (`conference`, `visitors`, `mycongress` – wie im Hub: Konferenz, Besucher, Mein Congress),
+    Veranstaltung, keine fremden Domains), `section` (`conference`, `visitors` – wie im Hub: Konferenz, Besucher),
     `order`, `localized` (Sprachpräfix, Standard `true`), `events` (nur für diese IDs)
   - `{ "id": "wiki", "hidden": true }` blendet einen eingebauten Web-Eintrag aus
 

@@ -18,12 +18,11 @@ import type { Text } from "./i18n";
 
 /**
  * Abschnitte im Seitenmenü – wie die Kategorien im Hub
- * (core/management/commands/create_conference.py: Konferenz, Besucher, Mein Congress).
+ * (core/management/commands/create_conference.py: Konferenz, Besucher). „Mein Congress“ entfällt, siehe $lib/hub/menu.ts.
  */
 export const SECTIONS = [
   { id: "conference", title: { de: "Konferenz", en: "Conference" } },
   { id: "visitors", title: { de: "Besucher", en: "Visitors" } },
-  { id: "mycongress", title: { de: "Mein Congress", en: "My Congress" } },
 ] as const;
 
 export type SectionId = (typeof SECTIONS)[number]["id"];

@@ -6,7 +6,7 @@ export default nativeModule({
   id: "login",
   title: { de: "Anmelden", en: "Log in" },
   icon: "box-arrow-in-right",
-  section: "mycongress",
+  section: "conference",
   order: 1,
   component: LoginPage,
 });

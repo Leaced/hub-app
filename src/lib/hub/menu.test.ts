@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { AppModule } from "$lib/core/modules";
 import { menuFromHubNav } from "./menu";
 import type { HubNavItem } from "./site.svelte";
 
@@ -15,14 +14,14 @@ const nav = [
   item("Konferenz", "Maschinenraum", `${H}/backoffice/`),
   item("Besucher", "Tickets", "https://events.ccc.de/congress/2026/infos/tickets.html"),
   item("Mein Congress", "Nachrichten", `${H}/de/pm/inbox/`),
+  item("Mein Congress", "Meine Veranstaltungen", `${H}/de/schedule/?mode=list&favorited=1&kind=all`),
 ];
-const settings = { id: "settings", kind: "native", title: "Einstellungen", icon: "gear", component: null } as unknown as AppModule;
 const native = new Set(["home", "assemblies", "schedule", "messages", "rooms", "settings"]);
 
 describe("menuFromHubNav", () => {
   it("übernimmt Kategorien und Reihenfolge des Hubs, nativ wo möglich", () => {
-    const { sections, items } = menuFromHubNav(nav, { ev: { hubBase: H }, native, settings });
-    expect(sections.map((s) => s.title)).toEqual(["Konferenz", "Besucher", "Mein Congress"]);
+    const { sections, items } = menuFromHubNav(nav, { ev: { hubBase: H }, native });
+    expect(sections.map((s) => s.title)).toEqual(["Konferenz", "Besucher"]);
     const view = items.map((m) => [m.title, m.kind, m.kind === "route" ? [m.target, ...m.params].join("/") : ""]);
     expect(view).toEqual([
       ["Willkommen", "route", "home"],
@@ -31,9 +30,7 @@ describe("menuFromHubNav", () => {
       ["Lightning Talks", "web", ""],
       ["Streams", "web", ""],
       ["Tickets", "web", ""],
-      ["Einstellungen", "native", ""],
     ]);
-    expect(items.find((m) => m.title === "Einstellungen")?.section).toBe(sections[2].id);
   });
 });
 

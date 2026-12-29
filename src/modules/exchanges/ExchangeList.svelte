@@ -173,8 +173,8 @@
   .text {
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
+    -webkit-line-clamp: 9;
+    line-clamp: 9;
     overflow: hidden;
   }
   .tags {

@@ -386,9 +386,9 @@ export async function resetFavorites(eventId: string): Promise<void> {
   await loadFavorites(id);
 }
 
-export async function toggleFavorite(guid: string): Promise<void> {
+export async function setFavorite(guid: string, on: boolean): Promise<void> {
   if (!favoritesEnabled()) return;
-  await queue(favorites.eventId, (ids) => [{ guid, on: !ids.includes(guid) }]);
+  await queue(favorites.eventId, () => [{ guid, on }]);
   void syncFavorites();
 }
 

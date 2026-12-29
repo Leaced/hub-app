@@ -11,6 +11,8 @@
   import Nav from "$lib/ui/Nav.svelte";
   import ChangesPopup from "$lib/ui/ChangesPopup.svelte";
   import LeaveDialog from "$lib/ui/LeaveDialog.svelte";
+  import UndoBar from "$lib/ui/UndoBar.svelte";
+  import { dropUndo } from "$lib/ui/undo.svelte";
   import Button from "$lib/ui/Button.svelte";
   import { loadHubMeta } from "$lib/hub/meta.svelte";
   import { features, loadFeatures, moduleAvailable } from "$lib/hub/features.svelte";
@@ -95,6 +97,12 @@
     const id = eventId;
     if (!authed) return;
     untrack(() => void loadFeatures(getEvent(id), settings.lang));
+  });
+
+  // „Rückgängig“ gilt nur für diese Veranstaltung und dieses Konto
+  $effect(() => {
+    void [eventId, authed];
+    untrack(() => dropUndo());
   });
 
   // Läuft der Token bald ab?
@@ -198,6 +206,7 @@
 
 <ChangesPopup />
 <LeaveDialog />
+<UndoBar />
 
 <style>
   .note {

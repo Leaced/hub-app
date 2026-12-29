@@ -59,18 +59,27 @@ export async function loadHubFavorites(kind: ListKind): Promise<void> {
   }
 }
 
-export async function toggleHubFavorite(kind: FavoriteKind, id: string, current: boolean): Promise<void> {
+/** Letzte Änderung je Eintrag: Schnelles Hin und Her (Rückgängig) muss in dieser Reihenfolge beim Hub ankommen */
+const latest = new Map<string, Promise<unknown>>();
+
+export async function changeHubFavorite(kind: FavoriteKind, id: string, on: boolean): Promise<void> {
   if (!currentToken()) return;
   const k = `${kind}:${id}`;
-  overrides[k] = !current;
+  overrides[k] = on;
   changedAt.set(k, Infinity);
+  const before = latest.get(k) ?? Promise.resolve();
+  const run = before.catch(() => {}).then(() => setHubFavoriteOf(kind, id, on));
+  latest.set(k, run);
   try {
-    await setHubFavoriteOf(kind, id, !current);
+    await run;
   } catch (e) {
-    overrides[k] = current; // zurück
+    if (latest.get(k) === run) overrides[k] = !on; // zurück
     throw e;
   } finally {
-    changedAt.set(k, Date.now());
+    if (latest.get(k) === run) {
+      latest.delete(k);
+      changedAt.set(k, Date.now());
+    }
   }
 }
 

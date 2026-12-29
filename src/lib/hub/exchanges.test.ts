@@ -74,6 +74,10 @@ describe("parseExchangePage", () => {
     const doc = page("Hardware", `<ul>${card(9, `<a href="${B}/exchanges/hardware/entry/9/">Kabel</a>`).replace(/<footer>.*<\/footer>/, "")}</ul>`);
     expect(parseExchangePage(doc, url, ev).page.entries).toMatchObject([{ id: "9", title: "Kabel", category: "", report: "" }]);
   });
+  it("Kategorie auch auf der Seite eines Eintrags, wo ihr Link keinen Filter enthält", () => {
+    const doc = page("Hardware", card(9, "Kabel", { category: "Kabel" }).replace("hardware/cat:kabel/", "hardware/"));
+    expect(parseExchangePage(doc, `${url}entry/9/`, ev).page.entries).toMatchObject([{ id: "9", category: "Kabel", owner: { name: "Ada" } }]);
+  });
   it("unterscheidet leere Börse und unbekannten Seitenaufbau", () => {
     expect(parseExchangePage(page("Hardware", `<form data-filter-form></form>`), url, ev).page).toMatchObject({ entries: [], html: "" });
     expect(parseExchangePage(page("Hardware", `<section class="neu"><p>Kabel zu verschenken</p></section>`), url, ev).page).toMatchObject({ entries: [], html: "<p>Kabel zu verschenken</p>" });

@@ -120,8 +120,9 @@ export function parseExchangePage(doc: Document, url: string, ev: Ev): { page: O
       id: hrefOf(card.querySelector(".card-header a[href]") ?? undefined).match(/\/entry\/(\d+)\/$/)?.[1] || (report && new URL(report).searchParams.get("kind_data")) || `${url}#${entries.length}`,
       title: name,
       type: textOf(card.querySelector(".hub-tag--primary")),
-      category: textOf(links.find((a) => a !== owner && !!slugOrFilter(hrefOf(a), ev))),
-      owner: { name: textOf(owner), route: target?.kind === "app" ? target.route : null },
+      category: textOf(links.find((a) => a !== owner && isListLink(hrefOf(a), ev))),
+      // Gelöschte Konten stehen ohne Link da
+      owner: { name: textOf(owner ?? card.querySelector(".hub-person")), route: target?.kind === "app" ? target.route : null },
       created: times[0] ?? "",
       until,
       html: body.map((x) => clean(x, url, ev)).join("\n"),
@@ -139,8 +140,11 @@ export function parseExchangePage(doc: Document, url: string, ev: Ev): { page: O
   return { page: { title, entries, html: content ? clean(content, url, ev) : "" }, next: next ?? "" };
 }
 
-/** Link auf eine nach Kategorie gefilterte Liste (exchanges/<slug>/cat:<kategorie>/) */
-const slugOrFilter = (href: string, ev: Ev) => href.startsWith(`${ev.hubBase}/`) && /\/exchanges\/[\w-]+\/.*\bcat[:=]/.test(decodeURIComponent(href));
+/**
+ * Die Kategorie verlinkt auf die Liste: exchanges/<slug>/cat:<kategorie>/, auf der Seite eines Eintrags
+ * aber nur exchanges/<slug>/ (update_parameters kennt dort die Filter nicht).
+ */
+const isListLink = (href: string, ev: Ev) => href.startsWith(`${ev.hubBase}/`) && /\/exchanges\/[^/?]+\/(?!entry\/|new\/)/.test(href);
 
 /** Der Hub schreibt „2026-12-27 10:00:00+00:00“ */
 function isoTime(raw: string | null): string {

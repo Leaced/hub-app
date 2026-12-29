@@ -2,6 +2,16 @@
 
 Erzeugt aus den Commits (`scripts/release`), nicht von Hand ändern.
 
+## 0.4.0 (2026-12-29)
+
+### Neu
+
+- exchanges: Mehrfachauswahl mit Anzahl je Art und Kategorie, Detailseite je Eintrag ([e057f07](https://github.com/Leaced/hub-app/commit/e057f07ddc2a6e85cea73aeeb83cf71142801add))
+
+### Intern
+
+- ci: Versionsnummer mit semantic-release, Changelog aus den Commits ([2d6686d](https://github.com/Leaced/hub-app/commit/2d6686d5a2841676590b8cd95a0577e4094c88a3))
+
 ## 0.3.0 (2026-12-29)
 
 ### Neu

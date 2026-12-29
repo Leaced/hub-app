@@ -1,6 +1,6 @@
 [package]
 name = "hub-companion"
-version = "0.3.0"
+version = "0.4.0"
 description = "Inoffizielle App für den Hub des Chaos Communication Congress"
 authors = ["Leaced"]
 license = "EUPL-1.2"

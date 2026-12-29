@@ -1,0 +1,2 @@
+Neu:
+- exchanges: Mehrfachauswahl mit Anzahl je Art und Kategorie, Detailseite je Eintrag

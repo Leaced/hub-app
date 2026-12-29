@@ -1,0 +1,2 @@
+Added:
+- exchanges: multi-select filters with counts per type and category, detail page per entry

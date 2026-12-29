@@ -15,15 +15,7 @@ Changelog, ohne etwas zu ändern.
 2. `scripts/release/changelog.mjs` erzeugt aus denselben Commits die `CHANGELOG.md` und die Neuerungen für F-Droid.
 3. Beides landet als `chore(release): x.y.z` auf `main`, danach startet „Veröffentlichen“.
 
-Im Changelog (GitHub und F-Droid auf Englisch) steht die Betreffzeile des Commits. Für F-Droid auf Deutsch gilt die Zeile
-`Changelog-de:` am Ende des Commits; fehlt sie, steht dort auch die englische:
-
-```
-feat(exchanges): multi-select filters with counts per type and category
-
-Changelog-de: Mehrfachauswahl mit Anzahl je Art und Kategorie
-```
-
+Im Changelog steht überall, auch in F-Droid, die englische Betreffzeile des Commits. Eine deutsche Fassung gibt es nicht.
 Die Rubriken sind die üblichen von Conventional Commits (Features, Bug Fixes, …). F-Droid zeigt denselben Text wie GitHub,
 nur ohne Links; die sonst übliche Grenze von 500 Zeichen ist in `fdroid/config.yml` angehoben. Die Commits bis 0.4.0 sind deutsch,
 ihre englische Fassung steht in `scripts/release/en.json`. Hat sich am Changelog alter Versionen etwas geändert, übernimmt

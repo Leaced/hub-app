@@ -1,2 +1,0 @@
-Code Refactoring:
-* Anmelden nur noch mit eingefügtem API-Token, eigene Webansicht für Hub-Seiten entfernt

@@ -4,7 +4,7 @@
 //   node scripts/release/changelog.mjs 0.4.0     dazu die nächste Version aus den Commits seit dem letzten Tag
 // Braucht nur Node und Git, keine Pakete. Die Dateien nie von Hand ändern.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { buildNotes } from "./notes.mjs";
 
@@ -31,12 +31,8 @@ const sections = versions.map(({ version, ref, date }, i) => {
     .map(([hash, message]) => ({ hash, message }));
   const notes = buildNotes(commits, { repo: REPO, translations });
   const code = version.split(".").reduce((n, p) => n * 1000 + Number(p), 0); // wie scripts/version.mjs
-  for (const [lang, text] of [["de-DE", notes.de], ["en-US", notes.en]]) {
-    const dir = `${root}fdroid/metadata/de.leaced.hubcompanion/${lang}/changelogs`;
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(`${dir}/${code}.txt`, `${text}\n`);
-  }
+  writeFileSync(`${root}fdroid/metadata/de.leaced.hubcompanion/en-US/changelogs/${code}.txt`, `${notes.plain}\n`);
   const title = i ? `[${version}](${REPO}/compare/v${versions[i - 1].version}...v${version})` : version;
-  return `## ${title} (${date})\n\n${notes.full}\n`;
+  return `## ${title} (${date})\n\n${notes.markdown}\n`;
 });
 writeFileSync(`${root}CHANGELOG.md`, `# Changelog\n\nGenerated from the commits (\`scripts/release\`), do not edit by hand.\n\n${sections.reverse().join("\n")}`);

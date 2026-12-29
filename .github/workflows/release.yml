@@ -47,10 +47,8 @@ jobs:
           fi
           NEW=true
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then NEW=false; fi
-          for l in de-DE en-US; do
-            F="fdroid/metadata/de.leaced.hubcompanion/$l/changelogs/$CODE.txt"
-            [ -s "$F" ] || { echo "::error::Neuerungen fehlen: $F"; exit 1; }
-          done
+          F="fdroid/metadata/de.leaced.hubcompanion/en-US/changelogs/$CODE.txt"
+          [ -s "$F" ] || { echo "::error::Neuerungen fehlen: $F"; exit 1; }
           { echo "ready=$READY"; echo "new=$NEW"; } | tee -a "$GITHUB_OUTPUT"
 
   android:

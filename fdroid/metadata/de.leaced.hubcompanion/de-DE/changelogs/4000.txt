@@ -1,5 +1,0 @@
-Features:
-* exchanges: Mehrfachauswahl mit Anzahl je Art und Kategorie, Detailseite je Eintrag
-
-Continuous Integration:
-* Versionsnummer mit semantic-release, Changelog aus den Commits

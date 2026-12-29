@@ -2,8 +2,7 @@
  * Changelog aus Conventional Commits (rein). Rubriken und Aufbau
  * wie conventional-changelog (Preset „conventionalcommits“), das auch semantic-release benutzt.
  *
- * CHANGELOG.md, GitHub und F-Droid auf Englisch: die Betreffzeile. Für F-Droid auf Deutsch gilt die Zeile
- * „Changelog-de: …“ am Ende des Commits, sonst ebenfalls die Betreffzeile.
+ * Überall auf Englisch: die Betreffzeile.
  * Bis 0.4.0 waren die Commits deutsch: Deren englische Fassung steht in en.json (nach Commit).
  */
 
@@ -34,23 +33,22 @@ export function parseCommit({ message, hash = "" }, translations = {}) {
     scope: g.scope ?? "",
     breaking: !!g.breaking || /^BREAKING[ -]CHANGE:/m.test(message),
     hash,
-    en: translations[hash.slice(0, 7)] ?? g.subject,
-    de: message.match(/^Changelog-de:[ \t]*(.+)$/im)?.[1].trim() ?? g.subject,
+    text: translations[hash.slice(0, 7)] ?? g.subject,
   };
 }
 
 /**
  * @param {{ message: string, hash?: string }[]} commits neueste zuerst
  * @param {{ repo?: string, translations?: Record<string, string> }} [options]
- * @returns {{ de: string, en: string, full: string }} Texte für F-Droid (ohne Auszeichnung) und Markdown für GitHub
+ * @returns {{ plain: string, markdown: string }} für F-Droid (ohne Auszeichnung) und GitHub
  */
 export function buildNotes(commits, { repo = "", translations = {} } = {}) {
   // Wie conventional-changelog: Andere Formate und die Veröffentlichung selbst stehen nicht im Changelog
   const list = commits.map((c) => parseCommit(c, translations)).filter((c) => c && SECTIONS[c.type] && !(c.type === "chore" && c.scope === "release"));
   const groups = [["⚠ BREAKING CHANGES", list.filter((c) => c.breaking)], ...Object.entries(SECTIONS).map(([type, title]) => [title, list.filter((c) => c.type === type)])].filter(([, cs]) => cs.length);
 
-  const plain = (lang) => groups.map(([title, cs]) => [`${title}:`, ...cs.map((c) => `* ${c.scope ? `${c.scope}: ` : ""}${c[lang]}`)].join("\n")).join("\n\n");
+  const plain = groups.map(([title, cs]) => [`${title}:`, ...cs.map((c) => `* ${c.scope ? `${c.scope}: ` : ""}${c.text}`)].join("\n")).join("\n\n");
   const link = (c) => (c.hash ? ` ([${c.hash.slice(0, 7)}](${repo}/commit/${c.hash}))` : "");
-  const markdown = groups.map(([title, cs]) => `### ${title}\n\n${cs.map((c) => `* ${c.scope ? `**${c.scope}:** ` : ""}${c.en}${link(c)}`).join("\n")}`).join("\n\n");
-  return { de: plain("de"), en: plain("en"), full: markdown };
+  const markdown = groups.map(([title, cs]) => `### ${title}\n\n${cs.map((c) => `* ${c.scope ? `**${c.scope}:** ` : ""}${c.text}${link(c)}`).join("\n")}`).join("\n\n");
+  return { plain, markdown };
 }

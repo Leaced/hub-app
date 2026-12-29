@@ -1,7 +1,0 @@
-Features:
-* 40C3-Design aus dem Quellcode des Hubs
-* Designs des Hubs unverändert übernehmen
-
-Code Refactoring:
-* Einstellungen ohne Erklärungen und Zustandsanzeigen
-* Hinweis zur Kamera-App bei den Badges entfernt

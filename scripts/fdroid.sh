@@ -37,7 +37,7 @@ venv/bin/python - <<'PY'
 import json
 versions = json.load(open("repo/index-v2.json"))["packages"]["de.leaced.hubcompanion"]["versions"].values()
 newest = max(versions, key=lambda v: v["manifest"]["versionCode"])
-assert {"de-DE", "en-US"} <= newest.get("whatsNew", {}).keys(), "Neuerungen fehlen im Index"
+assert "en-US" in newest.get("whatsNew", {}), "Neuerungen fehlen im Index"
 PY
 
 FP=$(keytool -list -v -keystore keystore.p12 -storepass:env FDROID_KEY_PASS -alias repo 2> /dev/null | sed -n 's/^.*SHA256: //p' | tr -d ': ')

@@ -56,12 +56,9 @@ jobs:
         run: |
           node scripts/version.mjs "$VERSION"
           node scripts/release/changelog.mjs "$VERSION"
-          CODE=$(node scripts/version.mjs --check | sed -n 's/^code=//p')
-          M=fdroid/metadata/de.leaced.hubcompanion
           {
             echo "# $VERSION"
             scripts/release/section.sh "$VERSION"
-            for l in de-DE en-US; do printf '\n## F-Droid (%s)\n\n```\n' "$l"; cat "$M/$l/changelogs/$CODE.txt"; echo '```'; done
           } >> "$GITHUB_STEP_SUMMARY"
       - if: needs.next.outputs.version != '' && !inputs.preview
         env:

@@ -1,0 +1,24 @@
+Features:
+* home: Willkommensseite mit Streams, Texten und nächsten Vorträgen wie im Hub, Überschriften und Schrift genau nach dem Design des Hubs
+* menu: Einstellungen als Zahnrad oben in der Seitenleiste, der Abschnitt „Mein Congress“ entfällt
+
+Bug Fixes:
+* menu: „Mein Congress“ mit dem eigenen Fahrplan bleibt im Menü wie im Hub
+* menu: Ersatzmenü ohne feste Links auf Congress-Seiten
+* menu: Fest eingebaute Links zu Streams und Aufzeichnungen entfernt
+* exchanges: Kategorie bleibt auf der Seite eines Eintrags sichtbar
+
+Code Refactoring:
+* ui: Einheitliche Abstände und Eingabefelder, alle Farben aus dem gewählten Design
+* tags: Tags stehen unter Text und Links, mit weniger Abstand
+* exchanges: Liste zeigt bis zu neun Zeilen Text je Eintrag
+
+Documentation:
+* mention shared styles in the development guide
+* changelog, release notes and README in English
+
+Tests:
+* keep only tests for errors and security, run them in one environment
+
+Continuous Integration:
+* conventional changelog sections, show the full changelog in F-Droid

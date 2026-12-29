@@ -2,6 +2,39 @@
 
 Generated from the commits (`scripts/release`), do not edit by hand.
 
+## [0.5.0](https://github.com/Leaced/hub-app/compare/v0.4.0...v0.5.0) (2026-12-29)
+
+### Features
+
+* **home:** welcome page with streams, texts and upcoming talks like in the Hub ([f1355b3](https://github.com/Leaced/hub-app/commit/f1355b3c2c4b3b92cab6a9bfd95fb07bcfcc932e))
+* **menu:** settings as a gear icon at the top of the side menu ([b774ad1](https://github.com/Leaced/hub-app/commit/b774ad18d58cfe385568c56f49a2f6fd780671e6))
+
+### Bug Fixes
+
+* **menu:** keep "My Congress" with the own schedule like in the Hub ([f3bca8d](https://github.com/Leaced/hub-app/commit/f3bca8d92a492ec8354adb9b6de2553f51997eb2))
+* **menu:** fallback menu without fixed links to Congress pages ([4bc791e](https://github.com/Leaced/hub-app/commit/4bc791ea81a56d2f703621a229ed894e670ca609))
+* **menu:** remove hard-coded Streams and Recordings links ([0dba5f6](https://github.com/Leaced/hub-app/commit/0dba5f62dd314f9b73d5f57817693575a06f6c63))
+* **exchanges:** keep the category on the entry page ([a2fd896](https://github.com/Leaced/hub-app/commit/a2fd896db3e754f029c3d155b44b0e8dc1a04ff6))
+
+### Code Refactoring
+
+* **ui:** shared styles with consistent spacing and fields, all colours from the theme ([f918a49](https://github.com/Leaced/hub-app/commit/f918a494202c0865d2975c974bc78fec08fef0a1))
+* **tags:** move tags below text and links, reduce spacing ([99df841](https://github.com/Leaced/hub-app/commit/99df841ccae01f6ef57374332bd0c79a9d19e0e1))
+* **exchanges:** show up to nine lines of text per entry in the list ([83196e5](https://github.com/Leaced/hub-app/commit/83196e50cfb2de506c61e4056b2e9dff87cd534f))
+
+### Documentation
+
+* mention shared styles in the development guide ([ba75d65](https://github.com/Leaced/hub-app/commit/ba75d6575bc979892f07622f59f5dc9a77d544a7))
+* changelog, release notes and README in English ([f1d8c0e](https://github.com/Leaced/hub-app/commit/f1d8c0e9caac00168c815a7567cc8ff77459052a))
+
+### Tests
+
+* keep only tests for errors and security, run them in one environment ([77df94e](https://github.com/Leaced/hub-app/commit/77df94ef2e2938fe7a79ee4516f6911b1bc9c14b))
+
+### Continuous Integration
+
+* conventional changelog sections, show the full changelog in F-Droid ([4c9b4d0](https://github.com/Leaced/hub-app/commit/4c9b4d0554e9393527806374d2ab095608122ac9))
+
 ## [0.4.0](https://github.com/Leaced/hub-app/compare/v0.3.0...v0.4.0) (2026-12-29)
 
 ### Features

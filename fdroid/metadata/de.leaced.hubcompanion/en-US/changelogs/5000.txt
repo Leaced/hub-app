@@ -1,0 +1,24 @@
+Features:
+* home: welcome page with streams, texts and upcoming talks like in the Hub
+* menu: settings as a gear icon at the top of the side menu
+
+Bug Fixes:
+* menu: keep "My Congress" with the own schedule like in the Hub
+* menu: fallback menu without fixed links to Congress pages
+* menu: remove hard-coded Streams and Recordings links
+* exchanges: keep the category on the entry page
+
+Code Refactoring:
+* ui: shared styles with consistent spacing and fields, all colours from the theme
+* tags: move tags below text and links, reduce spacing
+* exchanges: show up to nine lines of text per entry in the list
+
+Documentation:
+* mention shared styles in the development guide
+* changelog, release notes and README in English
+
+Tests:
+* keep only tests for errors and security, run them in one environment
+
+Continuous Integration:
+* conventional changelog sections, show the full changelog in F-Droid

@@ -36,6 +36,7 @@ const sections = versions.map(({ version, ref, date }, i) => {
     mkdirSync(dir, { recursive: true });
     writeFileSync(`${dir}/${code}.txt`, `${text}\n`);
   }
-  return `## ${version} (${date})\n\n${notes.full}\n`;
+  const title = i ? `[${version}](${REPO}/compare/v${versions[i - 1].version}...v${version})` : version;
+  return `## ${title} (${date})\n\n${notes.full}\n`;
 });
 writeFileSync(`${root}CHANGELOG.md`, `# Changelog\n\nGenerated from the commits (\`scripts/release\`), do not edit by hand.\n\n${sections.reverse().join("\n")}`);

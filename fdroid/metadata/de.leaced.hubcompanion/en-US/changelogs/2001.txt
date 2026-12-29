@@ -1,2 +1,2 @@
-Changed:
-- login only with a pasted API token, removed the built-in web view for Hub pages
+Code Refactoring:
+* login only with a pasted API token, removed the built-in web view for Hub pages

@@ -19,6 +19,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '.[].tagName' | while read -r tag; do
-            awk -v v="${tag#v}" '/^## /{p=($2==v);next} p' CHANGELOG.md > notes.md
+            scripts/release/section.sh "${tag#v}" > notes.md
             if [ -s notes.md ]; then gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes-file notes.md; fi
           done

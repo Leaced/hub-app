@@ -19,11 +19,26 @@ cd "$WORK"
 cp -r "$ROOT/fdroid/config.yml" "$ROOT/fdroid/metadata" .
 chmod 600 config.yml
 (umask 077 && base64 -d <<< "$KEYSTORE_B64" > keystore.p12)
+# Den Text einer Version („Was gibt es Neues?“) nimmt fdroidserver nur auf, wenn sie unter Builds steht
+{
+  echo "Builds:"
+  for f in metadata/de.leaced.hubcompanion/en-US/changelogs/*.txt; do
+    c=$(basename "$f" .txt)
+    printf '  - versionName: "%d.%d.%d"\n    versionCode: %d\n' $((c / 1000000)) $((c / 1000 % 1000)) $((c % 1000)) "$c"
+  done
+} >> metadata/de.leaced.hubcompanion.yml
 mkdir -p repo
 cp "$ROOT/src-tauri/icons/128x128@2x.png" icon.png
 cp "$APKS"/*.apk repo/
 export FDROID_KEY_PASS
 venv/bin/fdroid update --pretty
+# Fehlt der Text der neuesten Version, zeigt F-Droid nur einen Link
+venv/bin/python - <<'PY'
+import json
+versions = json.load(open("repo/index-v2.json"))["packages"]["de.leaced.hubcompanion"]["versions"].values()
+newest = max(versions, key=lambda v: v["manifest"]["versionCode"])
+assert {"de-DE", "en-US"} <= newest.get("whatsNew", {}).keys(), "Neuerungen fehlen im Index"
+PY
 
 FP=$(keytool -list -v -keystore keystore.p12 -storepass:env FDROID_KEY_PASS -alias repo 2> /dev/null | sed -n 's/^.*SHA256: //p' | tr -d ': ')
 test ${#FP} -eq 64

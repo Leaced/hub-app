@@ -104,7 +104,7 @@ jobs:
         run: |
           APK="hub-companion-$VERSION.apk"
           mv hub-companion-arm64.apk "$APK"
-          awk -v v="$VERSION" '/^## /{p=($2==v);next} p' CHANGELOG.md > notes.md
+          scripts/release/section.sh "$VERSION" > notes.md
           gh release create "v$VERSION" "$APK" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Hub Companion $VERSION" --notes-file notes.md
 
   fdroid:

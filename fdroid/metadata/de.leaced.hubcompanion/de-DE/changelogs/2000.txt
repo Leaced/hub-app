@@ -1,11 +1,95 @@
-Neu:
-- Profile, Übersetzungen, Tauschbörsen, Badge-Seiten, sicherer Token
-- Badge-QR-Codes aus Kamera-Apps öffnen die App
-- Eventseite wie im Hub, Vortragende anklickbar, Melden
-- Aktionen in der oberen Leiste, Teilen, Links im Browser-Tab
-- Kalender mit ganzen Spalten, Sprache und Track in den Kacheln
-- Aktualisierung, Änderungen, Streams und Links überarbeitet
-- Design nach dem echten 40C3-Hub, Projektliste mit Filtern
-- Favoriten aus EventFahrplan importieren
+⚠ BREAKING CHANGES:
+* Menü wie im Hub (Konferenz, Besucher, Mein Congress)
+* Einrichtungsdialog, Token je Veranstaltung, Systemsprache
 
-52 weitere, siehe CHANGELOG.md
+Features:
+* Profile, Übersetzungen, Tauschbörsen, Badge-Seiten, sicherer Token
+* Badge-QR-Codes aus Kamera-Apps öffnen die App
+* Eventseite wie im Hub, Vortragende anklickbar, Melden
+* Aktionen in der oberen Leiste, Teilen, Links im Browser-Tab
+* Kalender mit ganzen Spalten, Sprache und Track in den Kacheln
+* Aktualisierung, Änderungen, Streams und Links überarbeitet
+* Design nach dem echten 40C3-Hub, Projektliste mit Filtern
+* Favoriten aus EventFahrplan importieren
+* Scroll-Position bleibt beim Zurückgehen, Orte in c3nav öffnen, Lightning Talks wie im Hub
+* Seite mit Fahrplan-Änderungen, Popup beim Öffnen, Meldungen führen dorthin
+* Fahrplan und Events zusammengelegt, Kalender, Filter-Menü, Titel nur in der Leiste
+* Menü und Seiten wie im 40C3-Hub
+* 40C3-Design wie im Hub, dazu Variante mit Proportionalschrift
+* Wiki nativ lesbar
+* Badge-Verwaltung nativ
+* Menü und Startseite direkt aus dem Hub
+* Streams und Aufzeichnungen nativ
+* Inhalt der Hub-Startseite auf „Willkommen“
+* Einrichtung in Schritten mit automatischer Token-Übernahme, Zurück-Knopf im Hub-Design
+* 40C3-Akzentfarbe Orange wie im Logo
+* eigenes Profil nativ, Kontomenü wie im Hub, Empfänger-Vorschläge
+* Anmeldung per Token, eigene Veranstaltungen, Menü nach Hub-Funktionen, Fehlerberichte
+* Hintergrundprüfung für Self-organized Sessions und Nachrichten, Abschnitt Benachrichtigen
+* Nachrichten und Profile nativ
+* Projekte nativ, Favoriten für Assemblies und Projekte
+* Fahrplan um Events-API ergänzt, Räume nativ
+* Logo aus /conference, Metanav, Räume/Tracks; Design mit zwei Akzenten
+* Menü wie im Hub (Konferenz, Besucher, Mein Congress)
+* Einrichtungsdialog, Token je Veranstaltung, Systemsprache
+* Erinnerungen und Benachrichtigungen bei Fahrplanänderungen
+* Favoriten mit dem Hub abgleichen
+* Hub-Kacheln und Suche im Seitenmenü
+* Fahrplan nativ und offline
+* System-Schriftgröße von Android übernehmen
+* Barrierefreiheit verbessern
+* Veranstaltungen und Menüeinträge nachladen
+* Seitenmenü, 40C3-Design, eigener QR-Scanner, Ladeanimation
+
+Bug Fixes:
+* Uhrzeit und Akku auch bei hellem Systemdesign lesbar
+* Bekannte Veranstaltungen nicht mehr als neu melden
+* Seiten passen auf jede Bildschirmbreite
+* Links an Projekten, Assemblies und Räumen öffnen wieder
+* Kalender scrollt wieder mit Schwung, Position bleibt beim Wechsel der Ansicht
+* Import-Anleitung empfiehlt den Text-Export aus EventFahrplan
+* Popup mit Änderungen nur einmal und erst nach der Aktualisierung
+* Absturz des Fahrplans bei doppelten Raumnamen
+* entfallene Favoriten nicht als geändert melden
+* Wiki-Seiten auch bei neuem Seitenaufbau lesen, Hub-Anmeldung behalten
+* kein Absturz der Einstellungen bei Kontodaten ohne Profil
+* Zeitgrenze für alle Netzwerkzugriffe, große Daten ohne tiefe Reaktivität
+* Namensprüfung: Fehlanzeigen nur 1 Minute merken
+* Einrichtungs-Hinweis nicht mehr auf normalen Hub-Seiten
+* Kacheln klappen beim Schließen ein, Namensprüfung erst nach 1,2 s, Profilseiten
+* Token-Erstellung im Hub: Hinweis verdeckt den Knopf nicht mehr
+* App hängt nicht mehr beim Öffnen externer Links (z. B. Lightning Talks)
+* Räume laden nicht mehr endlos neu
+* Empfänger-Vorschläge nur aus Nachrichtenkontakten
+* Fahrplan-Absturz ohne Token und unsichtbares Logo
+* JVM-Ziel 17 für Android (WorkManager 2.12), .svelte-check ignorieren
+
+Performance Improvements:
+* Assemblies, Projekte und Badges vom Gerät, kaum noch Nachladen
+* schnellerer Fahrplan-Filter, kleineres Paket, Cache aufräumen, Größen in rem
+
+Documentation:
+* Readmes neu geschrieben, Anleitungen zum Entwickeln und Veröffentlichen
+* Wiki, Netzwerk-Zugang, Rust-Paket core und $state.raw beschrieben
+
+Styles:
+* 40C3-Design ruhiger und lesbarer
+
+Tests:
+* Rust-Logik als eigenes Paket, Tests laufen in der CI
+
+Build System:
+* Abhängigkeiten laut Update-Übersicht
+* Android Gradle Plugin 9.5.0, Workflow für Update-Übersicht
+* neueste Versionen
+* Android-Projekt ins Repo aufnehmen
+
+Continuous Integration:
+* Veröffentlichung über GitHub-Releases und eigenes F-Droid-Repo
+* Renovate schlägt ohne RENOVATE_TOKEN nicht mehr fehl
+* Update-Übersicht zeigt Probleme und Zähler
+* JDK 26, da Gradle 9.9 Java 27 noch nicht unterstützt
+* R8 nur in Release-Builds
+* Renovate täglich, schnellere Android-Builds
+* Linux-Build vorerst aus, F-Droid und Flatpak skizziert
+* vorinstalliertes Android SDK nutzen, Actions aktualisieren

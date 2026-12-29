@@ -1,3 +1,6 @@
-Neu:
-- Assemblies mit Kontakten, Habitat, Projekten, Räumen und Veranstaltungen, Tags antippbar
-- Entfernte Favoriten lassen sich zurückholen
+Features:
+* Assemblies mit Kontakten, Habitat, Projekten, Räumen und Veranstaltungen, Tags antippbar
+* Entfernte Favoriten lassen sich zurückholen
+
+Miscellaneous Chores:
+* Lizenz von MIT zu EUPL 1.2 geändert

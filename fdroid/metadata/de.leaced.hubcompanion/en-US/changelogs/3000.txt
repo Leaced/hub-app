@@ -1,3 +1,6 @@
-Added:
-- assemblies with contacts, habitat, projects, rooms and events; tags are links
-- undo for removed favourites
+Features:
+* assemblies with contacts, habitat, projects, rooms and events; tags are links
+* undo for removed favourites
+
+Miscellaneous Chores:
+* change license from MIT to EUPL 1.2

@@ -1,11 +1,95 @@
-Added:
-- profiles, translations, exchanges, badge pages, encrypted token storage
-- badge QR codes from camera apps open the app
-- event page like in the Hub, linked speakers, report
-- actions in the top bar, share, links open in a browser tab
-- calendar with whole columns, language and track in tiles
-- reworked updates, schedule changes, streams and links
-- theme based on the real 40C3 Hub, project list with filters
-- import favourites from EventFahrplan
+⚠ BREAKING CHANGES:
+* menu like in the Hub (conference, visitors, my congress)
+* setup dialog, token per event, system language
 
-52 more, see CHANGELOG.md
+Features:
+* profiles, translations, exchanges, badge pages, encrypted token storage
+* badge QR codes from camera apps open the app
+* event page like in the Hub, linked speakers, report
+* actions in the top bar, share, links open in a browser tab
+* calendar with whole columns, language and track in tiles
+* reworked updates, schedule changes, streams and links
+* theme based on the real 40C3 Hub, project list with filters
+* import favourites from EventFahrplan
+* keep scroll position when going back, open places in c3nav, Lightning Talks like in the Hub
+* page with schedule changes, popup on launch, notifications lead there
+* merge schedule and events, calendar, filter menu, titles only in the top bar
+* menu and pages like in the 40C3 Hub
+* 40C3 theme like in the Hub, plus a variant with a proportional font
+* read the wiki natively
+* native badge management
+* menu and start page directly from the Hub
+* native streams and recordings
+* content of the Hub start page on the welcome page
+* step-by-step setup with automatic token transfer, back button in the Hub theme
+* orange 40C3 accent colour like in the logo
+* native own profile, account menu like in the Hub, recipient suggestions
+* login by token, custom events, menu based on Hub features, error reports
+* background check for self-organized sessions and messages, notifications section
+* native messages and profiles
+* native projects, favourites for assemblies and projects
+* schedule extended by the events API, native rooms
+* logo from /conference, metanav, rooms and tracks; theme with two accents
+* menu like in the Hub (conference, visitors, my congress)
+* setup dialog, token per event, system language
+* reminders and notifications for schedule changes
+* sync favourites with the Hub
+* Hub tiles and search in the side menu
+* native offline schedule
+* use the Android system font size
+* improve accessibility
+* load events and menu entries remotely
+* side menu, 40C3 theme, built-in QR scanner, loading animation
+
+Bug Fixes:
+* status bar stays readable with a light system theme
+* known events are no longer reported as new
+* pages fit every screen width
+* links on projects, assemblies and rooms open again
+* calendar scrolls with momentum again, position is kept when switching views
+* import guide recommends the text export from EventFahrplan
+* show the changes popup only once and only after the update
+* schedule crash with duplicate room names
+* do not report removed favourites as changed
+* read wiki pages with the new page layout, keep the Hub login
+* settings crash with account data without a profile
+* time limit for all network requests, large data without deep reactivity
+* name check: remember misses for only one minute
+* setup hint no longer appears on normal Hub pages
+* tiles collapse on close, name check only after 1.2 s, profile pages
+* token creation in the Hub: hint no longer covers the button
+* app no longer hangs when opening external links (e.g. Lightning Talks)
+* rooms no longer reload endlessly
+* recipient suggestions only from message contacts
+* schedule crash without a token and invisible logo
+* JVM target 17 for Android (WorkManager 2.12), ignore .svelte-check
+
+Performance Improvements:
+* load assemblies, projects and badges from the device, far fewer requests
+* faster schedule filter, smaller package, cache cleanup, sizes in rem
+
+Documentation:
+* rewrite readmes, add guides for development and publishing
+* describe wiki, network access, Rust package core and $state.raw
+
+Styles:
+* calmer and more readable 40C3 theme
+
+Tests:
+* move Rust logic into its own package, run its tests in CI
+
+Build System:
+* update dependencies according to the update overview
+* Android Gradle Plugin 9.5.0, workflow for an update overview
+* latest versions
+* add the Android project to the repo
+
+Continuous Integration:
+* publish through GitHub releases and a dedicated F-Droid repo
+* Renovate no longer fails without RENOVATE_TOKEN
+* update overview shows problems and counts
+* JDK 26, as Gradle 9.9 does not support Java 27 yet
+* R8 only in release builds
+* run Renovate daily, faster Android builds
+* disable the Linux build for now, sketch F-Droid and Flatpak
+* use the preinstalled Android SDK, update actions

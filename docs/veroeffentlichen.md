@@ -24,7 +24,8 @@ feat(exchanges): multi-select filters with counts per type and category
 Changelog-de: Mehrfachauswahl mit Anzahl je Art und Kategorie
 ```
 
-F-Droid zeigt höchstens 500 Zeichen. Was nicht passt, steht nur in der `CHANGELOG.md`. Die Commits bis 0.4.0 sind deutsch,
+Die Rubriken sind die üblichen von Conventional Commits (Features, Bug Fixes, …). F-Droid zeigt denselben Text wie GitHub,
+nur ohne Links; die sonst übliche Grenze von 500 Zeichen ist in `fdroid/config.yml` angehoben. Die Commits bis 0.4.0 sind deutsch,
 ihre englische Fassung steht in `scripts/release/en.json`. Hat sich am Changelog alter Versionen etwas geändert, übernimmt
 Actions → „Release-Texte erneuern“ ihn in die GitHub-Releases.
 

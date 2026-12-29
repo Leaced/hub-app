@@ -60,7 +60,7 @@ jobs:
           M=fdroid/metadata/de.leaced.hubcompanion
           {
             echo "# $VERSION"
-            awk -v v="$VERSION" '/^## /{p=($2==v);next} p' CHANGELOG.md
+            scripts/release/section.sh "$VERSION"
             for l in de-DE en-US; do printf '\n## F-Droid (%s)\n\n```\n' "$l"; cat "$M/$l/changelogs/$CODE.txt"; echo '```'; done
           } >> "$GITHUB_STEP_SUMMARY"
       - if: needs.next.outputs.version != '' && !inputs.preview

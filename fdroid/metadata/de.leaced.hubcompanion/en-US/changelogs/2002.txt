@@ -1,7 +1,7 @@
-Added:
-- 40C3 theme from the Hub source code
-- use Hub themes unmodified
+Features:
+* 40C3 theme from the Hub source code
+* use Hub themes unmodified
 
-Changed:
-- settings without explanations and status texts
-- removed the camera app hint from badges
+Code Refactoring:
+* settings without explanations and status texts
+* removed the camera app hint from badges

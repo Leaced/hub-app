@@ -11,3 +11,5 @@ keystore: keystore.p12
 repo_keyalias: repo
 keystorepass: { env: FDROID_KEY_PASS }
 keypass: { env: FDROID_KEY_PASS }
+# Der Changelog soll ganz erscheinen (üblich sind 500 Zeichen). Die anderen Werte sind die Vorgaben.
+char_limits: { author: 256, name: 50, summary: 80, description: 4000, video: 256, whatsNew: 20000 }

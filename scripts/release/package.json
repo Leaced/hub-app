@@ -1,0 +1,11 @@
+{
+  "name": "hub-companion-release",
+  "private": true,
+  "description": "Nur für neue Versionen: getrennt von der App, damit deren Bau diese Pakete nicht braucht",
+  "type": "module",
+  "license": "EUPL-1.2",
+  "dependencies": {
+    "@semantic-release/commit-analyzer": "^14.0.0",
+    "semantic-release": "^26.0.3"
+  }
+}

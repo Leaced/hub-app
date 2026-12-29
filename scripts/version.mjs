@@ -41,7 +41,7 @@ if (arg === "--check") {
     }
     writeFileSync(url, text);
   }
-  console.log(`Version ${arg}. Jetzt noch die Neuerungen eintragen:\n  fdroid/metadata/de.leaced.hubcompanion/{de-DE,en-US}/changelogs/${codeOf(arg)}.txt`);
+  console.log(`Version ${arg}. Jetzt noch der Changelog:\n  node scripts/release/changelog.mjs ${arg}`);
 } else {
   console.error("Aufruf: node scripts/version.mjs <x.y.z> | --check");
   process.exit(1);

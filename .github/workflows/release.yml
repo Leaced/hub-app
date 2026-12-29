@@ -1,10 +1,8 @@
 name: Veröffentlichen
 
 # Neue Versionsnummer auf main → APK bauen, im Emulator starten, GitHub-Release anlegen und das
-# F-Droid-Repo (GitHub Pages) neu erzeugen. So geht eine neue Version:
-#   1. node scripts/version.mjs 0.3.0
-#   2. Neuerungen in fdroid/metadata/de.leaced.hubcompanion/{de-DE,en-US}/changelogs/<code>.txt
-#   3. auf main pushen
+# F-Droid-Repo (GitHub Pages) neu erzeugen. Nummer und Changelog setzt der Workflow „Neue Version“
+# (version.yml), der diesen hier danach startet.
 # Ohne neue Nummer (z. B. nur geänderte Texte) wird nur das F-Droid-Repo neu erzeugt.
 #
 # Einmalig nötig (Anleitung: docs/veroeffentlichen.md): Secrets RELEASE_KEYSTORE_B64 und
@@ -108,7 +106,7 @@ jobs:
           APK="hub-companion-$VERSION.apk"
           mv hub-companion-arm64.apk "$APK"
           M=fdroid/metadata/de.leaced.hubcompanion
-          { cat "$M/de-DE/changelogs/$CODE.txt"; printf '\n\n---\n\n'; cat "$M/en-US/changelogs/$CODE.txt"; } > notes.md
+          { awk -v v="$VERSION" '/^## /{p=($2==v);next} p' CHANGELOG.md; printf '\n---\n\n'; cat "$M/en-US/changelogs/$CODE.txt"; } > notes.md
           gh release create "v$VERSION" "$APK" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Hub Companion $VERSION" --notes-file notes.md
 
   fdroid:

@@ -1,4 +1,7 @@
-* 40C3-Design direkt aus dem Quellcode des Hubs, die Variante mit Proportionalschrift nutzt jetzt auch dessen Schrift
-* Hub- und 39C3-Designs auf dem aktuellen Stand des Hubs
-* Einstellungen aufgeräumt: kurze Zeilen statt Erklärungen
-* Badges: Hinweis zur Kamera-App entfernt. Badge-Links schaltest du jetzt in den Einstellungen ein
+Neu:
+- 40C3-Design aus dem Quellcode des Hubs
+- Designs des Hubs unverändert übernehmen
+
+Geändert:
+- Einstellungen ohne Erklärungen und Zustandsanzeigen
+- Hinweis zur Kamera-App bei den Badges entfernt

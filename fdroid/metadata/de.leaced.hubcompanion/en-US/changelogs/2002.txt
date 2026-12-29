@@ -1,4 +1,7 @@
-* 40C3 theme taken straight from the Hub's source code, the variant with a proportional font now uses the Hub's font, too
-* Hub and 39C3 themes match the current Hub
-* Tidier settings: short rows instead of explanations
-* Badges: removed the camera app hint. You now turn on badge links in the settings
+Added:
+- 40C3 theme from the Hub source code
+- use Hub themes unmodified
+
+Changed:
+- settings without explanations and status texts
+- removed the camera app hint from badges

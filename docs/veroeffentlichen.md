@@ -6,16 +6,34 @@ sobald auf `main` eine neue Versionsnummer steht.
 
 ## Neue Version
 
-1. Nummer setzen (ändert alle Dateien, in denen sie steht):
-   ```sh
-   node scripts/version.mjs 0.3.0
-   ```
-2. Neuerungen eintragen. Der Dateiname ist der versionCode, das Skript nennt ihn (0.3.0 → 3000), höchstens 500 Zeichen:
-   ```
-   fdroid/metadata/de.leaced.hubcompanion/de-DE/changelogs/3000.txt
-   fdroid/metadata/de.leaced.hubcompanion/en-US/changelogs/3000.txt
-   ```
-3. Als `chore(release): 0.3.0` committen und auf `main` pushen.
+Actions → [„Neue Version“](../.github/workflows/version.yml) → *Run workflow*. Mit „Nur ansehen“ zeigt er Nummer und
+Changelog, ohne etwas zu ändern.
+
+1. [semantic-release](https://semantic-release.gitbook.io/) bestimmt die Nummer aus den Commits seit der letzten Version:
+   `feat` erhöht die mittlere Stelle, `fix`, `perf` und `refactor` die letzte. Solange die App Beta ist, bleibt es bei 0.x,
+   auch bei inkompatiblen Änderungen (`feat!`).
+2. `scripts/release/changelog.mjs` erzeugt aus denselben Commits die `CHANGELOG.md` und die Neuerungen für F-Droid.
+3. Beides landet als `chore(release): x.y.z` auf `main`, danach startet „Veröffentlichen“.
+
+Im Changelog steht die Betreffzeile des Commits, auf Englisch die Zeile `Changelog-en:` am Ende des Commits:
+
+```
+feat(exchanges): Mehrfachauswahl mit Anzahl je Art und Kategorie
+
+Changelog-en: multi-select filters with counts per type and category
+```
+
+F-Droid zeigt höchstens 500 Zeichen. Was nicht passt, steht nur in der `CHANGELOG.md`. Fehlt eine Übersetzung, lässt sie
+sich in `scripts/release/en.json` nachtragen (Commit → Text).
+
+Lokal ansehen oder eine Nummer von Hand setzen (z. B. 1.0.0), dann als `chore(release): 1.0.0` auf `main` pushen:
+
+```sh
+npm ci --prefix scripts/release && node scripts/release/next.mjs   # nächste Nummer
+node scripts/version.mjs 1.0.0 && node scripts/release/changelog.mjs 1.0.0
+```
+
+## Was „Veröffentlichen“ macht
 
 Der Workflow baut die APK mit R8, signiert sie, startet sie im Emulator, legt das Release `v0.3.0` an und erzeugt das
 F-Droid-Repo neu. Klappt ein Schritt nicht, erscheint nichts. Danach lässt er sich unter Actions neu starten.

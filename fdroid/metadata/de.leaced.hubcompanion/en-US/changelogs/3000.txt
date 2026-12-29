@@ -1,5 +1,3 @@
-* Removed a favourite by accident? You can undo it for eight seconds
-* Assemblies now show contacts, habitat, projects, rooms and events
-* Tags can be tapped to show everything with the same tag, now on events, too
-* The schedule search finds tags
-* Projects show who organizes them
+Added:
+- assemblies with contacts, habitat, projects, rooms and events; tags are links
+- undo for removed favourites

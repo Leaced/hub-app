@@ -1,6 +1,6 @@
 # Hinweise für die Arbeit an diesem Repo
 
-- Sprache in Code-Kommentaren, Texten und Commits: Deutsch. Commits im Format Conventional Commits (`feat:`, `fix:`, `ci:` …), später semantic-release. UI-Texte immer zweisprachig über `t({ de, en })`.
+- Sprache in Code-Kommentaren, Texten und Commits: Deutsch. Commits als Conventional Commits (`feat(exchanges): …`, `fix: …`, `ci: …`): Aus ihnen entstehen Versionsnummer und Changelog. Die Betreffzeile steht wörtlich darin, also sachlich und für sich verständlich, nur Nutzer-Relevantes als `feat`/`fix`/`perf`/`refactor`. Diese vier bekommen am Ende eine Zeile `Changelog-en: …` mit der englischen Fassung. UI-Texte immer zweisprachig über `t({ de, en })`.
 - Neue Seiten nur als Modul (`src/modules/…` + Eintrag in `src/modules/index.ts`), nie direkt in `App.svelte`.
 - Farben/Abstände/Schriften nur über CSS-Variablen aus `src/themes/base.css`. Keine festen Farbwerte in Komponenten.
 - Hub-API-Aufrufe nur über `src/lib/api/` (Endpunkte in `hub.ts`). Typen aus dem Hub-Code `src/apiv2/schemas` ableiten.
@@ -8,7 +8,7 @@
 - Neue Domains für die API: `src-tauri/capabilities/default.json` (und `isCccHost` in `net.ts`) anpassen und begründen.
 - Vor dem Commit: `npm run check && npm test && npm run build`. Rust-Logik ohne Tauri liegt im Paket `src-tauri/core` (Navigationsregeln, Absturzbericht) und hat Unit-Tests: `cargo test -p hub-companion-core --manifest-path src-tauri/Cargo.toml` (läuft auch in der CI).
 - Gebaut wird in GitHub Actions: `build.yml` (Prüfung, Test-APK), `android.yml` (bauen und signieren, von beiden benutzt), `release.yml` (Veröffentlichung). Lokal fehlen meist Android-SDK und webkit2gtk.
-- Neue Version (`docs/veroeffentlichen.md`): `node scripts/version.mjs x.y.z`, Neuerungen in `fdroid/metadata/…/changelogs/<code>.txt` (de-DE und en-US, für Nutzer geschrieben, höchstens 500 Zeichen), Commit `chore(release): x.y.z` auf `main`. Der Rest geht von selbst. Nur auf Wunsch veröffentlichen.
+- Neue Version (`docs/veroeffentlichen.md`): Workflow „Neue Version“ (`version.yml`) starten; semantic-release bestimmt die Nummer, der Rest geht von selbst. `CHANGELOG.md` und `fdroid/metadata/…/changelogs/` erzeugt `scripts/release/changelog.mjs`, nie von Hand ändern. Fehlende Übersetzung nachtragen: `scripts/release/en.json`. Nur auf Wunsch veröffentlichen.
 - Der Signierschlüssel liegt nur in den Secrets, nie im Repo; er kommt nur in Schritte, in denen kein fremder Code läuft. Adresse und Fingerabdruck des F-Droid-Repos (README) dürfen sich nie ändern.
 - `src-tauri/gen/android` liegt im Repo und wird von Hand gepflegt (Manifest-Rechte, MainActivity.kt, ProGuard-Regeln). Nicht mit `tauri android init` überschreiben.
 - Offline-Daten (Fahrplan, Favoriten) über `src/lib/storage/idb.ts`.

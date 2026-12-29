@@ -1,0 +1,18 @@
+{
+  "1ceb6ae": "assemblies with contacts, habitat, projects, rooms and events; tags are links",
+  "dc29539": "undo for removed favourites",
+  "dad7c1e": "40C3 theme from the Hub source code",
+  "ff6f747": "use Hub themes unmodified",
+  "7627665": "settings without explanations and status texts",
+  "68ec51f": "removed the camera app hint from badges",
+  "291a07d": "login only with a pasted API token, removed the built-in web view for Hub pages",
+  "906bab1": "profiles, translations, exchanges, badge pages, encrypted token storage",
+  "3cf5ce1": "badge QR codes from camera apps open the app",
+  "35022cc": "event page like in the Hub, linked speakers, report",
+  "bfd4790": "actions in the top bar, share, links open in a browser tab",
+  "1fe9cd0": "calendar with whole columns, language and track in tiles",
+  "220ee9f": "reworked updates, schedule changes, streams and links",
+  "b080819": "theme based on the real 40C3 Hub, project list with filters",
+  "5ac40ab": "import favourites from EventFahrplan",
+  "54692ff": "keep scroll position when going back, open places in c3nav, Lightning Talks like in the Hub"
+}

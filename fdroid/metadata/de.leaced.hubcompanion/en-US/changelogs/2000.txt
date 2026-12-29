@@ -1,8 +1,11 @@
-First version in the F-Droid repo.
+Added:
+- profiles, translations, exchanges, badge pages, encrypted token storage
+- badge QR codes from camera apps open the app
+- event page like in the Hub, linked speakers, report
+- actions in the top bar, share, links open in a browser tab
+- calendar with whole columns, language and track in tiles
+- reworked updates, schedule changes, streams and links
+- theme based on the real 40C3 Hub, project list with filters
+- import favourites from EventFahrplan
 
-Since the last test versions:
-* Profiles with links, pronouns and roles
-* Live translations shown for talks and as a filter
-* Exchanges can be read, badges have their own page
-* Assemblies and projects appear instantly, also offline
-* Known events are no longer reported as new
+52 more, see CHANGELOG.md

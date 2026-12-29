@@ -45,7 +45,7 @@ export const modules: AppModule[] = [
   schedule, // Fahrplan und Events (20)
   routeModule({ id: "sos", title: { de: "Self-organized Sessions", en: "Self-organized Sessions" }, icon: "person-video3", section: "conference", order: 21, target: "schedule", params: ["sos"] }),
   wiki, // 110 – nativ lesbar, Bearbeiten im Hub
-  webModule({ id: "wiki-history", title: { de: "Letzte Änderungen (Wiki)", en: "Recent changes (Wiki)" }, icon: "book", section: "conference", order: 111, path: "wiki_/history/" }),
+  webModule({ id: "wiki-history", title: { de: "Letzte Änderungen (Wiki)", en: "Recent changes (Wiki)" }, icon: "book", section: "conference", order: 111, path: "wiki_history/" }),
   exchanges, // 113 – nur lesbar
   assemblies, // 120
   projects, // 300

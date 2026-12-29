@@ -7,7 +7,7 @@
  * - Native Seite: Ordner src/modules/<name>/ mit module.ts anlegen (Vorlage: assemblies/)
  *   und hier eintragen.
  * - Hub-Seite: webModule({ … path }) – Pfad relativ zum Hub der Veranstaltung.
- * - Externer Link: linkModule({ … href }) – {year}/{slug} werden ersetzt.
+ * - Keine festen externen Links: Solche nennt nur das Menü des Hubs selbst ($lib/hub/menu.ts).
  * - Native Seite mit Parametern: routeModule({ … target, params }).
  *
  * section: "conference" | "visitors" | "mycongress" (SECTIONS in $lib/core/modules.ts).
@@ -17,7 +17,7 @@
  * Einträge, die der Hub der Veranstaltung (noch) nicht hat, blendet
  * $lib/hub/features.svelte.ts aus (MODULE_REQUIREMENTS).
  */
-import { linkModule, routeModule, webModule, type AppModule } from "$lib/core/modules";
+import { routeModule, webModule, type AppModule } from "$lib/core/modules";
 import home from "./home/module";
 import schedule from "./schedule/module";
 import assemblies from "./assemblies/module";
@@ -44,7 +44,6 @@ export const modules: AppModule[] = [
   home, // Willkommen (10)
   schedule, // Fahrplan und Events (20)
   routeModule({ id: "sos", title: { de: "Self-organized Sessions", en: "Self-organized Sessions" }, icon: "person-video3", section: "conference", order: 21, target: "schedule", params: ["sos"] }),
-  linkModule({ id: "lightning", title: { de: "Lightning Talks", en: "Lightning Talks" }, icon: "lightning", section: "conference", order: 22, href: "https://c3lt.de/" }),
   wiki, // 110 – nativ lesbar, Bearbeiten im Hub
   webModule({ id: "wiki-history", title: { de: "Letzte Änderungen (Wiki)", en: "Recent changes (Wiki)" }, icon: "book", section: "conference", order: 111, path: "wiki_/history/" }),
   exchanges, // 113 – nur lesbar
@@ -53,10 +52,8 @@ export const modules: AppModule[] = [
   routeModule({ id: "badges-all", title: { de: "Badges", en: "Badges" }, icon: "award", section: "conference", order: 400, target: "badges", params: ["all"] }),
 
   // --- Besucher ---
-  linkModule({ id: "tickets", title: { de: "Tickets", en: "Tickets" }, icon: "ticket-perforated", section: "visitors", order: 10, href: "https://events.ccc.de/congress/{year}/infos/tickets.html" }),
   routeModule({ id: "venue", title: { de: "Gebäude", en: "Venue" }, icon: "buildings", section: "visitors", order: 15, target: "wiki", params: ["p", "venue"] }),
   webModule({ id: "board", title: { de: "Bulletin Board", en: "Bulletin Board" }, icon: "clipboard-fill", section: "visitors", order: 20, path: "board/" }),
-  linkModule({ id: "faq", title: { de: "FAQ", en: "FAQ" }, icon: "patch-question", section: "visitors", order: 30, href: "https://events.ccc.de/congress/{year}/infos/fundamentals-and-faq.html" }),
 
   // --- Mein Congress ---
   badges, // Meine Badges (10)

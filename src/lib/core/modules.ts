@@ -6,7 +6,7 @@
  * 1. Native Module – eigene Svelte-Komponente, Daten z. B. aus der Hub-API.
  * 2. Routen-Einträge – Menüeintrag, der eine native Seite mit Parametern öffnet
  *    (z. B. "Mein Fahrplan" = Fahrplan mit Favoriten-Filter): routeModule().
- * 3. Web-Module – öffnen eine Seite des Hubs bzw. einen externen Link im Browser: webModule() / linkModule().
+ * 3. Web-Module – öffnen eine Seite des Hubs im Browser: webModule().
  *
  * Neue Seite = neues Modul anlegen und in src/modules/index.ts eintragen.
  * Das Seitenmenü baut sich automatisch aus `section` und `order` auf.
@@ -75,16 +75,6 @@ export function webModule(
     ...rest,
     kind: "web",
     url: (event, lang) => `${event.hubBase}/${localized ? lang + "/" : ""}${path.replace(/^\//, "")}`,
-  };
-}
-
-/** Absoluter Link; {year} und {slug} werden aus der Veranstaltung ersetzt. */
-export function linkModule(def: Omit<WebModule, "kind" | "url"> & { href: string }): WebModule {
-  const { href, ...rest } = def;
-  return {
-    ...rest,
-    kind: "web",
-    url: (event) => href.replaceAll("{year}", event.start.slice(0, 4)).replaceAll("{slug}", event.id),
   };
 }
 

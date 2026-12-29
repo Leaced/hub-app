@@ -16,14 +16,12 @@ const nav = [
   item("Besucher", "Tickets", "https://events.ccc.de/congress/2026/infos/tickets.html"),
   item("Mein Congress", "Nachrichten", `${H}/de/pm/inbox/`),
 ];
-const extras = [
-  { id: "settings", kind: "native", title: "Einstellungen", icon: "gear", component: null },
-] as unknown as AppModule[];
+const settings = { id: "settings", kind: "native", title: "Einstellungen", icon: "gear", component: null } as unknown as AppModule;
 const native = new Set(["home", "assemblies", "schedule", "messages", "rooms", "settings"]);
 
 describe("menuFromHubNav", () => {
   it("übernimmt Kategorien und Reihenfolge des Hubs, nativ wo möglich", () => {
-    const { sections, items } = menuFromHubNav(nav, { ev: { hubBase: H }, native, media: [], extras });
+    const { sections, items } = menuFromHubNav(nav, { ev: { hubBase: H }, native, settings });
     expect(sections.map((s) => s.title)).toEqual(["Konferenz", "Besucher", "Mein Congress"]);
     const view = items.map((m) => [m.title, m.kind, m.kind === "route" ? [m.target, ...m.params].join("/") : ""]);
     expect(view).toEqual([
@@ -46,7 +44,7 @@ describe("40C3-Menü (Stand 26.12.2026)", () => {
     const e = item("Konferenz", "Events", `${H}/de/events/`, "calendar-event");
     const b = item("Konferenz", "Maschinenraum", `${H}/backoffice/`);
     for (const list of [[f, e, b], [b, e, f]]) {
-      const { items } = menuFromHubNav(list, { ev: { hubBase: H }, native: all, media: [], extras: [] });
+      const { items } = menuFromHubNav(list, { ev: { hubBase: H }, native: all });
       expect(items.map((m) => [m.title, m.icon])).toEqual([["Fahrplan", "calendar-week"]]);
     }
   });

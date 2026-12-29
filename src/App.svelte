@@ -15,7 +15,7 @@
   import { dropUndo } from "$lib/ui/undo.svelte";
   import Button from "$lib/ui/Button.svelte";
   import { loadHubMeta } from "$lib/hub/meta.svelte";
-  import { features, loadFeatures, moduleAvailable } from "$lib/hub/features.svelte";
+  import { loadFeatures, moduleAvailable } from "$lib/hub/features.svelte";
   import { hubSite, loadHubSite } from "$lib/hub/site.svelte";
   import { menuFromHubNav } from "$lib/hub/menu";
   import { builtinNav } from "$lib/config/menus";
@@ -48,13 +48,7 @@
     const nav = (hubSite.key === `${eventId}:${settings.lang}` ? hubSite.site?.nav : null) ?? builtinNav(getEvent(eventId), settings.lang);
     if (!nav) return null;
     const native = new Set(modules.filter((m) => m.kind === "native").map((m) => m.id));
-    const known = features.eventId === eventId;
-    return menuFromHubNav(nav, {
-      ev: getEvent(eventId),
-      native,
-      media: ["streams", "recordings"].filter((id) => known && features.flags[`data:${id}`] === true),
-      extras: modules,
-    });
+    return menuFromHubNav(nav, { ev: getEvent(eventId), native, settings: modules.find((m) => m.id === "settings") });
   });
   const menu = $derived(hubMenu?.items ?? modules.filter((m) => moduleAvailable(m.id, eventId) && !(authed && m.id === "login")));
   const startModule = $derived(authed ? "home" : "login");

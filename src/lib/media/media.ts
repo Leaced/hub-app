@@ -103,8 +103,3 @@ export async function recordingLink(guid: string): Promise<string> {
     return "";
   }
 }
-
-/** Gibt es schon Aufzeichnungen der Konferenz (Kürzel wie auf media.ccc.de, z. B. 39c3)? */
-export async function hasRecordings(acronym: string): Promise<boolean> {
-  return arr(obj(await getJson(`${MEDIA_API}/conferences/${encodeURIComponent(acronym)}`)).events).length > 0;
-}

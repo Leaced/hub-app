@@ -101,12 +101,10 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.plan.outputs.version }}
-          CODE: ${{ needs.plan.outputs.code }}
         run: |
           APK="hub-companion-$VERSION.apk"
           mv hub-companion-arm64.apk "$APK"
-          M=fdroid/metadata/de.leaced.hubcompanion
-          { awk -v v="$VERSION" '/^## /{p=($2==v);next} p' CHANGELOG.md; printf '\n---\n\n'; cat "$M/en-US/changelogs/$CODE.txt"; } > notes.md
+          awk -v v="$VERSION" '/^## /{p=($2==v);next} p' CHANGELOG.md > notes.md
           gh release create "v$VERSION" "$APK" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Hub Companion $VERSION" --notes-file notes.md
 
   fdroid:

@@ -38,4 +38,4 @@ const sections = versions.map(({ version, ref, date }, i) => {
   }
   return `## ${version} (${date})\n\n${notes.full}\n`;
 });
-writeFileSync(`${root}CHANGELOG.md`, `# Changelog\n\nErzeugt aus den Commits (\`scripts/release\`), nicht von Hand ändern.\n\n${sections.reverse().join("\n")}`);
+writeFileSync(`${root}CHANGELOG.md`, `# Changelog\n\nGenerated from the commits (\`scripts/release\`), do not edit by hand.\n\n${sections.reverse().join("\n")}`);

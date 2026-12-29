@@ -1,0 +1,24 @@
+name: Release-Texte erneuern
+
+# Von Hand starten: übernimmt die Texte aller GitHub-Releases aus der CHANGELOG.md, z. B. wenn sich
+# deren Aufbau oder eine Übersetzung geändert hat. APKs und Tags bleiben unberührt.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  notes:
+    name: Texte aus CHANGELOG.md
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '.[].tagName' | while read -r tag; do
+            awk -v v="${tag#v}" '/^## /{p=($2==v);next} p' CHANGELOG.md > notes.md
+            if [ -s notes.md ]; then gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes-file notes.md; fi
+          done

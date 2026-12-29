@@ -1,103 +1,92 @@
 # Hub Companion
 
-Der [Hub](https://events.ccc.de/congress/2026/hub) des Chaos Communication Congress als Android-App:
-aufgebaut wie im Hub, angepasst für das Handy, auch ohne Netz brauchbar.
+The [Hub](https://events.ccc.de/congress/2026/hub) of the Chaos Communication Congress as an Android app:
+structured like the Hub, adapted for phones, usable offline.
 
-**Inoffiziell, nicht vom CCC.** Freie Software (EUPL 1.2), ohne Werbung, Tracking und Google-Dienste.
-[English summary below.](#english)
+**Unofficial, not made by the CCC.** Free software (EUPL 1.2), without ads, tracking or Google services.
+[Deutsch](README.de.md)
 
 <p>
-  <img src="fdroid/metadata/de.leaced.hubcompanion/de-DE/images/phoneScreenshots/1.png" alt="Fahrplan als Liste" width="200" />
-  <img src="fdroid/metadata/de.leaced.hubcompanion/de-DE/images/phoneScreenshots/2.png" alt="Fahrplan als Kalender" width="200" />
-  <img src="fdroid/metadata/de.leaced.hubcompanion/de-DE/images/phoneScreenshots/3.png" alt="Seite eines Vortrags mit Live-Übersetzung" width="200" />
-  <img src="fdroid/metadata/de.leaced.hubcompanion/de-DE/images/phoneScreenshots/4.png" alt="Badges" width="200" />
+  <img src="fdroid/metadata/de.leaced.hubcompanion/en-US/images/phoneScreenshots/1.png" alt="Schedule as a list" width="200" />
+  <img src="fdroid/metadata/de.leaced.hubcompanion/en-US/images/phoneScreenshots/2.png" alt="Schedule as a calendar" width="200" />
+  <img src="fdroid/metadata/de.leaced.hubcompanion/en-US/images/phoneScreenshots/3.png" alt="Page of a talk with live translation" width="200" />
+  <img src="fdroid/metadata/de.leaced.hubcompanion/en-US/images/phoneScreenshots/4.png" alt="Badges" width="200" />
 </p>
 
-*Die Bilder zeigen erfundene Vorträge und Namen.*
+*The screenshots show made-up talks and names.*
 
-## Installieren
+## Install
 
-Am einfachsten über F-Droid, dann kommen Updates von selbst. Auf dem Handy
-**[diese Seite öffnen](https://leaced.github.io/hub-app/)** und „Repo in F-Droid öffnen“ antippen.
-Oder die Adresse in F-Droid unter *Einstellungen → Paketquellen* eintragen:
+F-Droid is the easiest way, as updates arrive by themselves. On your phone,
+**[open this page](https://leaced.github.io/hub-app/)** and tap the button that opens the repo in F-Droid.
+Or add the address in F-Droid under *Settings → Repositories*:
 
 ```
 https://leaced.github.io/hub-app/fdroid/repo?fingerprint=9A6100C51613BA53ECE25308B0018B2A82C9681EA17F29C167CA62181FC3E01D
 ```
 
-Ohne F-Droid: APK von der [Release-Seite](https://github.com/Leaced/hub-app/releases). Nötig sind Android 7
-oder neuer und ein Gerät mit 64-Bit-ARM (fast alle seit 2017).
+Without F-Droid: download the APK from the [releases](https://github.com/Leaced/hub-app/releases). You need Android 7
+or later and a 64-bit ARM device (almost all since 2017).
 
-**Vorher eine Testversion benutzt?** Die hatte einen anderen Schlüssel. Einmal deinstallieren und danach neu
-anmelden. Die Favoriten liegen im Hub und bleiben erhalten.
+**Used a test build before?** It was signed with a different key. Uninstall it once and log in again.
+Your favourites are stored in the Hub and are kept.
 
-## Was die App kann
+## Features
 
-- **Fahrplan** als Liste und Kalender: alle Vorträge, Self-organized Sessions und Events ohne Raum, mit Suche und
-  Filtern (Tag, Raum, Art, Track, Sprache, Aufzeichnung)
-- **Live-Übersetzungen** und Gebärdensprache stehen am Vortrag, danach lässt sich filtern
-- **Favoriten** aus dem Hub-Konto, auch ohne Netz änderbar. Import aus EventFahrplan über „Teilen“ oder als Datei
-- **Benachrichtigungen**: Erinnerung vor Favoriten, Änderungen am Fahrplan, neue Nachrichten, auch bei geschlossener App
-- **Assemblies**, **Projekte** und **Räume** mit Links, nächsten Einträgen und c3nav
-- **Profile** der Beteiligten mit Rollen, Links und allen Veranstaltungen
-- **Badges**: eigene Sammlung, alle Badges nach Kategorie, Einlösen per QR-Code, Link oder Kamera-App
-- **Nachrichten** lesen, schreiben und beantworten
-- **Wiki** und **Tauschbörsen** zum Lesen
-- **Livestreams und Aufzeichnungen**: Link direkt am Vortrag
-- **Designs**: 40C3 dunkel und hell, Hub dunkel, hell und mit hohem Kontrast, 39C3. Deutsch und Englisch
+- **Schedule** as a list and a calendar: all talks, self-organized sessions and events without a room, with search and
+  filters (day, room, kind, track, language, recording)
+- **Live translations** and sign language are shown for each talk and can be filtered
+- **Favourites** from your Hub account, can be changed offline. Import from EventFahrplan via "Share" or as a file
+- **Notifications**: reminders for favourites, schedule changes, new messages, even when the app is closed
+- **Assemblies**, **projects** and **rooms** with links, upcoming events and c3nav
+- **Profiles** of participants with roles, links and all their events
+- **Badges**: your collection, all badges by category, redeem by QR code, link or camera app
+- **Messages**: read, write and reply
+- **Wiki** and **exchanges**, read-only
+- **Live streams and recordings**: linked directly from the talk
+- **Themes**: 40C3 dark and light, Hub dark, light and high contrast, 39C3. English and German
 
-Was es noch nicht gibt, weil dem Hub die Schnittstelle fehlt: das eigene Profil bearbeiten, Badges annehmen,
-im Wiki oder in den Tauschbörsen schreiben. Die App öffnet dafür die passende Seite im Browser.
+Not available yet, as the Hub has no API for it: editing your own profile, accepting badges, writing in the wiki or the
+exchanges. The app opens the matching page in the browser instead.
 
-## Anmelden
+## Log in
 
-Die App braucht ein Konto im Hub. Beim ersten Start führt sie dich zur Seite „API Tokens“ im Hub.
-Dort legst du einen Token an, kopierst ihn und fügst ihn in der App ein. Nötig sind die Berechtigungen `profile`,
-`read_private`, `read_favorites` (vorausgewählt) sowie `interact`, `messages` und `write_favorites`.
-Fehlt eine, sagt die App es dir. Beim Abmelden widerruft sie den Token.
+The app needs a Hub account. On first launch it takes you to the "API Tokens" page of the Hub. Create a token there, copy it
+and paste it into the app. Required scopes are `profile`, `read_private`, `read_favorites` (preselected) and `interact`,
+`messages` and `write_favorites`. If one is missing, the app tells you. Logging out revokes the token.
 
-## Datenschutz und Sicherheit
+## Privacy and security
 
-- Der Token liegt verschlüsselt auf dem Gerät (AES-256-GCM, Schlüssel im Android Keystore). App-Daten landen nicht im Backup.
-- Daten holt die App nur von `https://*.ccc.de`, `https://*.c3nav.de` und aus diesem Repo (Liste der Veranstaltungen).
-  Bilder auf Wiki-Seiten können auch von anderen Adressen kommen.
-- Vor fremden Links fragt die App nach, wie der Hub. Seiten öffnen im Browser, nicht in der App.
-- Inhalte aus dem Hub (Wiki, Tauschbörsen) zeigt die App bereinigt, ohne Skripte und Formulare.
-- Fehlerberichte bleiben auf dem Gerät, bis du sie selbst verschickst.
+- The token is stored encrypted on the device (AES-256-GCM, key in the Android Keystore). App data is excluded from backups.
+- The app only fetches data from `https://*.ccc.de`, `https://*.c3nav.de` and this repo (list of events).
+  Images on wiki pages may come from other addresses.
+- The app asks before opening external links, like the Hub. Pages open in the browser, not in the app.
+- Content from the Hub (wiki, exchanges) is sanitized, without scripts and forms.
+- Error reports stay on the device until you send them yourself.
 
-## Barrierefreiheit
+## Accessibility
 
-Schriftgröße bis 200 % (zusätzlich zur Einstellung des Systems), beschriftete Bedienelemente und Fokusführung für
-Screenreader und Tastatur, ein Design mit hohem Kontrast, Rücksicht auf „Bewegung reduzieren“.
-Etwas klappt nicht? [Bitte melden](https://github.com/Leaced/hub-app/issues).
+Font size up to 200 % (on top of the system setting), labelled controls and focus management for screen readers and keyboards,
+a high-contrast theme, respects "reduce motion". Something does not work?
+[Please report it](https://github.com/Leaced/hub-app/issues).
 
-## Mitmachen
+## Contributing
 
-Fehler und Wünsche: [Issues](https://github.com/Leaced/hub-app/issues). Abstürze zeigt die App unter „Fehlerberichte“, von dort
-geht es direkt zu einem Issue.
+Bugs and ideas: [issues](https://github.com/Leaced/hub-app/issues), in English or German. The app lists crashes under
+"Error reports" and can open an issue from there. Changes per version: [changelog](CHANGELOG.md).
 
-- [Entwickeln](docs/entwickeln.md): Aufbau, neue Seiten, Designs und Veranstaltungen
-- [Veröffentlichen](docs/veroeffentlichen.md): neue Version, F-Droid-Repo, Schlüssel
-- [Konfiguration](config/README.md): Veranstaltungen und Menüeinträge ohne App-Update
+Guides (in German):
 
-## English
+- [Development](docs/entwickeln.md): structure, new pages, themes and events
+- [Publishing](docs/veroeffentlichen.md): new versions, F-Droid repo, keys
+- [Configuration](config/README.md): events and menu entries without an app update
 
-Hub Companion is an unofficial Android app for the Hub of the Chaos Communication Congress. It is not made by the CCC.
-It covers the schedule (offline, with self-organized sessions, live translations and sign language), favourites,
-notifications, assemblies, projects, profiles, badges, messages, the wiki and exchanges. The app speaks German and English.
+## License and sources
 
-Install it through F-Droid: open [this page](https://leaced.github.io/hub-app/) on your phone and add the repo, or download the
-APK from the [releases](https://github.com/Leaced/hub-app/releases). You need Android 7 or later, a 64-bit ARM device and a Hub account.
-If you used a test build before, uninstall it once, as it was signed with a different key.
+Copyright © 2026 Leaced and contributors. Licensed under the [EUPL 1.2](LICENSE) (MIT up to version 0.2.2). It is available
+[in 23 official EU languages](https://interoperable-europe.ec.europa.eu/collection/eupl/eupl-text-eupl-12), all equally valid.
 
-Free software, licensed under the [EUPL 1.2](LICENSE).
-
-## Lizenz und Quellen
-
-Copyright © 2026 Leaced und Mitwirkende. Lizenziert unter der [EUPL 1.2](LICENSE) (bis Version 0.2.2: MIT). Es gibt
-sie [in 23 Amtssprachen der EU](https://interoperable-europe.ec.europa.eu/collection/eupl/eupl-text-eupl-12), alle gleich gültig.
-
-Die Dateien in [`src/themes/hub/`](src/themes/hub/README.md) stammen aus dem
-[Hub-Quellcode](https://git.cccv.de/hub/hub), ebenfalls EUPL 1.2. Für Inhalte Dritter gelten deren Lizenzen:
-40C3-Design: mcgraw (CC0). 39C3-Design: Nina Bender und Bernd Volmer. Schriften: Jersey 10 und Oxanium (OFL), Hack (MIT/Bitstream Vera).
-QR-Erkennung: jsQR (Apache-2.0). Icons: [Bootstrap Icons](https://icons.getbootstrap.com) (MIT).
+The files in [`src/themes/hub/`](src/themes/hub/README.md) come from the
+[Hub source code](https://git.cccv.de/hub/hub), also EUPL 1.2. Third-party content is subject to its own licenses:
+40C3 theme: mcgraw (CC0). 39C3 theme: Nina Bender and Bernd Volmer. Fonts: Jersey 10 and Oxanium (OFL), Hack (MIT/Bitstream Vera).
+QR detection: jsQR (Apache-2.0). Icons: [Bootstrap Icons](https://icons.getbootstrap.com) (MIT).

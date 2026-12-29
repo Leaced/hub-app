@@ -50,7 +50,7 @@ function showStartError(e: unknown): void {
   if (!root) return;
   const box = document.createElement("div");
   box.setAttribute("role", "alert");
-  box.style.cssText = "padding:1.5rem;font-family:sans-serif;color:var(--c-text,#eee);background:var(--c-bg,#000);min-height:100vh";
+  box.style.cssText = "padding:1.5rem;font-family:sans-serif;color:var(--c-text,CanvasText);background:var(--c-bg,Canvas);min-height:100vh";
   const h = document.createElement("h1");
   h.textContent = "Hub Companion konnte nicht starten / could not start";
   const pre = document.createElement("pre");

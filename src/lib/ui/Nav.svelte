@@ -118,14 +118,14 @@
 <header class="topbar" class:menu-open={open}>
   <button
     bind:this={menuBtn}
-    class="menu-btn"
+    class="icon-button menu-btn"
     aria-label={t({ de: "Menü", en: "Menu" }) + (inbox.unread ? `, ${inbox.unread} ${t({ de: "ungelesene Nachrichten", en: "unread messages" })}` : "")}
     aria-expanded={open}
     aria-controls="side-menu"
     onclick={() => (open = !open)}
   >
     <Icon name={open ? "x-lg" : "list"} />
-    {#if inbox.unread && !open}<span class="badge" aria-hidden="true">{inbox.unread}</span>{/if}
+    {#if inbox.unread && !open}<span class="counter unread" aria-hidden="true">{inbox.unread}</span>{/if}
   </button>
   <!-- Seitentitel steht nur hier. Detailseiten bringen ihre Überschrift selbst mit (PageHeader detail). -->
   {#if header.current && !header.current.detail}
@@ -197,31 +197,13 @@
   .menu-open .actions {
     display: none;
   }
-  .badge {
-    position: absolute;
-    top: 2px;
-    right: 0;
-    min-width: 1.2rem;
-    padding: 0 0.3rem;
-    border-radius: 999px;
+  .unread {
     background: var(--c-danger);
     color: var(--c-bg);
-    font-size: 0.7rem;
-    font-weight: 700;
-    line-height: 1.2rem;
   }
   .menu-btn {
-    flex: none;
-    position: relative;
-    width: 2.75rem;
-    height: 2.75rem;
-    display: grid;
-    place-items: center;
-    background: none;
-    border: 0;
     color: var(--c-text-strong);
     font-size: 1.5rem;
-    cursor: pointer;
   }
   .actions {
     flex: none;
@@ -343,9 +325,6 @@
       transition: none;
       width: 16.25rem;
       box-shadow: none;
-    }
-    .menu-btn {
-      display: none;
     }
     .topbar {
       left: 16.25rem;

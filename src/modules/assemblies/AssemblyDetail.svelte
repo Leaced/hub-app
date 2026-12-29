@@ -86,7 +86,7 @@
         <p><Icon name="geo-alt" label={t({ de: "Ort", en: "Location" })} /> {[assembly.assembly_location, place?.subtitle].filter(Boolean).join(" · ")}</p>
       {/if}
       <Contacts {url} label={t({ de: "Kontakte", en: "Contacts" })} />
-      {#if assembly.description}<p class="desc">{pickTranslated(assembly.description)}</p>{/if}
+      {#if assembly.description}<p class="prose">{pickTranslated(assembly.description)}</p>{/if}
       <LinkList links={webLinks(assembly.links)} />
       <TagList tags={assembly.tags} />
 
@@ -122,7 +122,7 @@
         {#snippet children(badges)}
           {#if badges.length}
             <h2 class="headline">{t({ de: "Assembly-Badges", en: "Badges" })}</h2>
-            <div class="badges">
+            <div class="badge-grid">
               {#each badges as b (b.id)}<BadgeTile badge={b} />{/each}
             </div>
           {/if}
@@ -134,18 +134,6 @@
 
 <style>
   .banner {
-    width: 100%;
     border-radius: var(--radius-lg);
-  }
-  p {
-    margin: 0;
-  }
-  .desc {
-    white-space: pre-wrap;
-  }
-  .badges {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.75rem), 1fr));
-    gap: var(--space-2);
   }
 </style>

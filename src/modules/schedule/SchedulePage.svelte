@@ -21,12 +21,12 @@
   import Button from "$lib/ui/Button.svelte";
   import Icon from "$lib/ui/Icon.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
-  import SearchField from "$lib/ui/SearchField.svelte";
+  import FilterBar from "$lib/ui/FilterBar.svelte";
   import Spinner from "$lib/ui/Spinner.svelte";
   import ChangesPage from "./ChangesPage.svelte";
   import CalendarView from "./CalendarView.svelte";
   import FilterSheet from "./FilterSheet.svelte";
-  import { emptyFilter, filterCount, languagesOf, matchesFilter, NO_ROOM, presetFilter, PRESETS, sameFilter } from "./filter";
+  import { emptyFilter, languagesOf, matchesFilter, NO_ROOM, presetFilter, PRESETS, sameFilter } from "./filter";
   import { dayLabel, shortDay, time } from "./format";
   import SessionDetail from "./SessionDetail.svelte";
   import SessionItem from "./SessionItem.svelte";
@@ -110,7 +110,6 @@
 
   // --- Filter ---
   let filterOpen = $state(false);
-  const active = $derived(filterCount(view.filter));
   const colors = $derived(
     new Map([...(hubMeta.eventId === eventId ? hubMeta.tracks : []), ...(sched?.tracks ?? [])].filter((x) => x.color && CSS.supports("color", x.color)).map((x) => [x.name, x.color!])),
   );
@@ -290,17 +289,17 @@
     {#snippet actions()}
       {#if unseen}
         <a
-          class="changes"
+          class="icon-button"
           href={href("schedule", "changes")}
           aria-label={t({ de: "Änderungen am Fahrplan", en: "Schedule changes" }) + `, ${t({ de: `${unseen} neue`, en: `${unseen} new` })}`}
         >
           <Icon name="clock-history" />
-          <span class="badge" aria-hidden="true">{unseen > 99 ? "99+" : unseen}</span>
+          <span class="counter unseen" aria-hidden="true">{unseen > 99 ? "99+" : unseen}</span>
         </a>
       {/if}
       <div class="views" role="group" aria-label={t({ de: "Ansicht", en: "View" })}>
-        <button aria-pressed={!calendar} aria-label={t({ de: "Liste", en: "List" })} onclick={showList}><Icon name="list-ul" /></button>
-        <button aria-pressed={calendar} aria-label={t({ de: "Kalender", en: "Calendar" })} onclick={showCalendar}>
+        <button class="icon-button" aria-pressed={!calendar} aria-label={t({ de: "Liste", en: "List" })} onclick={showList}><Icon name="list-ul" /></button>
+        <button class="icon-button" aria-pressed={calendar} aria-label={t({ de: "Kalender", en: "Calendar" })} onclick={showCalendar}>
           <Icon name="calendar-week" />
         </button>
       </div>
@@ -327,50 +326,34 @@
 
     {#if !sched}
       {#if scheduleState.loading}
-        <div class="center"><Spinner label={t({ de: "Fahrplan wird geladen …", en: "Loading schedule …" })} /></div>
+        <div class="loading"><Spinner label={t({ de: "Fahrplan wird geladen …", en: "Loading schedule …" })} /></div>
       {:else}
         <p>{t({ de: "Noch kein Fahrplan verfügbar.", en: "No schedule available yet." })}</p>
         <Button variant="ghost" icon="arrow-clockwise" onclick={() => loadSchedule(eventId, true)}>{t({ de: "Erneut versuchen", en: "Try again" })}</Button>
       {/if}
     {:else}
       <div class="tools">
-        <div class="bar">
-          <div class="search"><SearchField bind:value={view.query} placeholder={t({ de: "Titel, Person, Track …", en: "Title, person, track …" })} /></div>
-          <button class="chip" class:on={active > 0} aria-haspopup="dialog" onclick={() => (filterOpen = true)}>
-            <Icon name={active ? "funnel-fill" : "funnel"} /> Filter
-            {#if active}<span class="badge" aria-label={t({ de: `${active} aktiv`, en: `${active} active` })}>{active}</span>{/if}
-          </button>
-        </div>
-
-        <div class="days" bind:this={daysEl} role="group" aria-label={t({ de: "Tag", en: "Day" })}>
-          {#if !calendar}
-            <button class="chip" aria-pressed={day === ALL_DAYS} onclick={() => (view.day = ALL_DAYS)}>
-              {running ? t({ de: "Ab jetzt", en: "From now" }) : t({ de: "Alle", en: "All" })}
-            </button>
-          {/if}
-          {#each sched.days as d, i (d.index)}
-            <button class="chip" aria-pressed={day === d.index} onclick={() => (view.day = d.index)}>
-              {t({ de: "Tag", en: "Day" })} {i + 1}
-              <span class="small">{shortDay(d.startMs, tz)}</span>
-            </button>
-          {/each}
-        </div>
-
-        {#if chips.length}
-          <ul class="active" aria-label={t({ de: "Aktive Filter", en: "Active filters" })}>
-            {#each chips as c (c.key)}
-              <li>
-                <button class="chip" aria-label={t({ de: `Filter entfernen: ${c.label}`, en: `Remove filter: ${c.label}` })} onclick={c.remove}>{c.label} <Icon name="x-lg" /></button>
-              </li>
+        <FilterBar bind:query={view.query} placeholder={t({ de: "Titel, Person, Track …", en: "Title, person, track …" })} active={chips} onopen={() => (filterOpen = true)}>
+          <div class="days" bind:this={daysEl} role="group" aria-label={t({ de: "Tag", en: "Day" })}>
+            {#if !calendar}
+              <button class="chip" aria-pressed={day === ALL_DAYS} onclick={() => (view.day = ALL_DAYS)}>
+                {running ? t({ de: "Ab jetzt", en: "From now" }) : t({ de: "Alle", en: "All" })}
+              </button>
+            {/if}
+            {#each sched.days as d, i (d.index)}
+              <button class="chip" aria-pressed={day === d.index} onclick={() => (view.day = d.index)}>
+                {t({ de: "Tag", en: "Day" })} {i + 1}
+                <span class="small">{shortDay(d.startMs, tz)}</span>
+              </button>
             {/each}
-          </ul>
-        {/if}
+          </div>
+        </FilterBar>
       </div>
 
       {#if !count}
         <div class="stack">
           <p class="muted" role="status">{t({ de: "Keine passenden Einträge.", en: "No matching entries." })}</p>
-          {#if active || words.length}
+          {#if chips.length || words.length}
             <div>
               <Button variant="ghost" onclick={() => (reset(), (view.query = ""))}>{t({ de: "Filter zurücksetzen", en: "Reset filters" })}</Button>
             </div>
@@ -416,68 +399,28 @@
     margin: 0 0 var(--space-3);
     color: var(--c-danger);
   }
-  .center {
-    display: flex;
-    justify-content: center;
-    padding: var(--space-5) 0;
-  }
-  .changes {
-    position: relative;
-    width: 2.75rem;
-    height: 2.75rem;
-    display: grid;
-    place-items: center;
-    color: var(--c-text);
-    font-size: 1.25rem;
-  }
-  .changes .badge {
-    position: absolute;
-    top: 0;
-    right: 0;
-    min-width: 1.15rem;
-    background: var(--c-changed);
-    color: var(--c-bg);
-    font-size: 0.7rem;
-    line-height: 1.15rem;
-  }
   .views {
     display: flex;
     border: 1px solid var(--c-border);
     border-radius: var(--radius);
     overflow: hidden;
   }
+  .unseen {
+    background: var(--c-changed);
+    color: var(--c-bg);
+  }
+  .tools {
+    margin-bottom: var(--space-3);
+  }
+  .views button[aria-pressed="true"] {
+    background: var(--c-primary);
+    color: var(--c-on-primary);
+  }
   .views button {
-    width: 2.75rem;
-    height: 2.75rem;
-    display: grid;
-    place-items: center;
     background: var(--c-surface);
-    border: 0;
-    color: var(--c-text);
-    font-size: 1.2rem;
-    cursor: pointer;
   }
   .views button:focus-visible {
     outline-offset: -3px;
-  }
-  .tools {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-2);
-    margin-bottom: var(--space-3);
-  }
-  .bar {
-    display: flex;
-    flex-wrap: wrap; /* bei großer Schrift passt der Knopf nicht mehr daneben */
-    gap: var(--space-2);
-  }
-  .search {
-    flex: 1 1 8rem;
-    min-width: 0;
-  }
-  .search :global(input) {
-    width: 100%;
-    min-width: 0;
   }
   .days {
     display: flex;
@@ -490,58 +433,9 @@
     flex-direction: column;
     justify-content: center;
     gap: 0;
+    white-space: nowrap;
     line-height: 1.2;
     padding: var(--space-1) var(--space-2);
-  }
-  .active {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  .active .chip {
-    background: none;
-    color: var(--c-secondary);
-    border-color: var(--c-secondary);
-    text-align: left;
-  }
-  .chip {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: 2.75rem;
-    padding: 0 var(--space-3);
-    white-space: nowrap;
-    background: var(--c-surface);
-    color: var(--c-text);
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius);
-    cursor: pointer;
-  }
-  .active .chip {
-    white-space: normal;
-  }
-  .chip.on {
-    border-color: var(--c-primary);
-  }
-  .chip[aria-pressed="true"],
-  .views button[aria-pressed="true"] {
-    background: var(--c-primary);
-    color: var(--c-on-primary);
-    border-color: var(--c-primary);
-  }
-  .badge {
-    min-width: 1.3rem;
-    padding: 0 0.3rem;
-    border-radius: 999px;
-    background: var(--c-primary);
-    color: var(--c-on-primary);
-    font-size: 0.8rem;
-    font-weight: 700;
-    line-height: 1.3rem;
-    text-align: center;
   }
   .time {
     position: sticky;
@@ -552,13 +446,5 @@
     background: var(--c-bg);
     font-family: var(--font-mono);
     font-size: 1rem;
-  }
-  .list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-2);
   }
 </style>

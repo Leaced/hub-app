@@ -24,37 +24,12 @@
 </script>
 
 {#if list.length}
-  <div class="group">
+  <div class="labelled">
     <span class="muted" id={uid}>{label}</span>
-    <ul aria-labelledby={uid}>
+    <ul class="comma-list" aria-labelledby={uid}>
       {#each list as c}
         <li>{#if c.route}<a href={href(c.route[0], ...c.route.slice(1))}><bdi>{c.name}</bdi></a>{:else}<bdi>{c.name}</bdi>{/if}</li>
       {/each}
     </ul>
   </div>
 {/if}
-
-<style>
-  .group {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 var(--space-3);
-  }
-  ul {
-    flex: 1 1 12rem;
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  li {
-    display: inline;
-  }
-  li + li::before {
-    content: ", ";
-  }
-  a {
-    padding-block: 0.6rem;
-  }
-</style>

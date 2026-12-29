@@ -43,7 +43,7 @@
       <PageHeader title={e.title} detail menu={menu(e)} />
       <article class="stack">
         <div class="tags">
-          {#if e.type}<span class="tag type">{e.type}</span>{/if}
+          {#if e.type}<span class="tag primary">{e.type}</span>{/if}
           {#if e.category}
             <button aria-label={t({ de: `Kategorie ${e.category} ansehen`, en: `View category ${e.category}` })} onclick={() => showCategory(e.category)}><span class="tag"><bdi>{e.category}</bdi></span></button>
           {/if}
@@ -66,12 +66,7 @@
 </Async>
 
 <style>
-  p {
-    margin: 0;
-  }
   .tags {
-    display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: 0 var(--space-2);
     min-height: 2.75rem;
@@ -88,19 +83,6 @@
     color: inherit;
     text-align: start;
     cursor: pointer;
-  }
-  .tag {
-    max-width: 100%;
-    padding: 0.1rem var(--space-2);
-    background: var(--c-tag);
-    border: 1px solid var(--c-tag-border);
-    border-radius: var(--radius);
-    font-size: var(--fs-small);
-  }
-  .type {
-    background: var(--c-primary);
-    border-color: var(--c-primary);
-    color: var(--c-on-primary);
   }
   .owner {
     display: inline-flex;

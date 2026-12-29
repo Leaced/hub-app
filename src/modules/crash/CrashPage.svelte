@@ -11,6 +11,7 @@
   import { settings } from "$lib/core/settings.svelte";
   import { openExternal } from "$lib/hub/web";
   import Button from "$lib/ui/Button.svelte";
+  import Icon from "$lib/ui/Icon.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
 
   onMount(markSeen);
@@ -53,7 +54,7 @@
       <p class="small muted">{when(r.at)} · {t(SOURCE[r.source] ?? SOURCE.js)} · {r.event} · {r.route || "–"} · v{r.version} ({r.platform})</p>
       {#if r.stack}
         <details>
-          <summary>{t({ de: "Details", en: "Details" })}</summary>
+          <summary class="toggle"><Icon name="chevron-down" /> {t({ de: "Details", en: "Details" })}</summary>
           <pre>{r.stack}</pre>
         </details>
       {/if}
@@ -75,26 +76,10 @@
 </div>
 
 <style>
-  .card {
-    background: var(--c-surface);
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius-lg);
-    padding: var(--space-3);
-  }
-  h2,
-  p {
-    margin: 0;
-  }
   .title {
     font-size: 1rem;
     font-family: var(--font-mono);
     overflow-wrap: anywhere;
-  }
-  summary {
-    min-height: 2.75rem;
-    display: flex;
-    align-items: center;
-    cursor: pointer;
   }
   pre {
     margin: 0;

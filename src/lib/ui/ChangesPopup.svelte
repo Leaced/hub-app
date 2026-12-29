@@ -93,14 +93,8 @@
   dialog {
     width: min(24rem, calc(100vw - 2rem));
     padding: var(--space-4);
-    color: var(--c-text);
     background: var(--c-surface);
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius-lg);
     box-shadow: var(--shadow);
-  }
-  dialog::backdrop {
-    background: rgba(0, 0, 0, 0.55);
   }
   h2 {
     margin: 0 0 var(--space-3);

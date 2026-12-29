@@ -37,7 +37,7 @@
 <!-- Rückkehr aus den Android-Einstellungen -->
 <svelte:document onvisibilitychange={() => document.visibilityState === "visible" && void refreshStatus()} />
 
-<section class="settings-group" aria-labelledby="notify-title">
+<section class="card settings-group" aria-labelledby="notify-title">
   <h2 id="notify-title">{t({ de: "Benachrichtigungen", en: "Notifications" })}</h2>
 
   {#if permitted === false && (settings.notifyPush || settings.reminderMinutes)}
@@ -46,7 +46,7 @@
 
   <label class="settings-row">
     <span>{t({ de: "Erinnerung an Favoriten", en: "Reminder for favourites" })}</span>
-    <select value={String(settings.reminderMinutes)} onchange={(e) => set({ reminderMinutes: Number(e.currentTarget.value) })}>
+    <select class="input" value={String(settings.reminderMinutes)} onchange={(e) => set({ reminderMinutes: Number(e.currentTarget.value) })}>
       <option value="0">{t({ de: "Aus", en: "Off" })}</option>
       {#each [5, 10, 15, 30] as m (m)}<option value={String(m)}>{m} {t({ de: "Minuten", en: "minutes" })}</option>{/each}
     </select>
@@ -90,7 +90,7 @@
   {#if native && settings.notifyPush}
     <label class="settings-row">
       <span>{t({ de: "Im Hintergrund prüfen", en: "Check in the background" })}</span>
-      <select value={String(settings.backgroundMinutes)} onchange={(e) => set({ backgroundMinutes: Number(e.currentTarget.value) })}>
+      <select class="input" value={String(settings.backgroundMinutes)} onchange={(e) => set({ backgroundMinutes: Number(e.currentTarget.value) })}>
         <option value="0">{t({ de: "Aus", en: "Off" })}</option>
         {#each [15, 30, 60, 120] as m (m)}<option value={String(m)}>{t({ de: `Alle ${m} Minuten`, en: `Every ${m} minutes` })}</option>{/each}
       </select>

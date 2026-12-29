@@ -6,6 +6,7 @@
  */
 // Reihenfolge zählt: Ein Hub-Design ersetzt die Farben eines gleichnamigen eigenen, hub.css ergänzt zuletzt
 import "./base.css";
+import "./components.css";
 import "./40c3-light.css";
 import { hubDesigns } from "virtual:hub-designs";
 import "./hub.css";

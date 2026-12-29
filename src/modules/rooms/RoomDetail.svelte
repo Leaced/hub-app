@@ -80,13 +80,13 @@
         <dd><AssemblyLink id={room.assembly_id} /></dd>
       {/if}
     </dl>
-    {#if room.description}<p class="text">{pickTranslated(room.description)}</p>{/if}
+    {#if room.description}<p class="prose">{pickTranslated(room.description)}</p>{/if}
     <LinkList links={webLinks(room.links)} />
     <TagList tags={room.tags} />
 
     <h2 class="headline">{t({ de: "Nächste Veranstaltungen", en: "Upcoming events" })}</h2>
     {#if upcoming.length}
-      <ul class="sessions">
+      <ul class="list">
         {#each upcoming.slice(0, 20) as s (s.guid)}<SessionItem {s} {tz} {now} day />{/each}
       </ul>
     {:else}
@@ -96,31 +96,7 @@
 {/if}
 
 <style>
-  .banner {
-    width: 100%;
-  }
-  .facts {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: var(--space-2) var(--space-3);
-    margin: 0;
-  }
   dt {
     color: var(--c-secondary);
-  }
-  dd {
-    margin: 0;
-  }
-  .text {
-    white-space: pre-wrap;
-    margin: 0;
-  }
-  .sessions {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-2);
   }
 </style>

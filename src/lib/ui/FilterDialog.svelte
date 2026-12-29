@@ -23,7 +23,7 @@
   <div class="sheet">
     <header>
       <h2 id={uid}>Filter</h2>
-      <button class="close" aria-label={t({ de: "Filter schließen", en: "Close filters" })} onclick={() => (open = false)}><Icon name="x-lg" /></button>
+      <button class="icon-button" aria-label={t({ de: "Filter schließen", en: "Close filters" })} onclick={() => (open = false)}><Icon name="x-lg" /></button>
     </header>
     <div class="body">{@render children()}</div>
     <footer>
@@ -41,19 +41,12 @@
     max-width: 40rem;
     max-height: 85dvh;
     margin: auto auto 0;
-    padding: 0;
     overflow: hidden;
-    color: var(--c-text);
-    background: var(--c-bg);
-    border: 1px solid var(--c-border);
     border-bottom: 0;
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   }
   dialog[open] {
     animation: up 160ms ease-out;
-  }
-  dialog::backdrop {
-    background: rgba(0, 0, 0, 0.55);
   }
   @keyframes up {
     from {
@@ -94,6 +87,14 @@
   h2 {
     margin: 0;
   }
+  /* Überschriften der Gruppen */
+  .body :global(h3) {
+    margin: 0 0 var(--space-2);
+    font-family: var(--font-body);
+    font-size: var(--fs-base);
+    font-weight: 700;
+    color: var(--c-category);
+  }
   .body {
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -101,16 +102,5 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
     padding: var(--space-3);
-  }
-  .close {
-    width: 2.75rem;
-    height: 2.75rem;
-    display: grid;
-    place-items: center;
-    background: none;
-    border: 0;
-    color: var(--c-text);
-    font-size: 1.2rem;
-    cursor: pointer;
   }
 </style>

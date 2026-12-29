@@ -25,7 +25,7 @@
 </script>
 
 <dialog bind:this={dialog} aria-labelledby="leave-title" aria-describedby="leave-about leave-url" onclose={() => (leaving.url = "")} onclick={(e) => e.target === dialog && (leaving.url = "")}>
-  <div class="box stack">
+  <div class="content stack">
     <h2 id="leave-title">{t({ de: "Externer Link", en: "External link" })}</h2>
     <p id="leave-about">
       {t({
@@ -33,7 +33,7 @@
         en: "You are leaving the Hub. External sites are solely the responsibility of their owners, including data and youth protection.",
       })}
     </p>
-    <p class="url" id="leave-url">{#if site && site !== "null"}<strong>{site}</strong>{/if}{rest}</p>
+    <p class="box url" id="leave-url">{#if site && site !== "null"}<strong>{site}</strong>{/if}{rest}</p>
     <div class="actions">
       <Button icon="box-arrow-up-right" onclick={() => follow(false)}>{t({ de: "Link folgen", en: "Follow link" })}</Button>
       {#if /^https?:/.test(site)}
@@ -49,30 +49,15 @@
     width: calc(100% - 2 * var(--space-3));
     max-width: 30rem;
     max-height: 85dvh;
-    padding: 0;
     overflow-y: auto;
-    color: var(--c-text);
-    background: var(--c-bg);
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius-lg);
   }
-  dialog::backdrop {
-    background: rgba(0, 0, 0, 0.55);
-  }
-  .box {
+  .content {
     padding: var(--space-3);
-  }
-  h2,
-  p {
-    margin: 0;
   }
   .url {
     max-height: 9rem;
     overflow-y: auto;
     padding: var(--space-2);
-    background: var(--c-surface);
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius);
     font-family: var(--font-mono);
     font-size: var(--fs-small);
     overflow-wrap: anywhere;

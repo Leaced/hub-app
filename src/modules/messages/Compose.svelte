@@ -54,35 +54,19 @@
   <RecipientField bind:value={recipient} />
   <label class="field">
     <span>{t({ de: "Betreff", en: "Subject" })}</span>
-    <input bind:value={subject} required maxlength="200" />
+    <input class="input" bind:value={subject} required maxlength="200" />
   </label>
   <label class="field">
     <span>{t({ de: "Nachricht", en: "Message" })}</span>
-    <textarea bind:value={body} required rows="10"></textarea>
+    <textarea class="input" bind:value={body} required rows="10"></textarea>
   </label>
-  {#if error}<p class="err" role="alert">{error}</p>{/if}
+  {#if error}<p class="error" role="alert">{error}</p>{/if}
   <div><Button type="submit" icon="send" disabled={busy}>{t({ de: "DN senden", en: "Send DM" })}</Button></div>
 </form>
 
 <style>
-  .field {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-1);
-  }
-  input,
   textarea {
-    min-height: 2.75rem;
-    padding: var(--space-2) var(--space-3);
-    background: var(--c-surface);
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius);
-  }
-  textarea {
+    padding-block: var(--space-2);
     resize: vertical;
-  }
-  .err {
-    color: var(--c-danger);
-    margin: 0;
   }
 </style>

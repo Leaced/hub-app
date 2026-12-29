@@ -103,12 +103,12 @@
 </div>
 
 <style>
-  /* Über dem Kamerabild bewusst feste Farben (Schwarz/Weiß), unabhängig vom Design. */
+  /* Über dem Kamerabild Schwarz und Weiß, unabhängig vom Design */
   .scanner {
     position: fixed;
     inset: 0;
     z-index: 100;
-    background: #000;
+    background: var(--c-black);
     display: grid;
     place-items: center;
   }
@@ -124,7 +124,7 @@
     width: min(70vw, 18.75rem);
     aspect-ratio: 1;
     border: 3px solid var(--c-primary);
-    box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45);
+    box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--c-black) 45%, transparent);
   }
   .status {
     position: absolute;
@@ -134,16 +134,16 @@
     display: grid;
     justify-items: center;
     gap: var(--space-3);
-    color: #fff;
+    color: var(--c-white);
     text-align: center;
     padding: 0 var(--space-4);
   }
   .status :global(.btn) {
-    background: rgba(0, 0, 0, 0.6);
-    color: #fff;
+    background: color-mix(in srgb, var(--c-black) 60%, transparent);
+    color: var(--c-white);
   }
   .err {
-    color: #fff;
+    color: var(--c-bg);
     background: var(--c-danger);
     padding: var(--space-2) var(--space-3);
   }

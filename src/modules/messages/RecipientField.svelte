@@ -76,6 +76,7 @@
 <div class="field">
   <label for="recipient">{t({ de: "Empfänger", en: "Recipient" })}</label>
   <input
+    class="input"
     id="recipient"
     role="combobox"
     aria-autocomplete="list"
@@ -102,7 +103,7 @@
     {onkeydown}
   />
   {#if open}
-    <ul id="recipient-list" role="listbox" aria-label={t({ de: "Vorschläge", en: "Suggestions" })}>
+    <ul class="box" id="recipient-list" role="listbox" aria-label={t({ de: "Vorschläge", en: "Suggestions" })}>
       {#each suggestions as p, i (p.username)}
         <!-- Tastatur läuft über das Eingabefeld (Combobox-Muster: Pfeiltasten + Enter) -->
         <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -133,23 +134,11 @@
 <style>
   .field {
     position: relative;
-    display: grid;
-    gap: var(--space-1);
-  }
-  input {
-    min-height: 2.75rem;
-    padding: var(--space-2) var(--space-3);
-    background: var(--c-surface);
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius);
   }
   ul {
     list-style: none;
     margin: 0;
     padding: var(--space-1) 0;
-    background: var(--c-surface);
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius);
     max-height: 18rem;
     overflow-y: auto;
   }
@@ -166,8 +155,5 @@
     background: var(--c-bg);
     outline: 2px solid var(--c-primary);
     outline-offset: -2px;
-  }
-  .ok {
-    color: var(--c-success);
   }
 </style>

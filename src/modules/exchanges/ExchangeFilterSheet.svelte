@@ -74,29 +74,11 @@
 </FilterDialog>
 
 <style>
-  h3 {
-    margin: 0 0 var(--space-2);
-    font-family: var(--font-body);
-    font-size: var(--fs-base);
-    font-weight: 700;
-    color: var(--c-category);
-  }
   p {
     margin: 0;
   }
   .search {
     margin-bottom: var(--space-2);
-  }
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-  }
-  .chip {
-    max-width: 100%;
-    gap: var(--space-2);
-    padding-block: var(--space-1);
-    text-align: start;
   }
   bdi {
     min-width: 0;

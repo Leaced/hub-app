@@ -84,7 +84,7 @@
       <p><Icon name="translate" label={t({ de: "Sprache", en: "Language" })} /> {languageNames(s.language)}</p>
     {/if}
     {#if s.interpretations?.length}
-      <div class="group">
+      <div class="labelled">
         <span class="muted" id="ev-interpretations">{t({ de: "Live-Übersetzung", en: "Live translation" })}</span>
         <ul class="tags" aria-labelledby="ev-interpretations">
           {#each s.interpretations as i}
@@ -95,9 +95,9 @@
       </div>
     {/if}
     {#each personsByRole(s) as g (g.role)}
-      <div class="group persons">
+      <div class="labelled">
         <span class="muted" id="ev-{g.role}">{t(PERSON_ROLE[g.role].group)}</span>
-        <ul aria-labelledby="ev-{g.role}">
+        <ul class="comma-list" aria-labelledby="ev-{g.role}">
           {#each g.persons as p}
             {@const to = personRoute(p)}
             <li>{#if to}<a href={href(...to)}>{p.name}</a>{:else}{p.name}{/if}{#if p.title}<span class="small muted">{" "}({p.title})</span>{/if}</li>
@@ -128,8 +128,8 @@
       {/if}
     </ul>
 
-    {#if s.abstract}<p class="text">{s.abstract}</p>{/if}
-    {#if s.description && s.description !== s.abstract}<p class="text">{s.description}</p>{/if}
+    {#if s.abstract}<p class="prose">{s.abstract}</p>{/if}
+    {#if s.description && s.description !== s.abstract}<p class="prose">{s.description}</p>{/if}
 
     {#if s.links.length}
       <h2 class="headline">{t({ de: "Links", en: "Links" })}</h2>
@@ -165,43 +165,9 @@
     align-items: baseline;
     gap: var(--space-1);
   }
-  .group {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 var(--space-3);
-  }
-  .group ul {
-    flex: 1 1 12rem; /* bei großer Schrift unter die Bezeichnung */
-    min-width: 0;
-  }
-  .persons li {
-    display: inline;
-  }
-  .persons li + li::before {
-    content: ", ";
-  }
   /* mehr Fläche zum Antippen, ohne die Zeilen auseinanderzuziehen */
-  .persons a,
   .place a {
     padding-block: 0.4rem;
-  }
-  .tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-  }
-  .tag {
-    min-width: 0;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    padding: 0.1rem var(--space-2);
-    background: var(--c-tag);
-    border: 1px solid var(--c-tag-border);
-    border-radius: var(--radius);
-    color: var(--c-text);
-    font-size: var(--fs-small);
   }
   .recorded {
     background: var(--c-success);
@@ -212,9 +178,5 @@
     background: none;
     border-color: var(--c-danger);
     color: var(--c-danger);
-  }
-  .text {
-    white-space: pre-wrap;
-    margin: 0;
   }
 </style>

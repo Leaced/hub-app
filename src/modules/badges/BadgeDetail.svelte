@@ -41,7 +41,7 @@
     <div class="stack">
       <div class="top">
         <BadgeArt badge={b} owned={mine.has(b.id)} large />
-        <ul class="facts">
+        <ul class="about">
           {#if mine.has(b.id)}<li class="have"><Icon name="check-circle-fill" /> {t({ de: "Hast du", en: "You have it" })}</li>{/if}
           {#if b.location}<li><Icon name="geo-alt-fill" label={t({ de: "Wo es das gibt", en: "Where to get it" })} /> {b.location}</li>{/if}
           {#if assembly}<li><Icon name="person-arms-up" label="Assembly" /> <a href={href("assemblies", assembly.id)}>{assembly.name}</a></li>{/if}
@@ -53,11 +53,11 @@
           {/if}
         </ul>
       </div>
-      {#if about}<p class="text">{about}</p>{/if}
+      {#if about}<p class="prose">{about}</p>{/if}
 
       {#if others.length}
         <h2 class="headline">{t({ de: "Mehr von dieser Assembly", en: "More from this assembly" })}</h2>
-        <div class="grid">
+        <div class="badge-grid">
           {#each others as o (o.id)}<BadgeTile badge={o} owned={mine.has(o.id)} mark />{/each}
         </div>
       {/if}
@@ -72,7 +72,7 @@
     gap: var(--space-3);
     align-items: center;
   }
-  .facts {
+  .about {
     flex: 1 1 12rem;
     min-width: 0;
     display: grid;
@@ -83,35 +83,15 @@
     list-style: none;
     overflow-wrap: anywhere;
   }
-  .facts a {
+  .about a {
     padding-block: 0.4rem;
   }
   .have {
     color: var(--c-primary);
     font-weight: 700;
   }
-  .tag {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    padding: 0.1rem var(--space-2);
-    background: var(--c-tag);
-    border: 1px solid var(--c-tag-border);
-    border-radius: var(--radius);
-    font-size: var(--fs-small);
-  }
   .meaning {
     display: block;
     margin-top: var(--space-1);
-  }
-  .text {
-    margin: 0;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.75rem), 1fr));
-    gap: var(--space-2);
   }
 </style>

@@ -159,7 +159,7 @@
 
 <div class="stack">
   {#if offered}
-    <section class="redeem stack" bind:this={offer} tabindex="-1" aria-labelledby="offer-title">
+    <section class="card stack" bind:this={offer} tabindex="-1" aria-labelledby="offer-title">
       <h2 id="offer-title">{t({ de: "Badge einsammeln?", en: "Collect badge?" })}</h2>
       <p>{t({ de: "Du hast einen Badge-Code gescannt.", en: "You scanned a badge code." })}</p>
       <div class="row">
@@ -168,7 +168,7 @@
       </div>
     </section>
   {/if}
-  <section class="redeem stack">
+  <section class="card stack">
     {#if canScan}
       <Button icon="qr-code-scan" onclick={() => ((message = null), (scanning = true))} disabled={busy}>{t({ de: "QR-Code scannen", en: "Scan QR code" })}</Button>
     {/if}
@@ -191,10 +191,10 @@
     {#if message}<p class="msg {message.kind}" role="status">{message.text}</p>{/if}
   </section>
 
-  <nav class="tabs" aria-label="Badges">
-    <a href={href("badges")} class:active={tab === "mine"} aria-current={tab === "mine" ? "page" : undefined}>{t({ de: "Meine", en: "Mine" })}</a>
-    <a href={href("badges", "all")} class:active={tab === "all"} aria-current={tab === "all" ? "page" : undefined}>{t({ de: "Alle", en: "All" })}</a>
-    <a href={href("badges", "manage")} class:active={tab === "manage"} aria-current={tab === "manage" ? "page" : undefined}>{t({ de: "Badge-Verwaltung", en: "Manage Badges" })}</a>
+  <nav class="chips" aria-label="Badges">
+    <a href={href("badges")} class="chip" aria-current={tab === "mine" ? "page" : undefined}>{t({ de: "Meine", en: "Mine" })}</a>
+    <a href={href("badges", "all")} class="chip" aria-current={tab === "all" ? "page" : undefined}>{t({ de: "Alle", en: "All" })}</a>
+    <a href={href("badges", "manage")} class="chip" aria-current={tab === "manage" ? "page" : undefined}>{t({ de: "Badge-Verwaltung", en: "Manage Badges" })}</a>
   </nav>
 
   {#if tab !== "manage"}
@@ -215,7 +215,7 @@
             <p class="muted">{t({ de: "Noch keine Badges.", en: "No badges yet." })}</p>
           {:else}
             {#if categories.length > 1}
-              <div class="row" role="group" aria-label={t({ de: "Kategorie", en: "Category" })}>
+              <div class="chips" role="group" aria-label={t({ de: "Kategorie", en: "Category" })}>
                 {#each categories as { c, count } (c.slug)}
                   <button class="chip" aria-pressed={chosen?.slug === c.slug} onclick={() => (view.category = chosen?.slug === c.slug ? "" : c.slug)}>
                     <Icon name={c.symbol || "tag"} />
@@ -223,10 +223,10 @@
                   </button>
                 {/each}
               </div>
-              {#if pickTranslated(chosen?.description)}<p class="muted small about">{pickTranslated(chosen?.description)}</p>{/if}
+              {#if pickTranslated(chosen?.description)}<p class="muted small">{pickTranslated(chosen?.description)}</p>{/if}
             {/if}
             <p class="muted small" role="status">{shown.length} / {badges.length}</p>
-            <div class="grid">
+            <div class="badge-grid">
               {#each shown as b (b.id)}<BadgeTile badge={b} owned={mine.has(b.id)} mark={tab === "all"} />{/each}
             </div>
           {/if}
@@ -237,64 +237,14 @@
 </div>
 
 <style>
-  .redeem {
-    background: var(--c-surface);
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius-lg);
-    padding: var(--space-3);
-  }
-  .redeem :is(h2, p) {
-    margin: 0;
-  }
-  .redeem:focus {
+  .card:focus {
     outline: none;
   }
   .input {
     flex: 1 1 10rem;
     min-width: 0;
-    min-height: 2.75rem;
-    padding: 0 var(--space-3);
-    background: var(--c-bg);
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius);
   }
   .msg {
-    margin: 0;
     font-weight: 600;
-  }
-  .msg.ok {
-    color: var(--c-success);
-  }
-  .msg.error {
-    color: var(--c-danger);
-  }
-  .tabs {
-    display: flex;
-    gap: var(--space-2);
-  }
-  .tabs {
-    flex-wrap: wrap;
-  }
-  .tabs a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
-    padding: 0 var(--space-3);
-    border-radius: var(--radius);
-    color: var(--c-text);
-    border: 1px solid var(--c-border);
-  }
-  .tabs a.active {
-    background: var(--c-primary);
-    color: var(--c-on-primary);
-    border-color: var(--c-primary);
-  }
-  .about {
-    margin: 0;
-  }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.75rem), 1fr));
-    gap: var(--space-2);
   }
 </style>

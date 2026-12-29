@@ -91,7 +91,7 @@
       </div>
     </div>
   {:else if slug ? !page : !overview}
-    <div class="center"><Spinner label={t({ de: "Lädt …", en: "Loading …" })} /></div>
+    <div class="loading"><Spinner label={t({ de: "Lädt …", en: "Loading …" })} /></div>
   {:else if overview}
     <div class="stack">
       {#if overview.intro}<div class="card"><HubContent html={overview.intro} /></div>{/if}
@@ -118,22 +118,10 @@
 {/if}
 
 <style>
-  p {
-    margin: 0;
-  }
-  .center {
-    display: flex;
-    justify-content: center;
-    padding: var(--space-5) 0;
-  }
   .card {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
-    padding: var(--space-3);
-    background: var(--c-surface);
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius-lg);
     color: var(--c-text);
     text-decoration: none;
   }

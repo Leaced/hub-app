@@ -118,20 +118,20 @@
                 <!-- offline kein kaputtes Bild zeigen -->
                 <img class="avatar" src={avatar} alt="" onerror={(e) => ((e.currentTarget as HTMLElement).hidden = true)} />
               {:else}
-                <span class="avatar placeholder" aria-hidden="true"><Icon name="person" /></span>
+                <span class="avatar" aria-hidden="true"><Icon name="person" /></span>
               {/if}
               <div class="stack-tight">
                 {#if pronouns}<span><span class="sr-only">{t({ de: "Pronomen:", en: "Pronouns:" })}</span> {pronouns}</span>{/if}
                 {#if username}<span class="muted">@{username}</span>{/if}
                 {#if user?.status}<span class="small muted">{user.status}</span>{/if}
                 {#if roles.length}
-                  <ul class="roles" aria-label={t({ de: "Rollen", en: "Roles" })}>
-                    {#each roles as r (r)}<li>{t(PERSON_ROLE[r].one)}</li>{/each}
+                  <ul class="tags" aria-label={t({ de: "Rollen", en: "Roles" })}>
+                    {#each roles as r (r)}<li class="tag">{t(PERSON_ROLE[r].one)}</li>{/each}
                   </ul>
                 {/if}
               </div>
             </div>
-            {#if about}<p class="text">{about}</p>{/if}
+            {#if about}<p class="prose">{about}</p>{/if}
             <LinkList links={webLinks(profile?.links)} />
             {#if username && currentToken()}
               <div><Button icon="envelope" onclick={() => navigate("messages", "new", username)}>{t({ de: "Nachricht senden", en: "Send message" })}</Button></div>
@@ -154,42 +154,8 @@
     flex-wrap: nowrap;
     gap: var(--space-3);
   }
-  .avatar {
-    width: 4.5rem;
-    height: 4.5rem;
-    border-radius: 50%;
-    object-fit: cover;
-    flex: none;
-  }
-  .placeholder {
-    display: grid;
-    place-items: center;
-    background: var(--c-surface);
-    border: 1px solid var(--c-border);
-    font-size: 2rem;
-    color: var(--c-text-muted);
-  }
   .stack-tight {
     display: grid;
     gap: var(--space-1);
-  }
-  .roles {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .roles li {
-    padding: 0.1rem var(--space-2);
-    background: var(--c-tag);
-    border: 1px solid var(--c-tag-border);
-    border-radius: var(--radius);
-    font-size: var(--fs-small);
-  }
-  .text {
-    white-space: pre-wrap;
-    margin: 0;
   }
 </style>

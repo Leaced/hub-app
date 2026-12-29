@@ -121,14 +121,14 @@
         <p role="alert">{t({ de: "Die Seitenliste konnte nicht geladen werden.", en: "The page list could not be loaded." })} <span class="muted">{error}</span></p>
         <div><Button variant="ghost" icon="arrow-clockwise" onclick={loadIndex}>{t({ de: "Nochmal", en: "Retry" })}</Button></div>
       {:else if !index}
-        <div class="center"><Spinner label={t({ de: "Lädt …", en: "Loading …" })} /></div>
+        <div class="loading"><Spinner label={t({ de: "Lädt …", en: "Loading …" })} /></div>
       {:else}
         {#each shown as group (group.namespace)}
           <section class="stack" aria-labelledby="wiki-ns-{group.namespace || 'general'}">
             <h2 id="wiki-ns-{group.namespace || 'general'}">{group.namespace || t({ de: "Allgemeine Seiten", en: "General pages" })}</h2>
             <ul class="pages">
               {#each group.pages as p (p.path.join("/"))}
-                <li><a href={href("wiki", "p", ...p.path)}>{p.title}</a></li>
+                <li><a class="box" href={href("wiki", "p", ...p.path)}>{p.title}</a></li>
               {/each}
             </ul>
           </section>
@@ -153,7 +153,7 @@
     </div>
   </div>
 {:else if !page}
-  <div class="center"><Spinner label={t({ de: "Lädt …", en: "Loading …" })} /></div>
+  <div class="loading"><Spinner label={t({ de: "Lädt …", en: "Loading …" })} /></div>
 {:else if page.status === "ok"}
   <article class="card"><HubContent html={page.html} /></article>
 {:else}
@@ -176,24 +176,9 @@
 {/if}
 
 <style>
-  h2,
-  p {
-    margin: 0;
-  }
   h2 {
     font-size: var(--fs-h2);
     color: var(--c-category);
-  }
-  .center {
-    display: flex;
-    justify-content: center;
-    padding: var(--space-5) 0;
-  }
-  /* wie .hub-card */
-  .card {
-    padding: var(--space-3);
-    background: var(--c-surface);
-    border-radius: var(--radius-lg);
   }
   .pages {
     list-style: none;
@@ -208,9 +193,6 @@
     align-items: center;
     min-height: 2.75rem;
     padding: var(--space-1) var(--space-3);
-    background: var(--c-surface);
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius);
     color: var(--c-text-strong);
     text-decoration: none;
     overflow-wrap: anywhere;

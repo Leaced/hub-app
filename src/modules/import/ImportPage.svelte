@@ -74,7 +74,7 @@
 </script>
 
 {#snippet row(m: ImportMatch)}
-  <span class="title">{m.session.title}</span>
+  <span class="entry-title">{m.session.title}</span>
   <span class="small muted">
     {dayLabel(m.session.startMs, tz)}
     {time(m.session.startMs, tz)} · {m.session.room || m.session.location || t({ de: "ohne Raum", en: "no room" })}
@@ -142,7 +142,7 @@
         <ul class="list">
           {#each preview.fresh as m (m.session.guid)}
             <li>
-              <label class="item">
+              <label class="box item">
                 <input type="checkbox" checked={!skipped.has(m.session.guid)} onchange={() => toggle(m.session.guid)} />
                 <span class="text">{@render row(m)}</span>
               </label>
@@ -156,7 +156,7 @@
 
     {#if preview.missing.length}
       <details>
-        <summary>{t({ de: "Nicht gefunden", en: "Not found" })} ({preview.missing.length})</summary>
+        <summary class="toggle"><Icon name="chevron-down" /> {t({ de: "Nicht gefunden", en: "Not found" })} ({preview.missing.length})</summary>
         <p class="small muted">
           {t({
             de: `Diese Einträge stehen nicht im Fahrplan von ${getEvent(settings.eventId).name}.`,
@@ -213,26 +213,13 @@
 </div>
 
 <style>
-  p,
-  h2 {
-    margin: 0;
-  }
   ol {
     margin: 0;
     padding-left: 1.4rem;
   }
-  .card {
-    background: var(--c-surface);
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius-lg);
-    padding: var(--space-3);
-  }
   .done {
     color: var(--c-added);
     font-weight: 700;
-  }
-  .error {
-    color: var(--c-danger);
   }
   .summary {
     display: flex;
@@ -255,23 +242,12 @@
     padding: 0 0 var(--space-2);
     font-weight: 700;
   }
-  .list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-2);
-  }
   .item {
     display: flex;
     align-items: flex-start;
     gap: var(--space-3);
     min-height: 2.75rem;
     padding: var(--space-2) var(--space-3);
-    background: var(--c-surface);
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius);
   }
   .item input {
     flex: none;
@@ -285,17 +261,6 @@
     display: grid;
     gap: 2px;
     overflow-wrap: anywhere;
-  }
-  .title {
-    font-weight: 700;
-    color: var(--c-text-strong);
-  }
-  summary {
-    min-height: 2.75rem;
-    display: flex;
-    align-items: center;
-    cursor: pointer;
-    color: var(--c-link);
   }
   details li {
     overflow-wrap: anywhere;

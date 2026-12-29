@@ -132,7 +132,7 @@
   {/if}
 
   {#if scheduleState.loading && !shown.length}
-    <div class="center"><Spinner label={t({ de: "Fahrplan wird geladen …", en: "Loading schedule …" })} /></div>
+    <div class="loading"><Spinner label={t({ de: "Fahrplan wird geladen …", en: "Loading schedule …" })} /></div>
   {:else if !shown.length}
     <p class="muted" role="status">
       {all.length ? t({ de: "Keine passenden Änderungen.", en: "No matching changes." }) : t({ de: "Keine neuen Änderungen.", en: "No new changes." })}
@@ -147,18 +147,18 @@
             {@const now = (c.now ?? c.old)!}
             {@const old = c.old ?? now}
             {@const fields = c.kind === "changed" ? changedFields(old, now) : []}
-            <li class="item {c.kind}">
-              <svelte:element this={c.kind === "removed" ? "div" : "a"} class="body" href={c.kind === "removed" ? undefined : href("schedule", "s", c.guid)}>
+            <li class="entry box item {c.kind}">
+              <svelte:element this={c.kind === "removed" ? "div" : "a"} class="entry-body" href={c.kind === "removed" ? undefined : href("schedule", "s", c.guid)}>
                 <span class="kind small">
                   <Icon name={KINDS[c.kind].icon} />
                   {t(KINDS[c.kind].label)}
                   {#if isFavorite(c)}<Icon name="star-fill" label={t({ de: "Favorit", en: "Favourite" })} />{/if}
                 </span>
                 {#if c.kind === "removed"}
-                  <del class="title">{now.title}</del>
+                  <del class="entry-title">{now.title}</del>
                   <del class="small">{when(now)} · {place(now)}</del>
                 {:else}
-                  <span class="title">{@render value(fields.includes("title"), old.title, now.title)}</span>
+                  <span class="entry-title">{@render value(fields.includes("title"), old.title, now.title)}</span>
                   <span class="small">
                     {@render value(fields.includes("time"), when(old, now), when(now, old))} · {@render value(fields.includes("place"), place(old), place(now))}
                   </span>
@@ -174,33 +174,8 @@
 </div>
 
 <style>
-  .center {
-    display: flex;
-    justify-content: center;
-    padding: var(--space-5) 0;
-  }
   .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
     margin-bottom: var(--space-3);
-  }
-  .chip {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    min-height: 2.75rem;
-    padding: 0 var(--space-2);
-    background: var(--c-surface);
-    color: var(--c-text);
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius);
-    cursor: pointer;
-  }
-  .chip[aria-pressed="true"] {
-    background: var(--c-primary);
-    color: var(--c-on-primary);
-    border-color: var(--c-primary);
   }
   .chip[aria-pressed="true"] .mark {
     color: inherit;
@@ -209,14 +184,6 @@
     margin: var(--space-3) 0 var(--space-2);
     font-family: var(--font-mono);
     font-size: 1rem;
-  }
-  .list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-2);
   }
   .new {
     --mark: var(--c-added);
@@ -231,32 +198,14 @@
     color: var(--mark);
   }
   .item {
-    display: flex;
-    align-items: flex-start;
     background: color-mix(in srgb, var(--mark) 8%, var(--c-surface));
-    border: 1px solid var(--c-border);
     border-left: 4px solid var(--mark);
-    border-radius: var(--radius);
-  }
-  .body {
-    flex: 1;
-    min-width: 0;
-    display: grid;
-    gap: 2px;
-    padding: var(--space-2) var(--space-3);
-    color: var(--c-text);
-    text-decoration: none;
-    overflow-wrap: anywhere;
   }
   .kind {
     color: var(--mark);
     font-weight: 700;
   }
-  .title {
-    font-weight: 700;
-    color: var(--c-text-strong);
-  }
-  .new .title {
+  .new .entry-title {
     color: var(--mark);
   }
   .removed del {

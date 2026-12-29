@@ -67,11 +67,3 @@
 {:else}
   {@render children(result.data)}
 {/if}
-
-<style>
-  .loading {
-    display: flex;
-    justify-content: center;
-    padding: var(--space-5) 0;
-  }
-</style>

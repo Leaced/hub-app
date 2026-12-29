@@ -51,9 +51,9 @@
     menu={[{ id: "new", icon: "pencil-square", label: t({ de: "Neue DN", en: "New DM" }), run: () => navigate("messages", "new") }]}
   />
 
-  <nav class="tabs" aria-label={t({ de: "Postfach", en: "Mailbox" })}>
-    <a href={href("messages")} aria-current={box === "received" ? "page" : undefined}>{t({ de: "Posteingang", en: "Inbox" })}</a>
-    <a href={href("messages", "sent")} aria-current={box === "sent" ? "page" : undefined}>{t({ de: "Postausgang", en: "Outbox" })}</a>
+  <nav class="chips tabs" aria-label={t({ de: "Postfach", en: "Mailbox" })}>
+    <a class="chip" href={href("messages")} aria-current={box === "received" ? "page" : undefined}>{t({ de: "Posteingang", en: "Inbox" })}</a>
+    <a class="chip" href={href("messages", "sent")} aria-current={box === "sent" ? "page" : undefined}>{t({ de: "Postausgang", en: "Outbox" })}</a>
   </nav>
 
   {#key `${box}-${reload}`}
@@ -66,7 +66,7 @@
             {#each list as m (m.id)}
               {@const st = status(m)}
               <li>
-                <a class="msg" class:unread={box === "received" && m.read === false} href={href("messages", "m", m.id)}>
+                <a class="box msg" class:unread={box === "received" && m.read === false} href={href("messages", "m", m.id)}>
                   <Icon name={st.icon} label={st.label} />
                   <span class="body">
                     <span class="subject">{m.subject || t({ de: "(ohne Betreff)", en: "(no subject)" })}</span>
@@ -87,43 +87,13 @@
 
 <style>
   .tabs {
-    display: flex;
-    flex-wrap: wrap;
-    overflow-wrap: break-word;
-    gap: var(--space-2);
     margin-bottom: var(--space-3);
-  }
-  .tabs a {
-    min-height: 2.75rem;
-    display: inline-flex;
-    align-items: center;
-    padding: 0 var(--space-3);
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius);
-    color: var(--c-text);
-    text-decoration: none;
-  }
-  .tabs a[aria-current="page"] {
-    background: var(--c-primary);
-    border-color: var(--c-primary);
-    color: var(--c-on-primary);
-  }
-  .list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-2);
   }
   .msg {
     display: flex;
     align-items: flex-start;
     gap: var(--space-3);
     padding: var(--space-3);
-    background: var(--c-surface);
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius);
     color: var(--c-text);
     text-decoration: none;
   }

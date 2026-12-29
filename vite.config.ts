@@ -53,5 +53,6 @@ export default defineConfig({
   },
   test: {
     include: ["src/**/*.test.ts"],
+    css: true, // styles.test.ts liest die Stile
   },
 });

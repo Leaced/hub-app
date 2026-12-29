@@ -28,11 +28,11 @@ export function dayName(days: ScheduleDay[], ms: number, tz: string): string {
 /** Schwarz oder Weiß – was auf dieser Farbe (#rrggbb) besser zu lesen ist */
 export function textOn(color: string): string {
   const hex = color.match(/^#([0-9a-f]{6}|[0-9a-f]{3})$/i)?.[1];
-  if (!hex) return "#000";
+  if (!hex) return "var(--c-black)";
   const full = hex.length === 3 ? [...hex].map((c) => c + c).join("") : hex;
   const [r, g, b] = [0, 2, 4].map((i) => {
     const v = parseInt(full.slice(i, i + 2), 16) / 255;
     return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
   });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? "#000" : "#fff";
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? "var(--c-black)" : "var(--c-white)";
 }

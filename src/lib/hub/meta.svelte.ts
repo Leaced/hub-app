@@ -50,9 +50,7 @@ export function svgDataUrl(svg: string | null | undefined, color?: string): stri
 
 /** Textfarbe des aktiven Designs (für svgDataUrl). */
 export function themeTextColor(): string {
-  if (typeof document === "undefined") return "#ffffff";
-  const v = getComputedStyle(document.documentElement).getPropertyValue("--c-text-strong").trim();
-  return v || "#ffffff";
+  return getComputedStyle(document.documentElement).getPropertyValue("--c-text-strong").trim();
 }
 
 /**

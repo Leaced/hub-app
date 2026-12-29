@@ -33,9 +33,9 @@
   const past = $derived(now >= s.endMs);
 </script>
 
-<li class="item" class:past class:running style:border-left-color={color} style:border-left-width={color ? "4px" : undefined}>
-  <a class="body" href={href("schedule", "s", s.guid)}>
-    <span class="title">{s.title}</span>
+<li class="entry box" class:past class:running style:border-left-color={color} style:border-left-width={color ? "4px" : undefined}>
+  <a class="entry-body" href={href("schedule", "s", s.guid)}>
+    <span class="entry-title">{s.title}</span>
     {#if s.subtitle}<span class="subtitle small">{s.subtitle}</span>{/if}
     {#if note}<span class="small note">{note}</span>{/if}
     <span class="meta small muted">
@@ -59,43 +59,14 @@
 </li>
 
 <style>
-  .item {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-1);
-    background: var(--c-surface);
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius);
-    /* Lange Listen: Einträge außerhalb des Bildschirms erst beim Scrollen aufbauen */
-    content-visibility: auto;
-    contain-intrinsic-size: auto 6rem;
-  }
   .note {
     color: var(--c-category);
   }
-  .item.running {
+  .running {
     border-color: var(--c-primary);
   }
-  .item.past {
+  .past {
     opacity: 0.6;
-  }
-  .body {
-    flex: 1;
-    min-width: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    overflow-wrap: anywhere;
-    gap: 2px;
-    padding: var(--space-2) var(--space-3);
-    color: var(--c-text);
-    text-decoration: none;
-  }
-  .body:hover .title {
-    text-decoration: underline;
-  }
-  .title {
-    font-weight: 700;
-    color: var(--c-text-strong);
   }
   .meta,
   .track {

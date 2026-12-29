@@ -118,7 +118,7 @@
 
   <section>
     <h3><label for="f-room">{t({ de: "Raum", en: "Room" })}</label></h3>
-    <select id="f-room" bind:value={filter.room}>
+    <select class="input" id="f-room" bind:value={filter.room}>
       <option value="">{t({ de: "Alle Räume", en: "All rooms" })}</option>
       {#each rooms as r (r)}<option value={r}>{r}</option>{/each}
       <option value={NO_ROOM}>{t({ de: "Ohne Raum", en: "No room" })}</option>
@@ -127,38 +127,8 @@
 </FilterDialog>
 
 <style>
-  h3 {
-    margin: 0 0 var(--space-2);
-    font-family: var(--font-body);
-    font-size: var(--fs-base);
-    font-weight: 700;
-    color: var(--c-category);
-  }
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-  }
   .types {
     margin-top: var(--space-2);
-  }
-  .chip {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: 2.75rem;
-    padding: var(--space-1) var(--space-3);
-    text-align: left;
-    background: var(--c-surface);
-    color: var(--c-text);
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius);
-    cursor: pointer;
-  }
-  .chip[aria-pressed="true"] {
-    background: var(--c-primary);
-    color: var(--c-on-primary);
-    border-color: var(--c-primary);
   }
   .dot {
     flex: none;
@@ -169,10 +139,5 @@
   }
   select {
     width: 100%;
-    min-height: 2.75rem;
-    padding: 0 var(--space-3);
-    background: var(--c-surface);
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius);
   }
 </style>

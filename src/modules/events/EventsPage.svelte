@@ -164,7 +164,7 @@
   </section>
 
   <div aria-live="polite">
-    {#if message}<p class={message.ok ? "ok" : "err"}>{message.text}</p>{/if}
+    {#if message}<p class={message.ok ? "ok" : "error"}>{message.text}</p>{/if}
   </div>
   {#if custom.events.length}
     <p class="small muted">{t({ de: "Selbst hinzugefügte Hubs nutzen das allgemeine Hub-Design.", en: "Hubs you add use the general Hub theme." })}</p>
@@ -172,24 +172,6 @@
 </div>
 
 <style>
-  .card {
-    background: var(--c-surface);
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius-lg);
-    padding: var(--space-3);
-  }
-  h2,
-  p {
-    margin: 0;
-  }
-  .list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-2);
-  }
   .list li {
     flex-wrap: nowrap;
     align-items: center;
@@ -201,23 +183,5 @@
   .current {
     color: var(--c-primary);
     padding: 0 var(--space-2);
-  }
-  .field {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-1);
-  }
-  .input {
-    min-height: 2.75rem;
-    padding: 0 var(--space-3);
-    background: var(--c-bg);
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius);
-  }
-  .ok {
-    color: var(--c-success);
-  }
-  .err {
-    color: var(--c-danger);
   }
 </style>

@@ -10,7 +10,7 @@
     onclick,
     children,
   }: {
-    variant?: "primary" | "secondary" | "ghost" | "danger";
+    variant?: "primary" | "secondary" | "ghost";
     icon?: string;
     type?: "button" | "submit";
     disabled?: boolean;
@@ -56,9 +56,5 @@
     background: transparent;
     border-color: var(--c-border);
     color: var(--c-text);
-  }
-  .danger {
-    background: var(--c-danger);
-    color: #fff;
   }
 </style>

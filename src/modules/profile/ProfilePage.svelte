@@ -61,7 +61,7 @@
     {#snippet children(list)}
       {#if list.length}
         <details bind:open={open[kind]}>
-          <summary class="row-link"><span class="grow">{title}</span> <span class="muted">{list.length}</span> <span class="arrow"><Icon name="chevron-down" /></span></summary>
+          <summary class="toggle box row-link"><span class="grow">{title}</span> <span class="muted">{list.length}</span> <Icon name="chevron-down" /></summary>
           <ul class="list">
             {#each list as x (x.id)}
               <ListEntry href={href(kind, x.id)} title={x.name} lines={x.place ? [{ icon: "geo-alt", label: t({ de: "Ort", en: "Location" }), text: x.place }] : []}>
@@ -91,7 +91,7 @@
           {#if u.avatar?.url}
             <img class="avatar" src={u.avatar.url} alt="" />
           {:else}
-            <span class="avatar placeholder" aria-hidden="true"><Icon name="person" /></span>
+            <span class="avatar" aria-hidden="true"><Icon name="person" /></span>
           {/if}
           <div class="who">
             <strong class="name">{u.display_name || u.username}</strong>
@@ -106,14 +106,14 @@
             <Button variant="ghost" icon="shield" onclick={() => navigate("badges", "manage")}>{t({ de: "Badges verwalten", en: "Manage badges" })}</Button>
           </div>
         </div>
-        {#if u.description && pickTranslated(u.description)}<p class="text">{pickTranslated(u.description)}</p>{/if}
+        {#if u.description && pickTranslated(u.description)}<p class="prose">{pickTranslated(u.description)}</p>{/if}
       {/if}
     {/snippet}
   </Async>
 
   <section class="stack" aria-labelledby="p-fav">
     <div><h2 class="headline" id="p-fav">{t({ de: "Meine Favoriten", en: "My Favorites" })}</h2></div>
-    <a class="row-link" href={href("schedule", "my")}>
+    <a class="box row-link" href={href("schedule", "my")}>
       <span class="grow">{t({ de: "Veranstaltungen", en: "Events" })}</span>
       {#if count}<span class="muted">{count}</span>{/if}
       <Icon name="chevron-right" />
@@ -126,7 +126,7 @@
     <div><h2 class="headline" id="p-badges">Badges</h2></div>
     <Async load={() => quiet(listMyBadges)} keep="my-badges">
       {#snippet children(badges)}
-        <a class="row-link" href={href("badges")}>
+        <a class="box row-link" href={href("badges")}>
           <span class="grow">{t({ de: "Meine Badges", en: "My Badges" })}</span>
           <span class="muted">{badges.length}</span>
           <Icon name="chevron-right" />
@@ -137,10 +137,6 @@
 </div>
 
 <style>
-  h2,
-  p {
-    margin: 0;
-  }
   section {
     margin-top: var(--space-3);
   }
@@ -152,18 +148,8 @@
     gap: var(--space-2) var(--space-3);
   }
   .avatar {
-    width: 5.5rem;
-    height: 5.5rem;
+    --size: 5.5rem;
     border-radius: var(--radius-lg);
-    object-fit: cover;
-  }
-  .placeholder {
-    display: grid;
-    place-items: center;
-    background: var(--c-surface);
-    border: 1px solid var(--c-border);
-    font-size: 2.6rem;
-    color: var(--c-text-muted);
   }
   .who {
     display: grid;
@@ -180,27 +166,15 @@
     flex-wrap: wrap;
     gap: var(--space-2);
   }
-  .text {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-  .warn {
-    color: var(--c-warning);
-  }
   .row-link {
     display: flex;
     align-items: center;
     gap: var(--space-2);
     min-height: 3rem;
     padding: var(--space-2) var(--space-3);
-    background: var(--c-surface);
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius);
     color: var(--c-text-strong);
     font-weight: 700;
     text-decoration: none;
-    cursor: pointer;
-    list-style: none;
   }
   .row-link .grow {
     min-width: 0;
@@ -209,13 +183,7 @@
   .row-link .muted {
     font-weight: 400;
   }
-  summary::-webkit-details-marker {
-    display: none;
-  }
   details[open] > summary {
     margin-bottom: var(--space-2);
-  }
-  details[open] .arrow {
-    transform: rotate(180deg);
   }
 </style>

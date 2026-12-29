@@ -49,41 +49,23 @@
         <dt>{t({ de: "Datum", en: "Date" })}</dt>
         <dd>{fmt(m.timestamp)}</dd>
       </dl>
-      <p class="text">{m.body}</p>
+      <p class="prose box text">{m.body}</p>
       <div class="row">
         {#if m.sender}
           <Button icon="reply" onclick={() => navigate("messages", "new", m.sender!.username, m.id)}>{t({ de: "Antworten", en: "Reply" })}</Button>
         {/if}
         <Button variant="ghost" icon="trash" onclick={remove}>{t({ de: "löschen", en: "Delete" })}</Button>
       </div>
-      {#if error}<p class="err" role="alert">{error}</p>{/if}
+      {#if error}<p class="error" role="alert">{error}</p>{/if}
     </article>
   {/snippet}
 </Async>
 
 <style>
-  .facts {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: var(--space-1) var(--space-3);
-    margin: 0;
-  }
   dt {
     color: var(--c-text-muted);
   }
-  dd {
-    margin: 0;
-  }
   .text {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    margin: 0;
     padding: var(--space-3);
-    background: var(--c-surface);
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius);
-  }
-  .err {
-    color: var(--c-danger);
   }
 </style>

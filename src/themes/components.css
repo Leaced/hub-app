@@ -1,0 +1,305 @@
+/*
+ * Bausteine: Stile, die mehrere Seiten teilen. Eine Seite ergänzt oder überschreibt sie im eigenen
+ * <style> (geht dort immer vor), wiederholt sie aber nicht. Farben und Maße nur über die Variablen
+ * aus base.css. Geprüft in styles.test.ts.
+ */
+
+/* --- Text ------------------------------------------------------------------------------------ */
+
+/* Abstände zwischen Absätzen macht im Stapel (.stack, base.css) allein dessen gap */
+.stack :is(h1, h2, p) {
+  margin: 0;
+}
+/* Überschrift eines Abschnitts (Hub: .hub-section-title) */
+.headline {
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--headline-padding);
+  background: var(--c-headline-bg);
+  color: var(--c-headline);
+}
+/* näher an dem, was darunter steht, als an dem darüber */
+.stack > .headline {
+  margin: var(--space-2) 0 0;
+}
+/* Text aus der API mit seinen Zeilenumbrüchen */
+.prose {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ok {
+  color: var(--c-success);
+}
+.warn {
+  color: var(--c-warning);
+}
+.error {
+  color: var(--c-danger);
+}
+/* Bezeichnung und Werte in einer Zeile, bei großer Schrift untereinander: Kontakte, Vortragende */
+.labelled {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+}
+.labelled > ul {
+  flex: 1 1 12rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Aufzählung im Fließtext: Ada, Grace. Links mit mehr Fläche, ohne die Zeilen auseinanderzuziehen */
+.comma-list > li {
+  display: inline;
+}
+.comma-list > li + li::before {
+  content: ", ";
+}
+.comma-list a {
+  padding-block: 0.4rem;
+}
+/* Tabelle aus Bezeichnung (Wort oder Symbol) und Wert */
+dl.facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+dl.facts dd {
+  margin: 0;
+}
+
+/* --- Flächen --------------------------------------------------------------------------------- */
+
+/* Kasten (Listeneintrag, Zitat) und Karte (Abschnitt einer Seite, Hub: .hub-card) */
+.box,
+.card {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+}
+.card {
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+}
+dialog {
+  padding: 0;
+  color: var(--c-text);
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+}
+dialog::backdrop {
+  background: var(--c-scrim);
+}
+/* Platz, solange etwas lädt */
+.loading {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-5) 0;
+}
+
+/* --- Listen ---------------------------------------------------------------------------------- */
+
+/* Spalte darf schmaler werden als ihr längstes Wort, sonst scrollt die Seite seitlich */
+ul.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Eintrag: Kasten mit Link (.entry-body) und daneben z. B. dem Stern */
+.entry {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+  /* Lange Listen: Einträge außerhalb des Bildschirms erst beim Scrollen aufbauen */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 6rem;
+}
+.entry-body {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  color: var(--c-text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+a.entry-body:hover {
+  text-decoration: none;
+}
+a.entry-body:hover .entry-title {
+  text-decoration: underline;
+}
+.entry-title {
+  font-weight: 700;
+  color: var(--c-text-strong);
+}
+.badge-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.75rem), 1fr));
+  gap: var(--space-2);
+}
+
+/* --- Marken und Umschalter --------------------------------------------------------------------- */
+
+/* Marken: Art, aufgezeichnet, Rolle … */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.1rem var(--space-2);
+  background: var(--c-tag);
+  border: 1px solid var(--c-tag-border);
+  border-radius: var(--radius);
+  color: var(--c-text);
+  font-size: var(--fs-small);
+}
+.tag.primary {
+  background: var(--c-primary);
+  border-color: var(--c-primary);
+  color: var(--c-on-primary);
+}
+/* Umschalter für Filter und Ansichten: <button aria-pressed> oder <a aria-current="page"> */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding: var(--space-1) var(--space-3);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  color: var(--c-text);
+  text-align: start;
+  overflow-wrap: break-word;
+  cursor: pointer;
+}
+.chip:is([aria-pressed="true"], [aria-current="page"]) {
+  background: var(--c-primary);
+  border-color: var(--c-primary);
+  color: var(--c-on-primary);
+}
+/* Zahl an einem Knopf: aktive Filter, Ungelesenes */
+.counter {
+  min-width: 1.3rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.3rem;
+  text-align: center;
+}
+
+/* --- Bedienelemente ---------------------------------------------------------------------------- */
+
+/* Knopf oder Link, der nur aus einem Symbol besteht (Beschriftung: aria-label) */
+.icon-button {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--c-text);
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+.icon-button > .counter {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 1.15rem;
+  font-size: 0.7rem;
+  line-height: 1.15rem;
+}
+/* Beschriftung über dem Feld */
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+}
+.input {
+  min-height: 2.75rem;
+  padding: 0 var(--space-3);
+  background: var(--c-surface);
+  border: 1px solid var(--c-input-border);
+  border-radius: var(--radius);
+}
+/* auf einer Karte abgesetzt */
+.card .input {
+  background: var(--c-bg);
+}
+/* Aufklappen: <details><summary class="toggle">, ein chevron-down darin dreht sich */
+summary.toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  list-style: none;
+  cursor: pointer;
+}
+summary.toggle::-webkit-details-marker {
+  display: none;
+}
+details[open] > summary.toggle .bi-chevron-down {
+  transform: rotate(180deg);
+}
+
+/* --- Bilder ------------------------------------------------------------------------------------ */
+
+.banner {
+  width: 100%;
+}
+/* Profilbild, ohne Bild ein Symbol */
+.avatar {
+  --size: 4.5rem;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  object-fit: cover;
+}
+.avatar:not(img) {
+  display: grid;
+  place-items: center;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  color: var(--c-text-muted);
+  font-size: calc(var(--size) * 0.45);
+}

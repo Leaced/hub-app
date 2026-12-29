@@ -1,7 +1,7 @@
 /*
  * Design-Tokens und Grundstile.
  *
- * Komponenten benutzen AUSSCHLIESSLICH diese Variablen. Ein Design (Theme) ist
+ * Komponenten benutzen AUSSCHLIESSLICH diese Variablen (styles.test.ts), gemeinsame Stile stehen in components.css. Ein Design (Theme) ist
  * nur eine Datei, die einige davon überschreibt – aus dem Hub übernommen (hub/README.md)
  * oder von Hand geschrieben (40c3-light.css).
  *
@@ -74,6 +74,11 @@
   --space-5: 2.5rem;
   --nav-height: 3.75rem; /* rem, damit sie mit der Schriftgröße wächst */
   --shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  /* Grund hinter Dialogen */
+  --c-scrim: rgba(0, 0, 0, 0.55);
+  /* In jedem Design gleich: über dem Kamerabild und als Schrift auf den Farben der Tracks */
+  --c-black: #000;
+  --c-white: #fff;
 
   /* Deko: optionales Hintergrundbild eines Designs */
   --bg-decoration: none;
@@ -166,48 +171,6 @@ summary,
 label,
 th {
   overflow-wrap: break-word;
-}
-
-/* Überschrift eines Abschnitts (Hub: .hub-section-title) */
-.headline {
-  width: fit-content;
-  max-width: 100%;
-  padding: var(--headline-padding);
-  background: var(--c-headline-bg);
-  color: var(--c-headline);
-}
-/* näher an dem, was darunter steht, als an dem darüber */
-.stack > .headline {
-  margin: var(--space-2) 0 0;
-}
-
-/* Umschalter für Filter */
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: 2.75rem;
-  padding: 0 var(--space-3);
-  background: var(--c-surface);
-  color: var(--c-text);
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius);
-  cursor: pointer;
-}
-.chip[aria-pressed="true"] {
-  background: var(--c-primary);
-  color: var(--c-on-primary);
-  border-color: var(--c-primary);
-}
-
-/* Liste von Einträgen: Spalte darf schmaler werden als ihr längstes Wort, sonst scrollt die Seite seitlich */
-ul.list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-2);
 }
 
 .muted {

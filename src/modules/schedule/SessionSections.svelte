@@ -24,26 +24,9 @@
 {/if}
 {#if past.length}
   <details>
-    <summary><Icon name="chevron-down" /> {t({ de: "Vorbei", en: "Over" })} ({past.length})</summary>
+    <summary class="toggle"><Icon name="chevron-down" /> {t({ de: "Vorbei", en: "Over" })} ({past.length})</summary>
     <ul class="list">
       {#each past as s (s.guid)}<SessionItem {s} {tz} {now} day />{/each}
     </ul>
   </details>
 {/if}
-
-<style>
-  summary {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: 2.75rem;
-    list-style: none;
-    cursor: pointer;
-  }
-  summary::-webkit-details-marker {
-    display: none;
-  }
-  details[open] > summary :global(.bi) {
-    transform: rotate(180deg);
-  }
-</style>

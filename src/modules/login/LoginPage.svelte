@@ -16,6 +16,7 @@
   import { hubMeta } from "$lib/hub/meta.svelte";
   import { openExternal } from "$lib/hub/web";
   import Button from "$lib/ui/Button.svelte";
+  import Icon from "$lib/ui/Icon.svelte";
   import EventSelect from "$lib/ui/EventSelect.svelte";
   import HubLogo from "$lib/ui/HubLogo.svelte";
   import TokenForm from "$lib/ui/TokenForm.svelte";
@@ -98,7 +99,7 @@
 
   {#if step === "welcome"}
     <details class="other">
-      <summary>{t({ de: "Andere Veranstaltung", en: "Other event" })}</summary>
+      <summary class="toggle"><Icon name="chevron-down" /> {t({ de: "Andere Veranstaltung", en: "Other event" })}</summary>
       <div class="stack">
         <p class="small muted">{t({ de: "Jede Veranstaltung hat ihr eigenes Hub-Konto.", en: "Every event has its own Hub account." })}</p>
         <EventSelect />
@@ -110,10 +111,6 @@
 <style>
   .setup {
     max-width: 34rem;
-  }
-  h1,
-  p {
-    margin: 0;
   }
   .name {
     font-family: var(--font-heading);
@@ -136,10 +133,6 @@
     justify-items: start;
   }
   .other summary {
-    min-height: 2.75rem;
-    display: flex;
-    align-items: center;
-    cursor: pointer;
     color: var(--c-text-muted);
   }
 </style>

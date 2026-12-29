@@ -45,25 +45,25 @@
         <Button variant="ghost" icon="box-arrow-up-right" onclick={() => openExternal(links.manageBadges)}>
           {t({ de: "Im Hub ändern", en: "Change in the Hub" })}
         </Button>
-        <p class="small muted">
-          {t({
-            de: "Annehmen, ablehnen und die Sichtbarkeit ändern geht nur im Hub.",
-            en: "Accepting, rejecting and changing visibility is only possible in the Hub.",
-          })}
-        </p>
       </div>
+      <p class="small muted">
+        {t({
+          de: "Annehmen, ablehnen und die Sichtbarkeit ändern geht nur im Hub.",
+          en: "Accepting, rejecting and changing visibility is only possible in the Hub.",
+        })}
+      </p>
 
       {#if o.pending.length}
         <section class="stack" aria-labelledby="bm-pending">
           <h2 id="bm-pending">{t({ de: "Noch nicht angenommen", en: "Not accepted yet" })} ({o.pending.length})</h2>
-          <div class="grid">{#each o.pending as b (b.id)}<BadgeTile badge={b} />{/each}</div>
+          <div class="badge-grid">{#each o.pending as b (b.id)}<BadgeTile badge={b} />{/each}</div>
         </section>
       {/if}
 
       {#each o.groups as g (g.key)}
         <section class="stack" aria-labelledby="bm-{g.key}">
           <h2 id="bm-{g.key}">{t({ de: "Sichtbar für:", en: "Visible to:" })} {t(BADGE_VISIBILITY[g.key])} ({g.badges.length})</h2>
-          <div class="grid">{#each g.badges as b (b.id)}<BadgeTile badge={b} owned />{/each}</div>
+          <div class="badge-grid">{#each g.badges as b (b.id)}<BadgeTile badge={b} owned />{/each}</div>
         </section>
       {:else}
         {#if !o.pending.length}<p class="muted">{t({ de: "Noch keine Badges.", en: "No badges yet." })}</p>{/if}
@@ -73,16 +73,7 @@
 </Async>
 
 <style>
-  h2,
-  p {
-    margin: 0;
-  }
   h2 {
     font-size: 1rem;
-  }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.75rem), 1fr));
-    gap: var(--space-2);
   }
 </style>

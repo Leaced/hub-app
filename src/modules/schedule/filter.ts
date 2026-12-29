@@ -35,10 +35,6 @@ export const presetFilter = (entry: string): Filter => ({ ...emptyFilter(), ...(
 
 export const sameFilter = (a: Filter, b: Filter) => JSON.stringify(a) === JSON.stringify(b);
 
-/** Zahl der gesetzten Filter (für den Knopf) */
-export const filterCount = (f: Filter) =>
-  Number(f.favorites) + f.kinds.length + f.tracks.length + f.languages.length + f.interpretations.length + f.interpretationTypes.length + Number(!!f.recorded) + Number(!!f.room);
-
 /** Sprachen eines Eintrags: „de, en“ → ["de", "en"] */
 export const languagesOf = (s: Pick<Session, "language">) => splitLanguages(s.language);
 

@@ -32,13 +32,13 @@
 <PageHeader title={t({ de: "Einstellungen", en: "Settings" })} />
 
 <div class="stack">
-  <section class="settings-group"><EventSelect /></section>
+  <section class="card settings-group"><EventSelect /></section>
 
-  <section class="settings-group" aria-labelledby="look-title">
+  <section class="card settings-group" aria-labelledby="look-title">
     <h2 id="look-title">{t({ de: "Darstellung", en: "Appearance" })}</h2>
     <label class="settings-row">
       <span>{t({ de: "Design", en: "Theme" })}</span>
-      <select value={settings.theme} onchange={(e) => updateSettings({ theme: e.currentTarget.value })}>
+      <select class="input" value={settings.theme} onchange={(e) => updateSettings({ theme: e.currentTarget.value })}>
         <option value="event">{t({ de: "Wie Veranstaltung", en: "Match event" })}</option>
         <option value="auto">{t({ de: "Hell/Dunkel wie System", en: "Light/dark like system" })}</option>
         {#each THEMES as th (th.id)}<option value={th.id}>{th.label}</option>{/each}
@@ -46,13 +46,13 @@
     </label>
     <label class="settings-row">
       <span>{t({ de: "Schriftgröße", en: "Text size" })}</span>
-      <select value={String(settings.fontScale)} onchange={(e) => updateSettings({ fontScale: Number(e.currentTarget.value) })}>
+      <select class="input" value={String(settings.fontScale)} onchange={(e) => updateSettings({ fontScale: Number(e.currentTarget.value) })}>
         {#each FONT_SCALES as f (f)}<option value={String(f)}>{Math.round(f * 100)} %</option>{/each}
       </select>
     </label>
     <label class="settings-row">
       <span>{t({ de: "Sprache", en: "Language" })}</span>
-      <select value={settings.language} onchange={(e) => updateSettings({ language: e.currentTarget.value as "auto" | "de" | "en" })}>
+      <select class="input" value={settings.language} onchange={(e) => updateSettings({ language: e.currentTarget.value as "auto" | "de" | "en" })}>
         <option value="auto">{t({ de: "Wie System", en: "System default" })}</option>
         <option value="de">Deutsch</option>
         <option value="en">English</option>
@@ -62,26 +62,26 @@
 
   <NotifySettings />
 
-  <section class="settings-group" aria-labelledby="account-title">
+  <section class="card settings-group" aria-labelledby="account-title">
     <h2 id="account-title">{t({ de: "Konto", en: "Account" })}</h2>
     <TokenForm compact />
   </section>
 
   {#if settings.allowedSites.length}
-    <section class="settings-group" aria-labelledby="sites-title">
+    <section class="card settings-group" aria-labelledby="sites-title">
       <h2 id="sites-title">{t({ de: "Ohne Rückfrage öffnen", en: "Open without asking" })}</h2>
       <ul class="sites">
         {#each settings.allowedSites as site (site)}
           <li>
             <span>{site.replace(/^https:\/\//, "")}</span>
-            <button aria-label={t({ de: `${site} entfernen`, en: `Remove ${site}` })} onclick={() => forgetSite(site)}><Icon name="x-lg" /></button>
+            <button class="icon-button" aria-label={t({ de: `${site} entfernen`, en: `Remove ${site}` })} onclick={() => forgetSite(site)}><Icon name="x-lg" /></button>
           </li>
         {/each}
       </ul>
     </section>
   {/if}
 
-  <section class="settings-group links">
+  <section class="card settings-group links">
     <a class="settings-row" href={href("import")}><span>{t({ de: "Favoriten importieren", en: "Import favourites" })}</span><Icon name="chevron-right" /></a>
     {#if badgeLinksOff}
       <button class="settings-row" onclick={() => nativeCall("openByDefaultSettings").catch(() => {})}>
@@ -114,14 +114,5 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
-  }
-  .sites button {
-    flex: none;
-    width: 2.75rem;
-    height: 2.75rem;
-    background: none;
-    border: 0;
-    color: var(--c-text);
-    cursor: pointer;
   }
 </style>

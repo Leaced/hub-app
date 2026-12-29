@@ -193,7 +193,7 @@
 
     <div aria-live="polite" class="stack">
       {#if checking}<p class="muted">{t({ de: "Token wird geprüft …", en: "Checking token …" })}</p>{/if}
-      {#if error}<p class="err">{error}</p>{/if}
+      {#if error}<p class="error">{error}</p>{/if}
       {#if lacking.length}
         <p class="warn">
           {t({
@@ -218,9 +218,6 @@
 </div>
 
 <style>
-  p {
-    margin: 0;
-  }
   .leave:focus {
     outline: none;
   }
@@ -245,19 +242,6 @@
   .input {
     flex-basis: 9rem;
     min-width: 0;
-    min-height: 2.75rem;
-    padding: 0 var(--space-3);
     background: var(--c-bg);
-    border: 1px solid var(--c-border);
-    border-radius: var(--radius);
-  }
-  .ok {
-    color: var(--c-success);
-  }
-  .warn {
-    color: var(--c-warning);
-  }
-  .err {
-    color: var(--c-danger);
   }
 </style>

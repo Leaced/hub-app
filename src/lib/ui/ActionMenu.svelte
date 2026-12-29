@@ -68,12 +68,12 @@
 
 <div class="root" bind:this={root}>
   {#each direct as a (a.id)}
-    <button class="icon-btn" aria-label={a.hint ? `${a.label}, ${a.hint}` : a.label} title={a.label} onclick={() => run(a)}><Icon name={a.icon} /></button>
+    <button class="icon-button" aria-label={a.hint ? `${a.label}, ${a.hint}` : a.label} title={a.label} onclick={() => run(a)}><Icon name={a.icon} /></button>
   {/each}
   {#if rest.length}
     <button
       bind:this={button}
-      class="icon-btn"
+      class="icon-button"
       aria-label={t({ de: "Weitere Aktionen", en: "More actions" })}
       aria-haspopup="menu"
       aria-expanded={open}
@@ -100,17 +100,6 @@
     position: relative;
     display: flex;
     align-items: center;
-  }
-  .icon-btn {
-    width: 2.75rem;
-    height: 2.75rem;
-    display: grid;
-    place-items: center;
-    background: none;
-    border: 0;
-    color: var(--c-text);
-    font-size: 1.25rem;
-    cursor: pointer;
   }
   .menu,
   .message:not(:empty) {

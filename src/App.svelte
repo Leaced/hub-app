@@ -163,7 +163,7 @@
     <div class="note crash" role="status">
       <span class="grow">{t({ de: "Es ist ein Fehler aufgetreten.", en: "An error occurred." })}</span>
       <a href={href("crash")}>{t({ de: "Bericht ansehen", en: "View report" })}</a>
-      <button class="close" aria-label={t({ de: "Hinweis schließen", en: "Dismiss" })} onclick={markSeen}><Icon name="x-lg" /></button>
+      <button class="icon-button" aria-label={t({ de: "Hinweis schließen", en: "Dismiss" })} onclick={markSeen}><Icon name="x-lg" /></button>
     </div>
   {/if}
   {#if accessNote}
@@ -177,7 +177,7 @@
             })}
       </span>
       <a href={href("login", "renew")}>{t({ de: "Neu verbinden", en: "Reconnect" })}</a>
-      <button class="close" aria-label={t({ de: "Hinweis schließen", en: "Dismiss" })} onclick={dismissAccess}><Icon name="x-lg" /></button>
+      <button class="icon-button" aria-label={t({ de: "Hinweis schließen", en: "Dismiss" })} onclick={dismissAccess}><Icon name="x-lg" /></button>
     </div>
   {/if}
   {#if active && active.kind === "native"}
@@ -226,16 +226,6 @@
     min-height: 2.75rem;
     display: inline-flex;
     align-items: center;
-  }
-  .close {
-    width: 2.75rem;
-    height: 2.75rem;
-    display: grid;
-    place-items: center;
-    background: none;
-    border: none;
-    color: var(--c-text);
-    cursor: pointer;
   }
   .mono {
     font-family: var(--font-mono);

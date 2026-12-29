@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Session } from "$lib/schedule/types";
 import { buildCalendar } from "./calendar";
-import { emptyFilter, filterCount, matchesFilter, NO_ROOM, presetFilter, sameFilter, type Filter } from "./filter";
+import { emptyFilter, matchesFilter, NO_ROOM, presetFilter, sameFilter, type Filter } from "./filter";
 
 const at = (hm: string) => Date.parse(`2026-12-27T${hm}:00+01:00`);
 const session = (guid: string, over: Partial<Session> = {}, from = "11:00", to = "11:40"): Session => ({
@@ -43,7 +43,6 @@ describe("matchesFilter", () => {
     presetFilter("sos").kinds.push("x");
     expect(presetFilter("sos").kinds).toEqual(["sos"]);
     expect(sameFilter(presetFilter(""), emptyFilter())).toBe(true);
-    expect(filterCount({ ...presetFilter("my"), tracks: ["a", "b"], recorded: "no" })).toBe(4);
   });
 });
 

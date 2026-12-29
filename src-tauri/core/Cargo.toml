@@ -1,6 +1,6 @@
 [package]
 name = "hub-companion-core"
-version = "0.2.2"
+version = "0.3.0"
 description = "Logik der App ohne Tauri-Abhängigkeit – damit die Tests überall laufen (auch in der CI)"
 license = "EUPL-1.2"
 edition = "2021"

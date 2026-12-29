@@ -1,0 +1,5 @@
+* Favorit aus Versehen entfernt? Acht Sekunden lang kannst du es rückgängig machen
+* Assemblies zeigen jetzt Kontakte, Habitat, Projekte, Räume und Veranstaltungen
+* Tags sind antippbar und zeigen alles mit demselben Tag, neu auch an Veranstaltungen
+* Die Suche im Fahrplan findet Tags
+* Projekte nennen, wer sie organisiert

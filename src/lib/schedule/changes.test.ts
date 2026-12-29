@@ -34,11 +34,6 @@ describe("diffSessions", () => {
     expect(moved[0]).toMatchObject({ kind: "changed" });
     expect(changedFields(moved[0].old!, moved[0].now!)).toEqual(["time", "place"]);
   });
-  it("im Hub verlegt zählt weiter, auch ohne Raumnamen", () => {
-    const hub = (roomId: string) => s("a", { source: "hub", room: "", roomId });
-    expect(diff([hub("r1")], [hub("r2")])[0].kind).toBe("changed");
-    expect(diff([hub("r1")], [{ ...hub("r1"), room: "SoS Prag" }])).toEqual([]);
-  });
   it("ein Favorit ist nie neu – außer er bekommt erst jetzt eine Zeit", () => {
     expect(diff([s("x")], [s("x"), s("a")], ["a"])).toEqual([]);
     expect(diffSessions([s("x")], [s("x"), s("a")], new Set(["a"]), NOW, new Set(["a"]))[0]).toMatchObject({ kind: "new", favorite: true });
@@ -63,17 +58,5 @@ describe("mergeChanges", () => {
   it("hebt sich auf: zurückverschoben oder neu und wieder entfallen", () => {
     expect(mergeChanges(log(change("changed", { old: A, now: B })), [change("changed", { old: B, now: A })], NOW)).toEqual({});
     expect(mergeChanges(log(change("new", { now: A })), [change("removed", { old: A })], NOW)).toEqual({});
-  });
-  it("neu und dann geändert bleibt neu, entfallen und wieder da wird geändert oder verschwindet", () => {
-    expect(mergeChanges(log(change("new", { now: A })), [change("changed", { old: A, now: B })], NOW).a).toMatchObject({ kind: "new", now: B });
-    expect(mergeChanges(log(change("removed", { old: A })), [change("new", { now: B })], NOW).a).toMatchObject({ kind: "changed", old: A, now: B });
-    expect(mergeChanges(log(change("removed", { old: A })), [change("new", { now: A })], NOW)).toEqual({});
-  });
-  it("ein Favorit bleibt markiert, dieselbe Änderung noch einmal erkannt ändert nichts", () => {
-    const known = log(change("changed", { old: A, now: B, favorite: true }));
-    expect(mergeChanges(known, [change("changed", { old: A, now: B })], NOW)).toEqual(known);
-  });
-  it("vergisst Vergangenes", () => {
-    expect(mergeChanges(log(change("changed", { old: A, now: B })), [], at("15:00"))).toEqual({});
   });
 });

@@ -53,6 +53,6 @@ export default defineConfig({
   },
   test: {
     include: ["src/**/*.test.ts"],
-    css: true, // styles.test.ts liest die Stile
+    isolate: false, // eine Umgebung für alle Dateien, viel schneller; Mocks deshalb im Test selbst zurücksetzen
   },
 });

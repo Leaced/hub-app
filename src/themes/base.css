@@ -1,7 +1,7 @@
 /*
  * Design-Tokens und Grundstile.
  *
- * Komponenten benutzen AUSSCHLIESSLICH diese Variablen (styles.test.ts), gemeinsame Stile stehen in components.css. Ein Design (Theme) ist
+ * Komponenten benutzen AUSSCHLIESSLICH diese Variablen, gemeinsame Stile stehen in components.css. Ein Design (Theme) ist
  * nur eine Datei, die einige davon überschreibt – aus dem Hub übernommen (hub/README.md)
  * oder von Hand geschrieben (40c3-light.css).
  *

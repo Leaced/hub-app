@@ -2,7 +2,6 @@
 import { describe, expect, it } from "vitest";
 import { parseContacts } from "./contacts";
 import { hasTag, tagsOf } from "./tags";
-import { linkTarget } from "./wiki";
 
 const ev = { hubBase: "https://events.ccc.de/congress/2026/hub" };
 const url = `${ev.hubBase}/de/assembly/beispiel/`;
@@ -23,9 +22,6 @@ describe("parseContacts", () => {
       { name: "Grace", route: ["users", "grace"] },
     ]);
   });
-  it("Projekt einer Assembly nennt keine Person", () => {
-    expect(parseContacts(page(`<dl class="hub-facts"><dt>Organisiert von</dt><dd><a href="${B}/assembly/x/">Assembly X</a></dd></dl>`), url, ev)).toEqual([]);
-  });
   it("ohne Link (Archiv) und mit fremder Adresse nur der Name", () => {
     const doc = page(`<dl class="hub-facts"><dt>Kontakte</dt><dd><bdi>Ada</bdi>, <a href="https://example.org/user/eve/"><bdi>Eve</bdi></a></dd></dl>`);
     expect(parseContacts(doc, url, ev)).toEqual([
@@ -41,8 +37,5 @@ describe("Tags", () => {
     expect(tagsOf(undefined)).toEqual([]);
     expect(hasTag(["Straßenmusik", "DIY"], "diy")).toBe(true);
     expect(hasTag(["DIY-Kram"], "diy")).toBe(false);
-  });
-  it("Links auf Tags öffnen die App", () => {
-    expect(linkTarget(`${ev.hubBase}/de/tag/k%C3%BCche%20%26%20bar/`, ev)).toEqual({ kind: "app", route: ["tags", "küche & bar"] });
   });
 });

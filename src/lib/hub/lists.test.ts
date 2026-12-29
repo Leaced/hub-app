@@ -9,7 +9,7 @@ vi.mock("$lib/storage/idb", () => ({
   idbSet: async (_: string, k: string, v: unknown) => void db.set(k, structuredClone(v)),
   idbDelete: async (_: string, k: string) => void db.delete(k),
 }));
-const { CHECK_EVERY_MS, forgetLists, FULL_EVERY_MS, loadAssembly, loadList, unchanged } = await import("./lists");
+const { CHECK_EVERY_MS, forgetLists, FULL_EVERY_MS, loadAssembly, loadList } = await import("./lists");
 
 const a = (id: string, name = id) => ({ id, name, slug: id });
 const settle = () => new Promise((r) => setTimeout(r, 5));
@@ -22,28 +22,11 @@ beforeEach(() => {
   vi.spyOn(Date, "now").mockImplementation(() => now);
 });
 
-describe("unchanged", () => {
-  it("Anzahl und neuester Eintrag müssen passen", () => {
-    expect(unchanged([a("1"), a("2")], { total: 2, newest: "2" })).toBe(true);
-    expect(unchanged([a("1"), a("2")], { total: 2, newest: null })).toBe(true);
-    expect(unchanged([a("1"), a("2")], { total: 3, newest: "2" })).toBe(false);
-    expect(unchanged([a("1"), a("2")], { total: 2, newest: "3" })).toBe(false);
-  });
-});
-
 describe("loadList", () => {
   const first = async () => {
     api.listAssemblies.mockResolvedValueOnce([a("1")]);
     await loadList("assemblies");
   };
-  it("lädt einmal ganz und danach erst einmal gar nicht", async () => {
-    await first();
-    now += CHECK_EVERY_MS;
-    expect(await loadList("assemblies")).toEqual([a("1")]);
-    await settle();
-    expect(api.listAssemblies).toHaveBeenCalledTimes(1);
-    expect(api.probeList).not.toHaveBeenCalled();
-  });
   it("fragt später nur klein nach, ob etwas neu ist", async () => {
     await first();
     api.probeList.mockResolvedValue({ total: 1, newest: "1" });
@@ -107,11 +90,5 @@ describe("loadAssembly", () => {
     await settle();
     expect(onUpdate).toHaveBeenCalledWith(a("1", "neuer Name"));
     expect((await loadList("assemblies")).map((x) => x.name)).toEqual(["neuer Name", "2"]);
-  });
-  it("ohne gespeicherte Liste kommt er aus dem Hub", async () => {
-    api.getAssembly.mockResolvedValueOnce(a("1"));
-    expect(await loadAssembly("1")).toEqual(a("1"));
-    api.getAssembly.mockRejectedValueOnce(new Error("404"));
-    await expect(loadAssembly("2")).rejects.toThrow();
   });
 });

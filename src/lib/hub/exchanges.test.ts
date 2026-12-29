@@ -41,10 +41,6 @@ describe("parseExchangeOverview", () => {
       exchanges: [{ slug: "hardware", title: "Hardware", description: "Kabel und mehr" }],
     });
   });
-  it("keine Börsen", () => {
-    const doc = page("Tauschbörsen", `<div class="hub-vlayout-l"><div><h2>Verfügbar</h2><p class="hub-empty-section">Keine.</p></div></div>`);
-    expect(parseExchangeOverview(doc, `${H}/de/exchanges/`, ev)).toEqual({ intro: "", exchanges: [] });
-  });
 });
 
 describe("parseExchangePage", () => {

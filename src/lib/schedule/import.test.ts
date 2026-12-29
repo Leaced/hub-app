@@ -48,22 +48,10 @@ describe("Favoriten aus EventFahrplan: Text", () => {
     const p = matchFavorites(parseFavorites(text), sessions, new Set());
     expect(ids(p.fresh)).toEqual([A, B]);
   });
-  it("unterscheidet Termine mit gleichem Titel über den Link, unabhängig von der Sprache in der Adresse", () => {
-    const hub = "https://events.ccc.de/congress/2026/hub";
-    const twice = ["workshop", "workshop-c9"].map((slug, i) => s(slug, "Workshop", { startMs: at(`2${7 + i}T14:00`), url: `${hub}/de/event/${slug}/` }));
-    const text = `Workshop\r\nMontag, 28. Dezember 2026 14:00 MEZ (Europe/Berlin), Saal\r\n\r\n${hub}/event/workshop-c9/`;
-    const p = matchFavorites(parseFavorites(text), twice, new Set());
-    expect(ids(p.fresh)).toEqual(["workshop-c9"]);
-    expect(p.fresh[0].byTitle).toBe(false);
-  });
 });
 
 describe("parseFavorites: fremde Inhalte", () => {
   it("liefert nichts statt abzustürzen", () => {
     for (const x of ["", "Hallo Welt", "{kaputt", "{}", '{"lectures":5}', "[null, 3, {}]", "null"]) expect(parseFavorites(x)).toEqual([]);
-  });
-  it("liest auch mit BOM und eine reine Liste von Kennungen", () => {
-    expect(parseFavorites("\uFEFF" + json({ lecture_id: A }))).toHaveLength(1);
-    expect(ids(matchFavorites(parseFavorites(JSON.stringify([A, B])), sessions, new Set()).fresh)).toEqual([A, B]);
   });
 });

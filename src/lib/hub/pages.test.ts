@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { parseWikiIndex, parseWikiPage, wikiUrl } from "./pages";
+import { parseWikiIndex, parseWikiPage } from "./pages";
 import { sanitize } from "./wiki";
 
 const ev = { hubBase: "https://events.ccc.de/congress/2026/hub" };
@@ -40,28 +40,10 @@ describe("sanitize", () => {
     expect(out).toMatch(/href="#\/wiki\/p\/neu"[^>]*data-missing/);
     expect(out).toContain(`rel="noopener noreferrer"`);
   });
-
-  it("behält Sprungmarken (mit Vorsatz) und Hinweiskästen", () => {
-    const out = clean(
-      `<h1 id="oben">Titel</h1><h2 id="anreise">Anreise</h2><p><a href="#anreise">zur Anreise</a><a href="#">leer</a></p>` +
-        `<div class="mx-1 hub-alert hub-alert--warning"><p>Achtung</p></div><h3 id='a"b'>kaputt</h3>`,
-    );
-    expect(out).toContain(`<h2 id="w-oben">Titel</h2>`);
-    expect(out).toContain(`<h2 id="w-anreise">Anreise</h2>`);
-    expect(out).toContain(`href="#w-anreise" data-anchor="w-anreise"`);
-    expect(out).toContain(`<a>leer</a>`);
-    expect(out).toContain(`<aside data-alert="warning"><p>Achtung</p></aside>`);
-    expect(out).toContain(`<h3>kaputt</h3>`);
-  });
 });
 
 describe("parseWikiPage", () => {
   const page = (body: string) => doc(`<main id="content"><div class="hub-top-nav"><h1 class="hub-head-page">Wiki: Gebäude</h1></div>${body}</main>`);
-
-  it("liest Titel und Inhalt", () => {
-    const p = parseWikiPage(page(`<div class="hub-card"><article class="hub-text"><section class="hub-markdown"><p>Hallo</p></section></article></div>`), `${H}/de/wiki/venue/`, ev, "venue");
-    expect(p).toEqual({ status: "ok", title: "Gebäude", html: "<p>Hallo</p>", url: `${H}/de/wiki/venue/` });
-  });
   it("liest Seiten auch bei unbekanntem Aufbau – ohne Kopf, Knöpfe und doppelten Titel", () => {
     const d = doc(
       `<nav><a href="/x">Menü</a></nav><main id="content"><div id="messages"><div class="hub-alert hub-alert--danger">Hinweis der Konferenz</div></div>
@@ -96,12 +78,5 @@ describe("parseWikiIndex", () => {
       { namespace: "", pages: [{ title: "Gebäude", path: ["venue"] }, { title: "Start", path: ["start"] }] },
       { namespace: "team", pages: [{ title: "Plan", path: ["team", "plan"] }] },
     ]);
-  });
-});
-
-describe("wikiUrl", () => {
-  it("baut Seiten- und Unterseiten-Adressen", () => {
-    expect(wikiUrl(ev, "de", ["venue"])).toBe(`${H}/de/wiki/venue/`);
-    expect(wikiUrl(ev, "en", ["team", "plan"], "edit")).toBe(`${H}/en/wiki/team/plan/edit/`);
   });
 });

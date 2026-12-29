@@ -1,7 +1,7 @@
 /*
  * Bausteine: Stile, die mehrere Seiten teilen. Eine Seite ergänzt oder überschreibt sie im eigenen
  * <style> (geht dort immer vor), wiederholt sie aber nicht. Farben und Maße nur über die Variablen
- * aus base.css. Geprüft in styles.test.ts.
+ * aus base.css.
  */
 
 /* --- Text ------------------------------------------------------------------------------------ */

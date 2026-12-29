@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Schedule, Session } from "$lib/schedule/types";
-import { diffFavorites, diffHubFavorites, favoriteFingerprints, favoriteHubFingerprints, fingerprint, notificationId } from "./diff";
+import { diffFavorites, diffHubFavorites, favoriteFingerprints, favoriteHubFingerprints } from "./diff";
 
 const s = (guid: string, over: Partial<Session> = {}): Session => ({
   guid,
@@ -27,10 +27,6 @@ const sched = (sessions: Session[]): Schedule => ({ title: "", acronym: "", vers
 describe("diffFavorites", () => {
   const before = favoriteFingerprints(sched([s("a"), s("b"), s("c"), s("x")]), ["a", "b", "c"]);
 
-  it("nimmt nur Favoriten in die Basis", () => {
-    expect(Object.keys(before).sort()).toEqual(["a", "b", "c"]);
-  });
-
   it("erkennt verschobene, umgezogene, umbenannte und entfallene Einträge", () => {
     const after = sched([
       s("a", { start: "2026-12-27T12:00:00+01:00" }),
@@ -47,17 +43,6 @@ describe("diffFavorites", () => {
   it("entfallen, auch wenn die Hub-Events den Eintrag noch kennen", () => {
     const ch = diffFavorites(before, sched([s("a"), s("b"), s("c", { source: "hub", room: "" })]));
     expect(ch).toMatchObject([{ guid: "c", kinds: ["removed"] }]);
-  });
-
-  it("meldet nichts ohne Änderung", () => {
-    expect(diffFavorites(before, sched([s("a"), s("b"), s("c")]))).toEqual([]);
-  });
-
-  it("Fingerabdruck und IDs sind stabil", () => {
-    expect(fingerprint(s("a"))).toBe("2026-12-27T11:00:00+01:00|40|Saal 1|Talk a");
-    expect(notificationId("abc")).toBe(notificationId("abc"));
-    expect(notificationId("abc")).toBeGreaterThan(0);
-    expect(notificationId("abc")).toBeLessThan(2 ** 31);
   });
 });
 

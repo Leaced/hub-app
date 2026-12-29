@@ -1,5 +1,5 @@
 /**
- * Changelog aus Conventional Commits (rein, Tests in src/lib/release-notes.test.ts). Rubriken und Aufbau
+ * Changelog aus Conventional Commits (rein). Rubriken und Aufbau
  * wie conventional-changelog (Preset „conventionalcommits“), das auch semantic-release benutzt.
  *
  * CHANGELOG.md, GitHub und F-Droid auf Englisch: die Betreffzeile. Für F-Droid auf Deutsch gilt die Zeile

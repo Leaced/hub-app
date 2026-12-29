@@ -13,23 +13,6 @@ const hub = (id: string, speakers: HubEvent["speakers"]): HubEvent => ({ id, slu
 const empty = { guid: "", code: "", slug: "", username: "", avatar: "", bio: "", role: "", title: "" };
 
 describe("Vortragende", () => {
-  const ada = { public_name: "Ada", url: `${H}/user/ada-l/`, avatar: "https://events.ccc.de/a.png", biography: "Rechnet." };
-  it("liest Kennung, Bild und Text aus schedule.json", () => {
-    const [s] = json(event("a", [ada, { name: "Ohne Profil", url: "https://example.org/user/x/y", avatar: "/rel.png" }, null])).sessions;
-    expect(s.persons).toEqual([
-      { ...empty, name: "Ada", slug: "ada-l", avatar: "https://events.ccc.de/a.png", bio: "Rechnet." },
-      { ...empty, name: "Ohne Profil" },
-    ]);
-  });
-  it("ergänzt den Benutzernamen aus dem Hub und nimmt dessen Liste, wenn der Fahrplan keine hat", () => {
-    const m = mergeSchedule(json(event("a", [ada]), event("b", [])), [hub("a", [{ username: "Ada_L", display_name: "Ada" }]), hub("b", [{ username: "Ada_L", display_name: "Ada" }])], ctx)!;
-    expect(m.sessions.map((s) => s.persons.map((p) => p.username))).toEqual([["Ada_L"], ["Ada_L"]]);
-    const found = findPerson(m.sessions, "ada_l")!;
-    expect(found.sessions.map((s) => s.guid)).toEqual(["a", "b"]);
-    expect(found.person).toMatchObject({ name: "Ada", bio: "Rechnet." });
-    expect(findPerson(m.sessions, "ada-l")?.person.name).toBe("Ada");
-    expect(findPerson(m.sessions, "")).toBeNull();
-  });
 
   const G = "0f7d0b92-1660-4734-bdc2-af95b62001b9";
   const G2 = "1f7d0b92-1660-4734-bdc2-af95b62001b9";

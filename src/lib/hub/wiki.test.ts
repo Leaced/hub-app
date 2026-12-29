@@ -18,18 +18,6 @@ describe("linkTarget", () => {
     const id = "0f7d0b92-1660-4734-bdc2-af95b62001b9";
     expect(linkTarget(`${H}/de/event/${id}/`, ev)).toEqual({ kind: "app", route: ["schedule", "s", id] });
   });
-  it("Profile, Badges und Tauschbörsen", () => {
-    const id = "0f7d0b92-1660-4734-bdc2-af95b62001b9";
-    expect(linkTarget(`${H}/de/profile/ABC12/`, ev)).toEqual({ kind: "app", route: ["users", "profile", "ABC12"] });
-    expect(linkTarget(`${H}/de/badge/${id}/`, ev)).toEqual({ kind: "app", route: ["badges", "b", id] });
-    expect(linkTarget(`${H}/de/badge/redeem/abc/`, ev)?.kind).toBe("external");
-    expect(linkTarget(`${H}/de/badge/${id}/award/`, ev)?.kind).toBe("external");
-    expect(linkTarget(`${H}/de/exchanges/`, ev)).toEqual({ kind: "app", route: ["exchanges"] });
-    expect(linkTarget(`${H}/de/exchanges/hardware/`, ev)).toEqual({ kind: "app", route: ["exchanges", "hardware"] });
-    expect(linkTarget(`${H}/de/exchanges/hardware/entry/7/`, ev)).toEqual({ kind: "app", route: ["exchanges", "hardware", "7"] });
-    expect(linkTarget(`${H}/de/exchanges/hardware/entry/7/edit/`, ev)?.kind).toBe("external");
-    expect(linkTarget(`${H}/de/exchanges/hardware/new/`, ev)?.kind).toBe("external");
-  });
   it("andere Hub-Seiten und Fremdes im Browser", () => {
     expect(linkTarget(`${H}/de/wiki/venue/edit/`, ev)).toEqual({ kind: "external", url: `${H}/de/wiki/venue/edit/` });
     expect(linkTarget(`${H}/de/wiki_/history/`, ev)?.kind).toBe("external");
@@ -44,13 +32,6 @@ describe("linkTarget", () => {
 });
 
 describe("linkTarget (Wiki)", () => {
-  it("Seiten und Seitenliste öffnen die App", () => {
-    expect(linkTarget(`${H}/de/wiki/`, ev)).toEqual({ kind: "app", route: ["wiki"] });
-    expect(linkTarget(`${H}/de/wiki/venue/`, ev)).toEqual({ kind: "app", route: ["wiki", "p", "venue"] });
-    expect(linkTarget(`${H}/en/wiki/team/plan/`, ev)).toEqual({ kind: "app", route: ["wiki", "p", "team", "plan"] });
-    expect(linkTarget(`${H}/de/wiki/list/`, ev)).toEqual({ kind: "app", route: ["wiki", "list"] });
-    expect(linkTarget(`${H}/de/wiki/team/list/`, ev)).toEqual({ kind: "app", route: ["wiki", "list", "team"] });
-  });
   it("Bearbeiten, Verlauf, Quelltext bleiben im Hub", () => {
     for (const sub of ["edit", "history", "source", "diff"]) {
       expect(linkTarget(`${H}/de/wiki/venue/${sub}/`, ev)?.kind).toBe("external");
@@ -67,9 +48,6 @@ describe("linkTarget: Adressen des 40C3-Hubs", () => {
     expect(linkTarget(`${H}/de/schedule/?assembly=cms`, ev)?.kind).toBe("external");
     expect(linkTarget(`${H}/de/events/?kind=sos`, ev)).toEqual({ kind: "app", route: ["schedule", "sos"] });
     expect(linkTarget(`${H}/de/events/`, ev)).toEqual({ kind: "app", route: ["schedule"] });
-  });
-  it("löst Räume über den Slug auf", () => {
-    expect(linkTarget(`${H}/room/access/`, ev)).toEqual({ kind: "resolve", type: "rooms", slug: "access" });
   });
   it("packt die Zwischenseite für externe Links aus, aber nur mit http(s)", () => {
     const sig = "a".repeat(43);

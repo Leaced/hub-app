@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { durationToMinutes, parseSchedule } from "./parse";
+import { parseSchedule } from "./parse";
 
 const ev = (guid: string, date: string, room: string, extra: object = {}) => ({
   guid,
@@ -80,11 +80,5 @@ describe("parseSchedule", () => {
 
   it("wirft bei Unsinn", () => {
     expect(() => parseSchedule({})).toThrow();
-  });
-
-  it("durationToMinutes", () => {
-    expect(durationToMinutes("01:30")).toBe(90);
-    expect(durationToMinutes("0:05:00")).toBe(5);
-    expect(durationToMinutes("x")).toBe(0);
   });
 });

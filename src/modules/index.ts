@@ -23,6 +23,7 @@ import schedule from "./schedule/module";
 import assemblies from "./assemblies/module";
 import projects from "./projects/module";
 import rooms from "./rooms/module";
+import tags from "./tags/module";
 import badges from "./badges/module";
 import messages from "./messages/module";
 import users from "./users/module";
@@ -67,6 +68,7 @@ export const modules: AppModule[] = [
 
   // ohne Menüeintrag
   rooms,
+  tags,
   favoritesImport,
   users,
   profile,

@@ -38,6 +38,10 @@
 - Favoriten-Import: Zuordnung in `src/lib/schedule/import.ts` (rein, Tests), Seite `src/modules/import`, „Teilen“ aus anderen Apps über `SharedImport.kt`. Geteilte Inhalte und Dateien sind fremd: nur als Vorschau zeigen, nie ohne Bestätigung übernehmen.
 - Badge-Links von außen (QR-Code mit einer Kamera-App): Intent-Filter im Manifest nur für die Einlöse-Adressen, `BadgeLink.kt` reicht die Adresse weiter, `#/badges/link` fragt nach. Nie ohne Bestätigung einlösen – jede Webseite kann so einen Link öffnen. Ab Android 12 muss man das einmal einschalten (Zeile in den Einstellungen, nur solange es aus ist); ohne `assetlinks.json` auf events.ccc.de geht es nicht automatisch.
 - Favoriten nur über `updateFav()`/`queue()` in `sync.svelte.ts` ändern (sonst gehen Eingaben während eines Abgleichs verloren).
+- Favorit entfernt: Leiste mit „Rückgängig“ (`undo.svelte.ts`, `UndoBar.svelte`). Beide Stern-Knöpfe setzen den gewünschten Stand (`setFavorite()`, `changeHubFavorite()`), nie umschalten; Änderungen am selben Eintrag gehen der Reihe nach an den Hub.
+- Tags (`tagsOf()`/`hasTag()` in `src/lib/hub/tags.ts`): auf Detailseiten mit `TagList.svelte`, jeder führt zu `#/tags/<name>`. In Listeneinträgen nur Text (kein Link im Link).
+- Kontakte von Assemblies und wer ein Projekt organisiert, nennt die API nicht: `src/lib/hub/contacts.ts` liest sie aus der öffentlichen Hub-Seite (`Contacts.svelte`). `public_contact` (E-Mail) zeigt die App nicht, der Hub auch nicht.
+- Assembly-Seite: Reihenfolge wie `assembly.html.j2`; Habitat, Projekte, Räume und Veranstaltungen aus den Daten auf dem Gerät.
 - Kein Ziel der App: Maschinenraum (Backoffice) und eine Raumliste; Räume gibt es nur als Ziel von Links.
 - In `$effect` keine Ladefunktionen direkt aufrufen, die selbst Zustand lesen und schreiben – mit `untrack` kapseln (sonst `effect_update_depth_exceeded`). API-Felder in der Oberfläche nie ungeprüft als String behandeln (ältere Hub-Versionen liefern andere Formate).
 - Absturzberichte: `src/lib/crash/reports.svelte.ts` (Oberfläche), `src-tauri/src/crash.rs` (Rust), `CrashReporter.kt` (Android). Nichts automatisch versenden, Tokens entfernen.

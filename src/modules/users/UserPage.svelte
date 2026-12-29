@@ -95,7 +95,12 @@
                 en: "Is it your own? You set its visibility in the Hub under “Edit your profile”.",
               })}
             </p>
-            <div><Button variant="ghost" icon="pencil" onclick={() => openExternal(links.profile)}>{t({ de: "Dein Profil bearbeiten", en: "Edit your profile" })}</Button></div>
+            <div class="row">
+              {#if !isUuid(id) && canOpenInHub}
+                <Button variant="ghost" icon="box-arrow-up-right" onclick={() => openExternal(byCode ? links.person(id) : links.user(id))}>{t({ de: "Im Hub öffnen", en: "Open in Hub" })}</Button>
+              {/if}
+              <Button variant="ghost" icon="pencil" onclick={() => openExternal(links.profile)}>{t({ de: "Dein Profil bearbeiten", en: "Edit your profile" })}</Button>
+            </div>
           </div>
         {:else}
           {@const p = known?.person}

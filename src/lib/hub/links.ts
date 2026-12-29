@@ -31,6 +31,7 @@ export function hubLinks(ev: EventConfig, lang: "de" | "en") {
     /** Profil einer beteiligten Person */
     person: (code: string) => `${ui}/profile/${encodeURIComponent(code)}/`,
     badge: (id: string) => `${ui}/badge/${encodeURIComponent(id)}/`,
+    tag: (name: string) => `${ui}/tag/${encodeURIComponent(name.toLowerCase())}/`,
     exchanges: `${ui}/exchanges/`,
     exchange: (slug: string) => `${ui}/exchanges/${encodeURIComponent(slug)}/`,
   };

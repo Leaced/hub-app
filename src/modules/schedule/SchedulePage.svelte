@@ -135,7 +135,7 @@
   function haystack(s: Session): string {
     let h = haystacks.get(s);
     if (h === undefined) {
-      h = `${s.title} ${s.subtitle} ${personNames(s).join(" ")} ${s.track} ${s.room}`.toLowerCase();
+      h = `${s.title} ${s.subtitle} ${personNames(s).join(" ")} ${s.track} ${s.room} ${s.tags?.join(" ") ?? ""}`.toLowerCase();
       haystacks.set(s, h);
     }
     return h;

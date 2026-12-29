@@ -176,6 +176,10 @@ th {
   background: var(--c-headline-bg);
   color: var(--c-headline);
 }
+/* näher an dem, was darunter steht, als an dem darüber */
+.stack > .headline {
+  margin: var(--space-2) 0 0;
+}
 
 /* Umschalter für Filter */
 .chip {

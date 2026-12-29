@@ -59,6 +59,8 @@ export interface Session {
   location?: string;
   /** Assembly, die den Eintrag veranstaltet (Hub-ID) */
   assemblyId?: string;
+  /** Tags aus dem Hub */
+  tags?: string[];
   /** Raum-ID im Hub */
   roomId?: string;
   /** Ende wie vom Hub geliefert (nur bei Hub-Events; für Änderungs-Fingerabdrücke) */

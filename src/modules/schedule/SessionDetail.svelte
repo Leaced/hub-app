@@ -8,6 +8,7 @@
   import Icon from "$lib/ui/Icon.svelte";
   import LinkList from "$lib/ui/LinkList.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
+  import TagList from "$lib/ui/TagList.svelte";
   import Spinner from "$lib/ui/Spinner.svelte";
   import FavoriteButton from "./FavoriteButton.svelte";
   import { hubMeta, roomByName } from "$lib/hub/meta.svelte";
@@ -126,6 +127,8 @@
         <li class="tag" style:background={color} style:border-color={color} style:color={color && textOn(color)}>{s.track}</li>
       {/if}
     </ul>
+
+    <TagList tags={s.tags} />
 
     {#if s.abstract}<p class="text">{s.abstract}</p>{/if}
     {#if s.description && s.description !== s.abstract}<p class="text">{s.description}</p>{/if}

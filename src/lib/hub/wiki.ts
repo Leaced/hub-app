@@ -113,6 +113,8 @@ export function linkTarget(raw: string, ev: Pick<EventConfig, "hubBase">): LinkT
       return { kind: "app", route: ["badges", "all"] };
     case "user":
       return b && !UUID.test(b) ? { kind: "app", route: ["users", b] } : hub;
+    case "tag":
+      return b && parts.length === 2 ? { kind: "app", route: ["tags", b] } : hub;
     case "dereferrer":
       return dereferrerTarget(u) ?? hub;
     case "pm":

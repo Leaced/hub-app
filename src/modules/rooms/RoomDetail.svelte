@@ -5,7 +5,6 @@
   import { settings } from "$lib/core/settings.svelte";
   import Spinner from "$lib/ui/Spinner.svelte";
   import { pickTranslated, t } from "$lib/core/i18n";
-  import { href } from "$lib/core/router.svelte";
   import { hubMeta, loadHubMeta } from "$lib/hub/meta.svelte";
   import { ROOM_RECORDING, ROOM_RECORDING_ICON, ROOM_TYPE } from "$lib/hub/labels";
   import { scheduleState } from "$lib/schedule/sync.svelte";
@@ -14,7 +13,9 @@
   import type { C3navPlace } from "$lib/hub/c3nav";
   import { roomPlace } from "$lib/hub/places";
   import Icon from "$lib/ui/Icon.svelte";
+  import AssemblyLink from "$lib/ui/AssemblyLink.svelte";
   import LinkList from "$lib/ui/LinkList.svelte";
+  import TagList from "$lib/ui/TagList.svelte";
   import PageHeader from "$lib/ui/PageHeader.svelte";
   import SessionItem from "../schedule/SessionItem.svelte";
 
@@ -76,11 +77,11 @@
       <dd>{t(ROOM_RECORDING[room.recording_state] ?? ROOM_RECORDING.unknown)}</dd>
       {#if room.assembly_id}
         <dt><Icon name="person-arms-up" label="Assembly" /></dt>
-        <dd><a href={href("assemblies", room.assembly_id)}>{t({ de: "Zur Assembly", en: "Go to assembly" })}</a></dd>
+        <dd><AssemblyLink id={room.assembly_id} /></dd>
       {/if}
     </dl>
+    <TagList tags={room.tags} />
     {#if room.description}<p class="text">{pickTranslated(room.description)}</p>{/if}
-    {#if room.tags?.length}<p class="small muted">#{room.tags.join(" #")}</p>{/if}
     <LinkList links={webLinks(room.links)} />
 
     <h2 class="headline">{t({ de: "Nächste Veranstaltungen", en: "Upcoming events" })}</h2>

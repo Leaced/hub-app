@@ -4,6 +4,7 @@
  * Einträge aus schedule.json haben Vorrang; gleiche IDs werden nur um Art/Ort/Raum ergänzt.
  */
 import type { HubEvent, InterpretationType, Participant, ParticipantRole, Room, Track } from "$lib/api/types";
+import { tagsOf } from "$lib/hub/tags";
 import { isUuid } from "./persons";
 import type { Interpretation, Person, Schedule, ScheduleDay, Session } from "./types";
 
@@ -138,6 +139,7 @@ export function hubEventToSession(e: HubEvent, days: ScheduleDay[], ctx: MergeCo
     location: text(e.location, ctx.pick),
     roomId: typeof e.room_id === "string" ? e.room_id : undefined,
     assemblyId: typeof e.assembly_id === "string" ? e.assembly_id : undefined,
+    tags: tagsOf(e.tags),
     end: text(e.schedule_end),
   };
 }
@@ -160,7 +162,7 @@ export function mergeSchedule(json: Schedule | null, events: HubEvent[], ctx: Me
     if (!e) return s;
     byId.delete(s.guid);
     const room = e.room_id ? ctx.rooms.find((r) => r.id === e.room_id) : undefined;
-    return { ...s, url: s.url || eventUrl(e, ctx), persons: mergePersons(s.persons, hubPersons(e)), language: hubLanguages(e) || s.language, interpretations: hubInterpretations(e), kind: e.kind, recorded: s.recorded ?? recordedInRoom(room), location: s.location || text(e.location, ctx.pick), roomId: typeof e.room_id === "string" ? e.room_id : undefined, assemblyId: typeof e.assembly_id === "string" ? e.assembly_id : undefined };
+    return { ...s, url: s.url || eventUrl(e, ctx), persons: mergePersons(s.persons, hubPersons(e)), language: hubLanguages(e) || s.language, interpretations: hubInterpretations(e), kind: e.kind, recorded: s.recorded ?? recordedInRoom(room), location: s.location || text(e.location, ctx.pick), roomId: typeof e.room_id === "string" ? e.room_id : undefined, assemblyId: typeof e.assembly_id === "string" ? e.assembly_id : undefined, tags: tagsOf(e.tags) };
   });
   for (const e of byId.values()) {
     const s = hubEventToSession(e, base.days, ctx);
